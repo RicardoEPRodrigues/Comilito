@@ -9,6 +9,7 @@
 - Touch inputs on desktop
 - When switching presets, we should not show the unsaved warning if the only change was enabling/disabling of scenes. It should show up if we added/removed scenes.
 - Expand the sample project.
+- See if we can cross-compile from Linux to Windows.
 
 ### v1.1.0
 
