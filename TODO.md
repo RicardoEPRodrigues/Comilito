@@ -28,7 +28,12 @@
 
 ### v1.5.0
 
-- Add ability to have plugins. Ideas: twitch integration; discord integration; video/audio streaming; spotify integration (play songs or playlists instead of music).
+- Add ability to have plugins. Ideas:
+  * twitch integration;
+  * discord integration;
+  * video/audio streaming;
+  * spotify integration (play songs or playlists instead of music).
+  * Roll20 or dedicated map app (idea for another app with the same stack)
 
 ## Bugs
 
