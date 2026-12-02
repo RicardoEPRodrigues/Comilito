@@ -24,6 +24,10 @@ version number and date.
 - **Loading a preset** (or switching to one scene, or clearing the Tapestry) no longer offers to
   save the Tapestry first when the only change is which scenes are on or off. Adding, removing
   or reordering scenes still asks.
+- **Library workspace folders** show their subfolders as rows, then only the sounds (or videos)
+  directly in them, like a file manager, instead of everything in all their subfolders. Click a
+  subfolder to open it, or drop sounds on it to move them there. A search still looks through
+  the subfolders.
 
 ### Fixed
 

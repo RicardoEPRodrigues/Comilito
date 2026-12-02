@@ -73,6 +73,7 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0065](0065-appimage-in-the-app-menu.md) | The AppImage adds itself to the app menu, always asking first | Accepted | 2026-11-21 |
 | [0066](0066-checking-for-new-versions.md) | Check GitHub for a new version at start, and point to the website | Accepted | 2026-11-21 |
 | [0067](0067-double-click-adds-to-the-top-scene.md) | Double-click adds a sound to the top scene; on/off changes don't count as unsaved | Accepted | 2026-12-02 |
+| [0068](0068-library-folders-like-a-file-manager.md) | Library folders show their own contents, like a file manager | Accepted | 2026-12-02 |
 | [0053](0053-nvidia-decoders-in-the-appimage.md) | Carry NVIDIA's GStreamer decoders in the AppImage | Accepted | 2026-11-19 |
 
 ## Template

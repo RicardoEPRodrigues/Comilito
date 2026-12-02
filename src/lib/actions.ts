@@ -19,7 +19,7 @@ import {
   ui,
 } from "./store.svelte";
 import type { Category, Shelf } from "./types";
-import { videoById } from "./video";
+import { isVideoShelf, kindOfShelf, moveVideos, videoById } from "./video";
 
 export const AUDIO_EXTENSIONS = ["mp3", "ogg", "oga", "flac", "wav", "m4a", "aac"];
 const COMILITO_FILTER = [{ name: "Comilito project", extensions: ["comilito"] }];
@@ -344,6 +344,34 @@ export function moveTargets(category: Shelf, folder: string): string[] {
   const parent = folder.split("/").slice(0, -1).join("/");
   const folders = foldersOf(category);
   return ["", ...folders].filter((f) => f !== parent && f !== folder && !f.startsWith(`${folder}/`));
+}
+
+/** Whether what's being dragged (`ui.drag`) can be dropped on a Library folder ("" = the shelf
+ *  itself): sounds go to audio folders, videos to video folders (of either kind: dropping one
+ *  on the other kind changes its type), and a folder into another of its shelf. */
+export function folderAcceptsDrop(shelf: Shelf, folder: string): boolean {
+  const d = ui.drag;
+  if (d?.kind === "sound") return !isVideoShelf(shelf);
+  if (d?.kind === "video") return isVideoShelf(shelf);
+  return d?.kind === "folder" && d.category === shelf && moveTargets(shelf, d.folder).includes(folder);
+}
+
+/** Drops what's being dragged on a Library folder: moves the sound(s), video(s) or folder there.
+ *  Shared by the Library tree and the subfolder rows of the Library list. */
+export async function dropOnFolder(shelf: Shelf, folder: string) {
+  const d = ui.drag;
+  if (!d || !folderAcceptsDrop(shelf, folder)) return;
+  ui.drag = null;
+  if (d.kind === "folder") {
+    await moveFolder(shelf, d.folder, folder);
+    return;
+  }
+  if (d.kind !== "sound" && d.kind !== "video") return;
+  // Dragging one of several selected items moves the whole selection.
+  const selected = ui.library.selected;
+  const ids = selected.includes(d.id) ? [...selected] : [d.id];
+  if (d.kind === "video") await moveVideos(ids, kindOfShelf(shelf), folder);
+  else if (shelf === "music" || shelf === "ambience" || shelf === "effects") await moveSounds(ids, shelf, folder);
 }
 
 /** The Library folders of a shelf (an audio category, or the videos). */

@@ -4,9 +4,11 @@
   // Videos drag onto folders (to move them) and onto scenes (to add them).
   import { FilePlus, FolderOpen, Star, TriangleAlert } from "@lucide/svelte";
   import { api } from "../lib/api";
+  import { foldersOf } from "../lib/actions";
   import { formatBytes, formatDuration, run, ui } from "../lib/store.svelte";
   import { addVideoFiles, findVideos, folderOfVideo, isVideoShelf, kindOf, scenesUsingVideo, VIDEO_SHELVES } from "../lib/video";
   import { videoSource } from "../lib/videoSource";
+  import SubfolderRows from "./SubfolderRows.svelte";
   import VideoPage from "./VideoPage.svelte";
 
   const lib = ui.library;
@@ -16,7 +18,9 @@
   const shelf = $derived(isVideoShelf(lib.category) ? VIDEO_SHELVES.find((s) => s.id === lib.category)! : null);
   const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
   const list = $derived.by(() => {
-    if (shelf) return findVideos(shelf.kind, lib.folder, lib.search);
+    // Like a file manager, a folder (or shelf) shows only the videos directly in it, with its
+    // subfolders as rows above them. A search looks through the subfolders too.
+    if (shelf) return findVideos(shelf.kind, lib.folder ?? "", lib.search, !!lib.search);
     const all = findVideos(null, null, lib.search);
     switch (lib.smart) {
       case "favourites":
@@ -33,6 +37,10 @@
         return all;
     }
   });
+  /** Whether the shown folder has subfolders (then an empty list isn't "nothing here"). */
+  const subfolderCount = $derived(
+    shelf ? foldersOf(shelf.id).filter((f) => (f.includes("/") ? f.slice(0, f.lastIndexOf("/")) : null) === lib.folder).length : 0,
+  );
   const selectedId = $derived(lib.selected.length === 1 && list.some((v) => v.id === lib.selected[0]) ? lib.selected[0] : null);
   const SMART_TITLES: Record<string, string> = {
     all: "All videos",
@@ -71,6 +79,7 @@
     </button>
   </div>
   <div class="rows" role="listbox">
+    {#if shelf && !lib.search}<SubfolderRows shelf={shelf.id} folder={lib.folder} />{/if}
     {#each list as v (v.id)}
       <div
         class="row"
@@ -95,16 +104,16 @@
         <div class="text">
           <span class="name">{v.name}</span>
           <span class="meta" class:warn={v.info && !v.info.playsEverywhere}>
-            {v.info ? formatDuration(v.info.durationMs) : formatBytes(v.file.size)}{v.info && !v.info.playsEverywhere ? " · may not play" : ""}{!shelf ? ` · ${kindOf(v) === "effect" ? "Video effect" : "Ambience video"}` : ""}{!lib.folder && folderOfVideo(v) ? ` › ${folderOfVideo(v)}` : ""}
+            {v.info ? formatDuration(v.info.durationMs) : formatBytes(v.file.size)}{v.info && !v.info.playsEverywhere ? " · may not play" : ""}{!shelf ? ` · ${kindOf(v) === "effect" ? "Video effect" : "Ambience video"}` : ""}{folderOfVideo(v) !== (shelf ? (lib.folder ?? "") : "") ? ` › ${folderOfVideo(v)}` : ""}
           </span>
         </div>
         {#if v.favourite}<Star size={13} class="fav" fill="currentColor" />{/if}
       </div>
     {:else}
-      <p class="empty">
+      {#if !(shelf && !lib.search && subfolderCount > 0)}<p class="empty">
         {lib.search ? "Nothing matches the search." : "No videos here yet."}
         {#if !lib.search}<button class="link" onclick={addFiles}><FilePlus size={12} />Add video files</button>{/if}
-      </p>
+      </p>{/if}
     {/each}
   </div>
 </section>

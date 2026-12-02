@@ -31,8 +31,8 @@
   } from "@lucide/svelte";
   import type { Component } from "svelte";
   import { api } from "../lib/api";
-  import { addSoundFiles, foldersOf, moveFolder, moveSounds, moveTargets, newFolder } from "../lib/actions";
-  import { addVideoFiles, folderOfVideo, isVideoShelf, kindOf, kindOfShelf, moveVideos, scenesUsingVideo, VIDEO_SHELVES, videoEnabled } from "../lib/video";
+  import { addSoundFiles, dropOnFolder, folderAcceptsDrop, foldersOf, moveFolder, moveTargets, newFolder } from "../lib/actions";
+  import { addVideoFiles, folderOfVideo, isVideoShelf, kindOf, kindOfShelf, scenesUsingVideo, VIDEO_SHELVES, videoEnabled } from "../lib/video";
   import { fold } from "../lib/motion";
   import { askText, folderOf, remember, run, ui, type SmartList } from "../lib/store.svelte";
   import { CATEGORIES, type Shelf } from "../lib/types";
@@ -243,16 +243,8 @@
   // Dropping sounds on a folder (or category) moves them there; so does dropping a folder,
   // within its own category (a folder's sounds can't change category by being dragged).
   let dropTarget = $state<string | null>(null);
-  function accepts(category: Shelf, folder: string): boolean {
-    const d = ui.drag;
-    // Sounds go to audio folders, videos to video folders (of either kind: dropping one on the
-    // other kind changes its type).
-    if (d?.kind === "sound") return !isVideoShelf(category);
-    if (d?.kind === "video") return isVideoShelf(category);
-    return d?.kind === "folder" && d.category === category && moveTargets(category, d.folder).includes(folder);
-  }
   function dragOver(e: DragEvent, category: Shelf, folder: string) {
-    if (!accepts(category, folder)) return;
+    if (!folderAcceptsDrop(category, folder)) return;
     e.preventDefault();
     if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
     dropTarget = `${category}:${folder}`;
@@ -264,21 +256,10 @@
     if (e.dataTransfer) e.dataTransfer.effectAllowed = "copyMove";
   }
   async function drop(e: DragEvent, category: Shelf, folder: string) {
-    const d = ui.drag;
-    if (!d || !accepts(category, folder)) return;
+    if (!folderAcceptsDrop(category, folder)) return;
     e.preventDefault();
-    ui.drag = null;
     dropTarget = null;
-    if (d.kind === "folder") {
-      await moveFolder(category, d.folder, folder);
-      return;
-    }
-    if (d.kind !== "sound" && d.kind !== "video") return;
-    const dragged = d.id;
-    // Dragging one of several selected items moves the whole selection.
-    const ids = lib.selected.includes(dragged) ? [...lib.selected] : [dragged];
-    if (d.kind === "video") await moveVideos(ids, kindOfShelf(category), folder);
-    else if (category === "music" || category === "ambience" || category === "effects") await moveSounds(ids, category, folder);
+    await dropOnFolder(category, folder);
   }
 
   /** Where "Add files" and "New folder" go when no shelf is selected: Ambience, or Ambience

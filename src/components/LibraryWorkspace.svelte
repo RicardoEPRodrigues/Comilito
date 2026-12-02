@@ -15,6 +15,7 @@
   import CropEditor from "./CropEditor.svelte";
   import LibraryTree from "./LibraryTree.svelte";
   import SoundEditor from "./SoundEditor.svelte";
+  import SubfolderRows from "./SubfolderRows.svelte";
   import VideoLibrary from "./VideoLibrary.svelte";
   import { isVideoShelf, videoEnabled } from "../lib/video";
 
@@ -31,8 +32,10 @@
       filter: (lib.category ? "all" : lib.smart) as Filter,
       // The video shelves have their own list (VideoLibrary); sounds are never filtered by them.
       category: lib.category === "music" || lib.category === "ambience" || lib.category === "effects" ? lib.category : null,
-      folder: lib.category ? lib.folder : null,
-      deep: true,
+      // Like a file manager, a folder (or category) shows only the sounds directly in it, with
+      // its subfolders as rows above them. A search looks through the subfolders too.
+      folder: lib.category ? (lib.folder ?? "") : null,
+      deep: !!lib.search,
       search: lib.search,
     });
     if (sort === "size") return [...found].sort((a, b) => b.file.size - a.file.size);
@@ -99,8 +102,12 @@
   const ROW = 54;
   let scrollTop = $state(0);
   let viewport = $state(600);
-  const first = $derived(Math.max(0, Math.floor(scrollTop / ROW) - 6));
-  const last = $derived(Math.min(list.length, Math.ceil((scrollTop + viewport) / ROW) + 6));
+  /** Height of the subfolder rows above the sounds, which scroll with them. */
+  let foldersHeight = $state(0);
+  const listTop = $derived(Math.max(0, scrollTop - foldersHeight));
+  const first = $derived(Math.max(0, Math.floor(listTop / ROW) - 6));
+  const last = $derived(Math.min(list.length, Math.ceil((listTop + viewport) / ROW) + 6));
+  const showFolders = $derived(!!lib.category && !lib.search);
   const visible = $derived(list.slice(first, last));
 
   function meta(s: Sound): string {
@@ -108,6 +115,8 @@
     const parts = [length !== null ? `${formatDuration(length)} · ${formatBytes(s.file.size)}` : formatBytes(s.file.size)];
     if (s.file.loudness) parts.push(`${s.file.loudness.lufs.toFixed(1)} LUFS`);
     if (!lib.category) parts.push(`${CATEGORIES.find((c) => c.id === s.category)!.label}${folderOf(s) ? ` › ${folderOf(s)}` : ""}`);
+    // A search inside a folder also finds sounds in its subfolders: say which one.
+    else if (folderOf(s) !== (lib.folder ?? "")) parts.push(`› ${folderOf(s)}`);
     return parts.join(" · ");
   }
 </script>
@@ -149,6 +158,9 @@
     <span>{lib.selected.length > 1 ? `${lib.selected.length} selected` : "Shift / Ctrl-click to edit several at once"}</span>
   </div>
   <div class="rows" bind:clientHeight={viewport} onscroll={(e) => (scrollTop = e.currentTarget.scrollTop)} role="listbox" aria-multiselectable="true">
+    {#if showFolders && lib.category}
+      <div bind:clientHeight={foldersHeight}><SubfolderRows shelf={lib.category} folder={lib.folder} /></div>
+    {/if}
     <div class="spacer" style:height="{list.length * ROW}px">
       {#each visible as s, i (s.id)}
         {@const previewing = snapshot.playback.preview === s.id}
@@ -189,7 +201,7 @@
         </div>
       {/each}
     </div>
-    {#if list.length === 0}
+    {#if list.length === 0 && !(showFolders && foldersHeight > 0)}
       <p class="empty">
         {lib.search ? "Nothing matches the search." : lib.smart === "missing" && !lib.category ? "No missing files." : "No sounds here yet. Add files or download from a URL."}
       </p>
