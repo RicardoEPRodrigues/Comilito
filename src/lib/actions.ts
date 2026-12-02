@@ -19,6 +19,7 @@ import {
   ui,
 } from "./store.svelte";
 import type { Category, Shelf } from "./types";
+import { videoById } from "./video";
 
 export const AUDIO_EXTENSIONS = ["mp3", "ogg", "oga", "flac", "wav", "m4a", "aac"];
 const COMILITO_FILTER = [{ name: "Comilito project", extensions: ["comilito"] }];
@@ -58,6 +59,26 @@ export async function insertScene(sceneId: string, index: number) {
 
 export function addSceneOnTop(sceneId: string) {
   return insertScene(sceneId, project()?.stack.length ?? 0);
+}
+
+/**
+ * Adds a sound or a video to the top-most enabled scene of the tapestry (the one whose music
+ * plays), as if it had been dropped there: the quick way to add one mid-session, by
+ * double-clicking it (decision 0067).
+ */
+export async function addToTopScene(kind: "sound" | "video", id: string) {
+  const name = kind === "sound" ? soundById(id)?.name : videoById(id)?.name;
+  if (name === undefined) return;
+  // The stack is stored bottom to top, so the top-most enabled entry is the last one.
+  const top = [...(project()?.stack ?? [])].reverse().find((e) => e.enabled);
+  const scene = top ? sceneById(top.scene) : undefined;
+  if (!scene) {
+    notify(`Turn on a scene in the tapestry first: double-clicking a ${kind} adds it to the top one.`);
+    return;
+  }
+  const add = kind === "sound" ? api.addSoundToScene(scene.id, id) : api.addVideoToScene(scene.id, id);
+  // `.then(() => true)`: the command returns nothing, and run() gives undefined on failure.
+  if (await run(add.then(() => true))) notify(`Added “${name}” to “${scene.name}”.`);
 }
 
 /**

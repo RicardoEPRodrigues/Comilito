@@ -309,13 +309,21 @@
             e.preventDefault();
             run(api.stackSetEnabled(entry.id, !entry.enabled));
           }}
+          onclickcapture={(e) => {
+            // Ctrl-click does the same as a middle click, for touchpads and mice without one.
+            // Caught before the name button sees it, so it doesn't also expand the entry.
+            if (!e.ctrlKey && !e.metaKey) return;
+            e.preventDefault();
+            e.stopPropagation();
+            run(api.stackSetEnabled(entry.id, !entry.enabled));
+          }}
         >
           <span class="handle" title="Drag to reorder, or out of the tapestry to remove"><GripVertical size={18} /></span>
           <input
             type="checkbox"
             checked={entry.enabled}
             onchange={(e) => run(api.stackSetEnabled(entry.id, e.currentTarget.checked))}
-            title="Enable / disable (or middle-click the scene)"
+            title="Enable / disable (or middle-click or Ctrl-click the scene)"
           />
           <Capital name={scene?.name ?? "?"} live={live} />
           <button class="text" title={meta(entry, scene)} onclick={() => toggleExpanded(entry.id)}>

@@ -13,6 +13,14 @@ version number and date.
 
 - **Library workspace:** folders with subfolders fold and unfold, and *Expand all* / *Collapse
   all* buttons above Music, Ambience and Effects open or fold every shelf and folder at once.
+- **Shortcuts:** double-click a sound or a video in the Library drawer (or its quick search) to
+  add it to the top scene of the Tapestry. Ctrl-click a scene in the Tapestry (or the mini
+  player) to enable or disable it, like a middle click.
+
+### Changed
+
+- **Double-click on a sound or video** in the Library drawer now adds it to the top scene instead
+  of opening it in the Library; right-click › *Edit in the Library* does that.
 
 ## [1.0.0] - 2026-11-21
 

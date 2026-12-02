@@ -132,11 +132,12 @@ The stack is the focus, and it's driven mainly by drag and drop.
 |---|---|
 | Add a scene | drag it from the list into the stack, at any position (top, bottom, between two scenes) |
 | Add a sound to a scene | drag it from the Sounds tab onto the scene in the stack (music joins the playlist, ambience becomes a layer, effects go on the pad) |
+| Add a sound or video to the top scene | double-click it in the Library drawer (or its quick search): it goes to the top-most enabled scene of the stack |
 | Scene groups | ⋯ on a group heading (or right-click it): new scene in the group, rename, ungroup. A scene's ⋯ menu has *Move to group*; or drag a scene onto a group's heading or one of its scenes (onto an ungrouped scene to leave its group) |
 | Import audio files | drop them onto the window from the file manager; after choosing a category and folder, copies go into the project |
 | Remove a sound from a scene | Expand the entry in the stack and press ✕ next to the sound (it stays in the library) |
 | Reorder | drag an entry within the stack |
-| Enable / disable | the checkbox on the entry, or middle-click the entry |
+| Enable / disable | the checkbox on the entry, or middle-click or Ctrl-click the entry |
 | Remove | × on the entry, or drag it out of the stack |
 | Remove the top scene | **Backspace** (can be changed in Preferences › Behaviour › Shortcuts) |
 | Add on top | right-click a scene → *Add on top* |

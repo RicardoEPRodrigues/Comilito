@@ -1,9 +1,10 @@
 <script lang="ts">
   // One sound in the Library drawer or quick search: drag it onto a scene, the tapestry or the
-  // scene editor; ▶ previews it; ★ marks it a favourite; double-click opens it in the Library.
+  // scene editor, or double-click it to add it to the top enabled scene of the tapestry; ▶ previews
+  // it; ★ marks it a favourite; right-click → Edit in the Library opens it there.
   import { Copy, FolderOpen, Pencil, Play, Square, Star, Trash2, TriangleAlert } from "@lucide/svelte";
   import { api } from "../lib/api";
-  import { duplicateSound, removeSound } from "../lib/actions";
+  import { addToTopScene, duplicateSound, removeSound } from "../lib/actions";
   import { soundDragStart } from "../lib/library";
   import { durationOf, formatDuration, openSoundInLibrary, run, ui } from "../lib/store.svelte";
   import type { Sound } from "../lib/types";
@@ -39,7 +40,11 @@
     ui.drag = { kind: "sound", id };
   })}
   ondragend={() => (ui.drag = null)}
-  ondblclick={() => openSoundInLibrary(sound.id)}
+  title="Drag onto a scene · double-click to add it to the top scene of the tapestry"
+  ondblclick={(e) => {
+    // Not when it's the ▶ or ★ button being clicked twice.
+    if (!(e.target as HTMLElement).closest("button")) addToTopScene("sound", sound.id);
+  }}
   oncontextmenu={(e) => openMenu(e, menu(), sound.name)}
 >
   <button class="icon play" title={previewing ? "Stop" : "Preview"} disabled={missing} onclick={() => run(api.previewSound(sound.id))}>

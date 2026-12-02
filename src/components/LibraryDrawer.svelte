@@ -20,13 +20,14 @@
     Layers,
     Link,
     Maximize2,
+    Pencil,
     Plus,
     Search,
     Star,
   } from "@lucide/svelte";
   import type { Component } from "svelte";
   import { api } from "../lib/api";
-  import { addSoundFiles, foldersOf } from "../lib/actions";
+  import { addSoundFiles, addToTopScene, foldersOf } from "../lib/actions";
   import { addVideoFiles, findVideos, folderOfVideo, kindOf, shelfOfKind, VIDEO_SHELVES, videoById, videoEnabled } from "../lib/video";
   import { videoSource } from "../lib/videoSource";
   import { findSounds, topTags, type Filter } from "../lib/library";
@@ -34,16 +35,19 @@
   import { folderOf, remember, run, showView, ui } from "../lib/store.svelte";
   import { CATEGORIES, type Category, type Shelf, type Sound, type Video, type VideoKind } from "../lib/types";
   import SoundRow from "./SoundRow.svelte";
+  import { openMenu } from "./ContextMenu.svelte";
 
   const snapshot = $derived(ui.snapshot!);
   const project = $derived(snapshot.project!);
   let search = $state("");
   let filter = $state<Filter>("all");
   let searchFocused = $state(false);
-  /** While a quick-search result is pressed or dragged. Pressing it takes the focus away from
-   *  the search box, which closes the pop-up; if the pop-up went away mid-drag, the row being
-   *  dragged would go with it and WebKit would cancel the drag. So it stays until the drag ends. */
-  let holdingQuick = $state(false);
+  // The quick-search pop-up stays open while the pointer is over it or one of its results is
+  // being dragged, not only while the search box has the focus: pressing a result takes the
+  // focus away, and the pop-up closing then would cancel a drag (the row being dragged goes
+  // with it) or swallow the second click of a double-click.
+  let overQuick = $state(false);
+  let draggingQuick = $state(false);
 
   const ICONS = SHELF_ICONS;
   const FILTERS: { id: Filter; label: string; icon?: Component }[] = [
@@ -233,8 +237,6 @@
   <button class="icon" title="Open the Library workspace" onclick={() => showView("library")}><Maximize2 size={16} /></button>
 {/snippet}
 
-<svelte:window onpointerup={() => (holdingQuick = false)} />
-
 <section
   class="drawer"
   class:open={ui.drawerOpen}
@@ -291,17 +293,25 @@
     <span class="spacer"></span>
     {@render tools()}
 
-    {#if !ui.drawerOpen && (searchFocused || holdingQuick) && quickResults.length + quickVideos.length > 0}
+    {#if !ui.drawerOpen && (searchFocused || overQuick || draggingQuick) && quickResults.length + quickVideos.length > 0}
       {@const n = quickResults.length + quickVideos.length}
-      <!-- dragend bubbles up from the row that was dragged. A drag also cancels the pointer
-           (pointercancel), so only pointerup and dragend let go. -->
-      <div class="quick" role="list" transition:pop onpointerdown={() => (holdingQuick = true)} ondragend={() => (holdingQuick = false)}>
-        <span class="caps muted">{n} result{n === 1 ? "" : "s"} · drag onto a scene or the tapestry</span>
+      <!-- dragstart and dragend bubble up from the row. While dragging, WebKit sends no
+           pointer events, so `overQuick` may be stale once the drop is elsewhere: reset it. -->
+      <div
+        class="quick"
+        role="list"
+        transition:pop
+        onpointerenter={() => (overQuick = true)}
+        onpointerleave={() => (overQuick = false)}
+        ondragstart={() => (draggingQuick = true)}
+        ondragend={() => ((draggingQuick = false), (overQuick = false))}
+      >
+        <span class="caps muted">{n} result{n === 1 ? "" : "s"} · drag onto a scene or the tapestry, or double-click to add to the top one</span>
         {#each quickResults as s (s.id)}
           <SoundRow sound={s} detail={`${CATEGORIES.find((c) => c.id === s.category)?.label}${folderOf(s) ? ` › ${folderOf(s)}` : ""}`} />
         {/each}
         {#each quickVideos as v (v.id)}
-          <div class="video-row quick-video" role="listitem" draggable="true" ondragstart={(e) => videoDragStart(e, v.id)} ondragend={() => (ui.drag = null)}>
+          <div class="video-row quick-video" role="listitem" draggable="true" ondragstart={(e) => videoDragStart(e, v.id)} ondragend={() => (ui.drag = null)} ondblclick={() => addToTopScene("video", v.id)} oncontextmenu={(e) => openMenu(e, [{ label: "Edit in the Library", icon: Pencil, action: () => openVideo(v.id) }], v.name)}>
             <Film size={14} /><span class="vname">{v.name}</span>
             <span class="muted small">{kindOf(v) === "effect" ? "Video effect" : "Ambience video"}</span>
           </div>
@@ -319,10 +329,11 @@
             class="video-row"
             role="listitem"
             draggable="true"
-            title="Drag onto a scene · double-click to open it in the Library"
+            title="Drag onto a scene · double-click to add it to the top scene of the tapestry"
             ondragstart={(e) => videoDragStart(e, v.id)}
             ondragend={() => (ui.drag = null)}
-            ondblclick={() => openVideo(v.id)}
+            ondblclick={() => addToTopScene("video", v.id)}
+            oncontextmenu={(e) => openMenu(e, [{ label: "Edit in the Library", icon: Pencil, action: () => openVideo(v.id) }], v.name)}
           >
             <span class="vthumb">{#if !snapshot.missing.includes(v.id)}<video use:videoSource={{ video: v, at: 3 }} muted tabindex="-1"></video>{/if}</span>
             <span class="vname">{v.name}</span>

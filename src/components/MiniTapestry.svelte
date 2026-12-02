@@ -95,7 +95,7 @@
       class:drop-below={p === n - 1 && dropIndex === 0}
       role="listitem"
       draggable="true"
-      title="Drag to reorder · middle-click to enable or disable"
+      title="Drag to reorder · middle-click or Ctrl-click to enable or disable"
       ondragstart={(e) => startDrag(e, entry)}
       ondragend={() => (ui.drag = null)}
       ondragover={(e) => overEntry(e, p)}
@@ -105,6 +105,14 @@
         // Middle click enables or disables, as in the full Tapestry.
         if (e.button !== 1) return;
         e.preventDefault();
+        run(api.stackSetEnabled(entry.id, !entry.enabled));
+      }}
+      onclickcapture={(e) => {
+        // Ctrl-click does the same as a middle click, for touchpads and mice without one.
+        // Caught before the buttons inside see it, so it doesn't also remove the scene.
+        if (!e.ctrlKey && !e.metaKey) return;
+        e.preventDefault();
+        e.stopPropagation();
         run(api.stackSetEnabled(entry.id, !entry.enabled));
       }}
     >
