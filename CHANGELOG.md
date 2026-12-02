@@ -25,6 +25,10 @@ version number and date.
   save the Tapestry first when the only change is which scenes are on or off. Adding, removing
   or reordering scenes still asks.
 
+### Fixed
+
+- The Library workspace's scrollbar covered the counts at the right of the folder list.
+
 ## [1.0.0] - 2026-11-21
 
 ### Added

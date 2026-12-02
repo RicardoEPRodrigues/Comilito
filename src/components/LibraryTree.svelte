@@ -482,6 +482,9 @@
     flex: 1;
     overflow: auto;
     min-height: 0;
+    /* WebKitGTK draws overlay scrollbars on top of the content, which hid the counts at the
+       right edge; keep that strip clear (as in the Library drawer). */
+    padding-right: 0.7rem;
   }
   .group,
   .folders {
