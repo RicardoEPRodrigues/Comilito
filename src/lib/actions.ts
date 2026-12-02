@@ -89,8 +89,24 @@ async function okToReplaceTapestry(targetName: string): Promise<boolean> {
   const status = ui.snapshot?.stackStatus;
   if (status !== "modified" && status !== "unsaved") return true;
   if (ui.prefs?.behaviour.replaceUnsavedTapestry === "replace") return true;
+  if (onlyOnOffChanged()) return true;
   const answer = await askSaveTapestry(targetName);
   return answer !== "cancel";
+}
+
+/**
+ * True when the tapestry has the same scenes, in the same order, as its preset (the one it was
+ * loaded from, or any preset if it wasn't), and only which ones are on or off differs. Turning
+ * scenes on and off is how a tapestry is played, so it isn't worth asking about; adding,
+ * removing or reordering scenes is an edit.
+ */
+function onlyOnOffChanged(): boolean {
+  const p = project();
+  if (!p) return false;
+  const scenes = p.stack.map((e) => e.scene).join("\n");
+  const sameScenes = (preset: { stack: { scene: string }[] }) => preset.stack.map((e) => e.scene).join("\n") === scenes;
+  const origin = p.stackOrigin ? presetById(p.stackOrigin) : undefined;
+  return origin ? sameScenes(origin) : p.stackPresets.some(sameScenes);
 }
 
 export async function loadPreset(presetId: string) {

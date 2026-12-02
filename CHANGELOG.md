@@ -21,6 +21,9 @@ version number and date.
 
 - **Double-click on a sound or video** in the Library drawer now adds it to the top scene instead
   of opening it in the Library; right-click › *Edit in the Library* does that.
+- **Loading a preset** (or switching to one scene, or clearing the Tapestry) no longer offers to
+  save the Tapestry first when the only change is which scenes are on or off. Adding, removing
+  or reordering scenes still asks.
 
 ## [1.0.0] - 2026-11-21
 

@@ -122,6 +122,10 @@ A **preset** is a saved stack (its entries, order and enabled state) with a name
 
 - **Save stack as preset** stores the current stack.
 - **Load preset** (right-click → *Replace stack*) replaces the whole stack.
+- Replacing a stack that isn't saved in a preset (loading a preset, switching to one scene,
+  clearing) first offers to save it. Not when the only difference from its preset is which
+  scenes are on or off: that's playing the stack, not editing it. Adding, removing or
+  reordering scenes still asks.
 - **Dragging a preset** into the stack inserts its scenes at the drop position.
 
 ## Controls
