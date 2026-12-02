@@ -43,9 +43,6 @@
 
 ### Documented but not built yet
 
-- Releases (decision 0063): `npm run publish-release` hasn't been run for real yet, nor on
-  Windows. v1.0.0 has no GitHub release: publish it on Linux and on Windows, so the website's
-  download buttons work.
 
 ### Docs out of date
 
