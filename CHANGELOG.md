@@ -9,6 +9,11 @@ version number and date.
 
 ## Unreleased
 
+### Added
+
+- **Library workspace:** folders with subfolders fold and unfold, and *Expand all* / *Collapse
+  all* buttons above Music, Ambience and Effects open or fold every shelf and folder at once.
+
 ## [1.0.0] - 2026-11-21
 
 ### Added

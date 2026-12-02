@@ -11,6 +11,8 @@
     AudioLines,
     ChevronDown,
     ChevronRight,
+    ChevronsDownUp,
+    ChevronsUpDown,
     CircleDashed,
     FilePlus,
     Film,
@@ -144,8 +146,41 @@
     return !ui.collapsed.includes(`tree:${category}`);
   }
   function toggle(category: Shelf) {
-    const key = `tree:${category}`;
+    toggleKey(`tree:${category}`);
+  }
+  function toggleKey(key: string) {
     ui.collapsed = ui.collapsed.includes(key) ? ui.collapsed.filter((k) => k !== key) : [...ui.collapsed, key];
+    remember("collapsed", ui.collapsed);
+  }
+
+  // Folders with subfolders fold too. Folders are a flat, sorted list ("A", "A/B", "A/B/C"),
+  // so a folder's subfolders are the ones whose path starts with its own plus "/".
+  /** How far a foldable folder starts further left, so its chevron sits in front of the folder
+   *  icon and the icons of all folders at one depth still line up: the chevron plus the gap. */
+  const CHEV_REM = 0.85 + 0.5;
+  const folderKey = (category: Shelf, folder: string) => `tree:${category}:${folder}`;
+  function hasSubfolders(category: Shelf, folder: string) {
+    return foldersOf(category).some((f) => f.startsWith(`${folder}/`));
+  }
+  function isFolderOpen(category: Shelf, folder: string) {
+    return !ui.collapsed.includes(folderKey(category, folder));
+  }
+  /** True when a folder above this one is folded, so this one isn't shown. */
+  function insideFolded(category: Shelf, folder: string) {
+    const parts = folder.split("/");
+    for (let i = 1; i < parts.length; i++) {
+      if (!isFolderOpen(category, parts.slice(0, i).join("/"))) return true;
+    }
+    return false;
+  }
+
+  /** Opens (or folds) every shelf of the open tab and every folder in them. */
+  function foldAll(fold: boolean) {
+    const shelves = SHELVES.map((c) => c.id);
+    const keys = shelves.flatMap((c) => [`tree:${c}`, ...foldersOf(c).map((f) => folderKey(c, f))]);
+    // Exact keys, not prefixes: "tree:ambience" is a prefix of "tree:ambienceVideo".
+    const others = ui.collapsed.filter((k) => !keys.includes(k));
+    ui.collapsed = fold ? [...others, ...keys] : others;
     remember("collapsed", ui.collapsed);
   }
 
@@ -291,7 +326,11 @@
         </button>
       {/each}
     </div>
-    <hr />
+    <div class="divider">
+      <hr />
+      <button class="icon" title="Expand all" onclick={() => foldAll(false)}><ChevronsUpDown size={14} /></button>
+      <button class="icon" title="Collapse all" onclick={() => foldAll(true)}><ChevronsDownUp size={14} /></button>
+    </div>
     <div class="group">
       {#each SHELVES as c (c.id)}
         {@const Icon = ICONS[c.id]}
@@ -315,16 +354,18 @@
         </button>
         {#if open}
           <div class="folders" transition:fold>
-            {#each foldersOf(c.id) as folder (folder)}
+            {#each foldersOf(c.id).filter((f) => !insideFolded(c.id, f)) as folder (folder)}
               {@const parts = folder.split("/")}
               {@const selected = lib.category === c.id && lib.folder === folder}
+              {@const foldable = hasSubfolders(c.id, folder)}
+              {@const folderOpen = isFolderOpen(c.id, folder)}
               <button
                 class="node"
                 class:selected
                 class:drop={dropTarget === `${c.id}:${folder}` || ui.fileDropTarget === `${c.id}:${folder}`}
                 data-drop-category={c.id}
                 data-drop-folder={folder}
-                style:padding-left="{1.7 + (parts.length - 1) * 0.9}rem"
+                style:padding-left="{1.7 + (parts.length - 1) * 0.9 - (foldable ? CHEV_REM : 0)}rem"
                 onclick={() => selectFolder(c.id, folder)}
                 oncontextmenu={(e) => openMenu(e, folderMenu(c.id, folder), parts[parts.length - 1])}
                 draggable="true"
@@ -334,6 +375,11 @@
                 ondragleave={() => (dropTarget = null)}
                 ondrop={(e) => drop(e, c.id, folder)}
               >
+                {#if foldable}
+                  <span class="chev" role="presentation" title={folderOpen ? "Fold" : "Unfold"} onclick={(e) => (e.stopPropagation(), toggleKey(folderKey(c.id, folder)))}>
+                    {#if folderOpen}<ChevronDown size={13} />{:else}<ChevronRight size={13} />{/if}
+                  </span>
+                {/if}
                 {#if selected}<FolderOpen size={14} />{:else}<Folder size={14} />{/if}
                 <span class="label">{parts[parts.length - 1]}</span><span class="n">{countIn(c.id, folder)}</span>
               </button>
@@ -443,10 +489,21 @@
     flex-direction: column;
     gap: 1px;
   }
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 0.1rem;
+    margin: 0.3rem 0;
+  }
   hr {
+    flex: 1;
     border: none;
     border-top: 1px solid color-mix(in srgb, var(--side-muted) 45%, transparent);
-    margin: 0.5rem 0.2rem;
+    margin: 0 0.4rem 0 0.2rem;
+  }
+  .divider .icon {
+    color: var(--side-muted);
+    padding: 0.15rem;
   }
   .node {
     border: none;
@@ -485,6 +542,8 @@
   }
   .chev {
     display: inline-flex;
+    flex: none;
+    width: 0.85rem;
     opacity: 0.7;
   }
   .label {
