@@ -15,6 +15,7 @@
 - Scroll on the volume bars should increase/decrease volume.
 - Allow scenes to completely mute underneath audio.
 - Middle clicking on a scene in the tapestry and draggin up or down, should disable or enable the scenes based on the state of the first clicked on scene. e.g., click on the a disabled scene and drag up, that scene and above scenes selected by the mouse, should now be enabled.
+- Allow images to play as videos
 
 ### v1.2.0
 
