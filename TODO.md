@@ -1,17 +1,14 @@
 # TODO
 
+## Bugs
+
 ## Feature
 
-- have a library/library drawer like experience for scenes and presets.
-- Hotkeys for SFX
-- Touch inputs on desktop
-- Expand the sample project.
 - See if we can cross-compile from Linux to Windows.
 
 ### v1.1.0
 
 - In-app auto updates.
-- Create a first time experience.
 - Scroll on the volume bars should increase/decrease volume.
 - Allow scenes to completely mute underneath audio.
 - Middle clicking on a scene in the tapestry and draggin up or down, should disable or enable the scenes based on the state of the first clicked on scene. e.g., click on the a disabled scene and drag up, that scene and above scenes selected by the mouse, should now be enabled.
@@ -19,11 +16,19 @@
 
 ### v1.2.0
 
+- Hotkeys for SFX
+- have a library/library drawer like experience for scenes and presets.
 - Allow video effects to play audio. If they do, then there should be options to duck the music or to mute all audio while that is playing.
 
 ### v1.3.0
 
 - Add sound post-effects to make sounds appear as if they are in a certain environment. Echo for caves, reverb for churches, etc.
+- Touch inputs on desktop
+
+### v1.4.0
+
+- Expand the sample project.
+- Create a first time experience.
 
 ### v1.5.0
 
@@ -33,9 +38,6 @@
   * video/audio streaming;
   * spotify integration (play songs or playlists instead of music).
   * Roll20 or dedicated map app (idea for another app with the same stack)
-
-## Bugs
-
 
 
 ## Left to do or to check (added by Claude)
