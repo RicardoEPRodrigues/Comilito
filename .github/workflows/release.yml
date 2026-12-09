@@ -80,10 +80,15 @@ jobs:
       # package.mjs only needs Node itself here; npm ci runs inside the container.
       - name: Build the AppImage
         run: npm run package -- --docker
+        env:
+          # Signs the package for in-app updates (decision 0071): a .sig file next to it.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v7
         with:
           name: appimage
-          path: src-tauri/target/release/bundle/appimage/*.AppImage
+          # The AppImage and its update signature.
+          path: src-tauri/target/release/bundle/appimage/*.AppImage*
           if-no-files-found: error
 
   windows:
@@ -103,10 +108,14 @@ jobs:
       - run: npm ci
       - name: Build the MSI
         run: npm run package
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v7
         with:
           name: msi
-          path: src-tauri/target/release/bundle/msi/*.msi
+          # The MSI and its update signature.
+          path: src-tauri/target/release/bundle/msi/*.msi*
           if-no-files-found: error
 
   publish:

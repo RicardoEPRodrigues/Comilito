@@ -30,6 +30,10 @@ then `npm run publish-release -- v1.1.0` on both ([below](#publishing-a-release)
   are then on the run's page as artifacts, and no release changes. A safe way to test it.
 - The workflow asks for the right to write releases itself (`permissions: contents: write`), so
   no repository setting needs changing.
+- It signs the packages for in-app updates with the repository secrets
+  `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` ([below](#signing-for-in-app-updates)).
+  Without them it still builds and publishes, but the release has no `latest.json`, so no copy
+  updates itself to it.
 
 The Flatpak isn't part of releases for now; `--flatpak` on both commands brings it back
 ([flatpak.md](flatpak.md#releases-with-the-flatpak)).
@@ -99,3 +103,23 @@ version's CHANGELOG section as its notes, and the other adds its file to it.
 - Running it again replaces the files of the same name (a rebuilt package).
 - Until both OSes have published, the newest release lacks one OS's file and its website
   button gives "Not Found"; publish both close together.
+- With signed packages (a `.sig` next to each), it also uploads `latest.json`, the manifest the
+  app's updater reads. The second OS adds its entry to the one already on the release.
+
+## Signing for in-app updates
+
+The AppImage and the MSI install update themselves from the app
+([decision 0071](decisions/0071-in-app-updates.md)). The updater installs only packages signed
+with Comilito's private key, which it checks against the public key in `tauri.conf.json`
+(`plugins.updater.pubkey`).
+
+- The key and its password are GitHub secrets (Settings › Secrets and variables › Actions):
+  `TAURI_SIGNING_PRIVATE_KEY` (the contents of the `.key` file) and
+  `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The owner keeps a copy of both.
+- To sign a build by hand, set the same two environment variables before `npm run package` (or
+  `npm run release`). It then makes a `.sig` file next to each package. Without them the
+  packages are built as before, with a note that they can't be in-app updates.
+- **Don't lose the key or its password.** Copies already installed only accept updates signed
+  with it. A new key means every user downloads one version by hand.
+- `latest.json` lists the version, the CHANGELOG section as notes, and each OS's file URL and
+  signature, under `linux-x86_64-appimage` and `windows-x86_64-msi`.

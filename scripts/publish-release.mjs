@@ -11,6 +11,12 @@
 // https://github.com/<owner>/<repo>/releases/latest/download/<name>, which always gives the
 // newest release's file.
 //
+// In-app updates (decision 0071): each package built with the signing key has a .sig file next
+// to it. Its signature goes into latest.json, uploaded with the packages, which the app reads
+// from .../releases/latest/download/latest.json. When the release already has a latest.json
+// (the other OS published first), this OS's entry is added to it. A package without a .sig is
+// still published, but that OS isn't offered the update in the app.
+//
 //   npm run publish-release -- v1.1.0 --dry-run    says what it would do, changes nothing
 //   npm run publish-release -- v1.1.0 --flatpak    the Flatpak too
 import { spawnSync } from "node:child_process";
@@ -56,7 +62,10 @@ if (packages.length === 0) {
 // ---- Upload ----
 const exists = spawnSync("gh", ["release", "view", tag], { cwd: root, stdio: "ignore" }).status === 0;
 console.log(`${exists ? "Adding to" : "Creating"} the GitHub release ${tag}${dryRun ? " — dry run, nothing changes" : ""}`);
-for (const p of packages) console.log(`• ${p.from} → ${p.name}`);
+for (const p of packages) {
+  console.log(`• ${p.from} → ${p.name}${p.platform && !p.signature ? " (no .sig: not offered as an in-app update)" : ""}`);
+}
+if (packages.some((p) => p.signature)) console.log("• latest.json (the in-app update's manifest)");
 if (dryRun) process.exit(0);
 
 // Copies with the names to upload (gh uploads a file under its own name).
@@ -68,6 +77,14 @@ const uploads = packages.map((p) => {
   copyFileSync(p.path, to);
   return to;
 });
+
+// The update manifest, if any package is signed.
+const manifest = updateManifest(exists);
+if (manifest) {
+  const to = join(staging, "latest.json");
+  writeFileSync(to, JSON.stringify(manifest, null, 2) + "\n");
+  uploads.push(to);
+}
 
 let code;
 if (exists) {
@@ -85,21 +102,25 @@ console.log(`\nPublished: https://github.com/${repoName()}/releases/tag/${tag}`)
 /** This version's packages in the bundle folders, each with its version-free upload name. */
 function findPackages() {
   const kinds = [
-    { folder: "appimage", ext: ".AppImage" },
+    // `platform`: its key in latest.json, `{os}-{arch}-{package}` as Tauri's updater looks it up.
+    { folder: "appimage", ext: ".AppImage", platform: "linux-x86_64-appimage" },
     ...(withFlatpak ? [{ folder: "flatpak", ext: ".flatpak" }] : []),
-    { folder: "msi", ext: ".msi" },
+    { folder: "msi", ext: ".msi", platform: "windows-x86_64-msi" },
   ];
   const found = [];
-  for (const { folder, ext } of kinds) {
+  for (const { folder, ext, platform } of kinds) {
     const dir = join(bundle, folder);
     if (!existsSync(dir)) continue;
     for (const file of readdirSync(dir)) {
       // Tauri and scripts/flatpak.mjs name them Comilito_<version>_<arch>[_<lang>].<ext>.
       if (file.startsWith(`Comilito_${version}_`) && file.endsWith(ext)) {
+        const sig = join(dir, `${file}.sig`);
         found.push({
           path: join(dir, file),
           from: `${folder}/${file}`,
           name: file.replace(`_${version}_`, "_"),
+          platform,
+          signature: platform && existsSync(sig) ? readFileSync(sig, "utf8").trim() : null,
         });
       }
     }
@@ -107,16 +128,50 @@ function findPackages() {
   return found;
 }
 
-/** The version's section of CHANGELOG.md, with a word on which file to pick. */
-function releaseNotes() {
+/** latest.json for Tauri's updater: this version, and where to download each signed package
+ *  with its signature. Keeps the other OS's entry from the release's current latest.json. */
+function updateManifest(releaseExists) {
+  const signed = packages.filter((p) => p.signature);
+  if (signed.length === 0) return null;
+  let platforms = {};
+  if (releaseExists) {
+    const r = spawnSync("gh", ["release", "download", tag, "--pattern", "latest.json", "--output", "-"], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    if (r.status === 0) {
+      try {
+        const current = JSON.parse(r.stdout);
+        if (current.version === version) platforms = current.platforms ?? {};
+      } catch {
+        console.warn("note: the release's latest.json couldn't be read; writing a new one");
+      }
+    }
+  }
+  const repo = repoName();
+  for (const p of signed) {
+    // The versioned URL, not .../latest/download/: the signature belongs to this exact file.
+    platforms[p.platform] = {
+      signature: p.signature,
+      url: `https://github.com/${repo}/releases/download/${tag}/${p.name}`,
+    };
+  }
+  return { version, notes: changelogSection(), pub_date: new Date().toISOString(), platforms };
+}
+
+/** The version's section of CHANGELOG.md, or "" if there isn't one. */
+function changelogSection() {
   const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8");
   const start = changelog.indexOf(`\n## [${version}]`);
-  let section = "";
-  if (start >= 0) {
-    const body = changelog.slice(changelog.indexOf("\n", start + 1) + 1);
-    const end = body.search(/^## /m);
-    section = (end >= 0 ? body.slice(0, end) : body).trim();
-  }
+  if (start < 0) return "";
+  const body = changelog.slice(changelog.indexOf("\n", start + 1) + 1);
+  const end = body.search(/^## /m);
+  return (end >= 0 ? body.slice(0, end) : body).trim();
+}
+
+/** The version's section of CHANGELOG.md, with a word on which file to pick. */
+function releaseNotes() {
+  const section = changelogSection();
   return [
     "## Downloads",
     "",

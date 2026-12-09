@@ -15,8 +15,15 @@ cd /work
 # node_modules and the Rust target folder live in Docker volumes (mounted by package.mjs) so
 # later runs only rebuild what changed.
 npm ci
-npm run tauri build -- --bundles appimage
+# With the signing key (passed in by package.mjs), the AppImage also gets its update signature,
+# a .sig file next to it (decision 0071).
+rm -f "$CARGO_TARGET_DIR"/release/bundle/appimage/*.AppImage.sig
+if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+    npm run tauri build -- --bundles appimage --config '{"bundle":{"createUpdaterArtifacts":true}}'
+else
+    npm run tauri build -- --bundles appimage
+fi
 
-rm -f /out/*.AppImage
-cp "$CARGO_TARGET_DIR"/release/bundle/appimage/*.AppImage /out/
-chown "$HOST_UID:$HOST_GID" /out/*.AppImage
+rm -f /out/*.AppImage /out/*.AppImage.sig
+cp "$CARGO_TARGET_DIR"/release/bundle/appimage/*.AppImage* /out/
+chown "$HOST_UID:$HOST_GID" /out/*.AppImage*

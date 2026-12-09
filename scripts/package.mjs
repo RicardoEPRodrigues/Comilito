@@ -15,6 +15,11 @@
 //   npm run package -- --flatpak --no-appimage    only the Flatpak
 //
 // On Windows it builds the MSI installer only; on other OSes it runs `tauri build`.
+//
+// In-app updates (decision 0071): when TAURI_SIGNING_PRIVATE_KEY (and
+// TAURI_SIGNING_PRIVATE_KEY_PASSWORD) are set, each package also gets a .sig file, its signature,
+// which `npm run publish-release` puts in the release's latest.json. Without the key the packages
+// are built as before, unsigned: fine for testing, but not for publishing.
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -82,12 +87,16 @@ function buildInDocker() {
     "-v", "comilito-package-node-modules:/work/node_modules",
     "-v", "comilito-package-cache:/root/.cache",
     "-e", "CARGO_TARGET_DIR=/target",
+    // The signing key, if set here: `-e NAME` alone passes this environment's value without
+    // writing it on the command line.
+    ...signingEnv().flatMap((name) => ["-e", name]),
     // So the AppImage it copies out belongs to you, not root.
     "-e", `HOST_UID=${process.getuid()}`,
     "-e", `HOST_GID=${process.getgid()}`,
     image, "comilito-build",
   ]);
   if (code === 0) console.log(`\nAppImage (runs on glibc 2.35+, e.g. Ubuntu 22.04): ${out}`);
+  if (code === 0) warnUnsigned();
   return code;
 }
 
@@ -96,7 +105,26 @@ function buildInDocker() {
 function tauriBuild() {
   // Windows: only the MSI. tauri.conf.json's "all" would add the NSIS installer too.
   const bundles = process.platform === "win32" ? ["--bundles", "msi"] : [];
-  return run(process.execPath, [join(root, "scripts", "tauri.mjs"), "build", ...bundles]);
+  const code = run(process.execPath, [join(root, "scripts", "tauri.mjs"), "build", ...bundles, ...updaterConfig()]);
+  if (code === 0) warnUnsigned();
+  return code;
+}
+
+/** The signing variables that are set here (the password may be absent for a key without one). */
+function signingEnv() {
+  return ["TAURI_SIGNING_PRIVATE_KEY", "TAURI_SIGNING_PRIVATE_KEY_PASSWORD"].filter((n) => process.env[n]);
+}
+
+/** With the signing key, Tauri also makes the update signatures. Not in tauri.conf.json: there it
+ *  would make every build fail without the key. */
+function updaterConfig() {
+  return process.env.TAURI_SIGNING_PRIVATE_KEY ? ["--config", JSON.stringify({ bundle: { createUpdaterArtifacts: true } })] : [];
+}
+
+function warnUnsigned() {
+  if (!process.env.TAURI_SIGNING_PRIVATE_KEY) {
+    console.warn("note: TAURI_SIGNING_PRIVATE_KEY isn't set, so the package has no update signature (.sig) and can't be offered as an in-app update.");
+  }
 }
 
 function dockerRunning() {
