@@ -152,10 +152,12 @@
 
   /** How much this scene turns down the ones below (not for the bottom one: nothing is below). */
   function ducking(entry: StackEntry, scene: Scene): { label: string; title: string } | null {
+    // A muting scene says so in its status instead.
+    if (scene.mutesBelow || entry.id === displayed[displayed.length - 1]?.id) return null;
     const duck = scene.duckLevel ?? project.defaults.duckLevel;
     // A scene only ducks the roles it has layers for, unless it ducks everything.
     const ducks = scene.ducksAll || scene.ambience.length > 0;
-    if (!ducks || duck >= 1 || entry.id === displayed[displayed.length - 1]?.id) return null;
+    if (!ducks || duck >= 1) return null;
     const what = scene.ducksAll ? "all the ambience below" : "the ambience below";
     return { label: percent(duck), title: `Ducks ${what} to ${percent(duck)}` };
   }
@@ -178,7 +180,9 @@
     const duck = scene.duckLevel ?? project.defaults.duckLevel;
     // A scene only ducks the roles it has layers for, unless it ducks everything.
     const ducks = scene.ducksAll || scene.ambience.length > 0;
-    if (ducks && duck < 1 && entry.id !== displayed[displayed.length - 1]?.id) {
+    const bottom = entry.id === displayed[displayed.length - 1]?.id;
+    if (scene.mutesBelow && !bottom) parts.push("mutes the music and ambience below");
+    else if (ducks && duck < 1 && !bottom) {
       parts.push(`${scene.ducksAll ? "ducks all ambience below" : "ducks below"} to ${percent(duck)}`);
     }
     return parts.join(" · ") || "No sounds yet";
@@ -346,6 +350,8 @@
             <span title="Its music is paused" class="status"><Pause size={11} /><span class="label">Paused</span></span>
           {:else if music === "covered"}
             <span title="A scene above plays its own music" class="status"><Pause size={11} /><span class="label">Covered</span></span>
+          {:else if scene?.mutesBelow && entry.enabled}
+            <span class="status" title="Mutes the music and ambience of the scenes below"><VolumeX size={11} /><span class="label">Mute</span></span>
           {:else if scene?.blocksMusic && entry.enabled && !scene.music?.tracks.length}
             <span class="status" title="Silences the music of the scenes below"><VolumeX size={11} /><span class="label">Silence</span></span>
           {/if}

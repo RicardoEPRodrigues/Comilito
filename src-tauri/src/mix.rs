@@ -60,12 +60,13 @@ pub fn target_mix(project: &Project) -> TargetMix {
         .collect();
 
     // Music: walk from the top (`.rev()`) and stop at the first scene that has music or
-    // blocks it. If that scene blocks music without having any, nothing plays.
+    // blocks it (`blocks_music`, or `mutes_below`). If that scene blocks music without having
+    // any, nothing plays.
     let has_music = |scene: &Scene| scene.music.as_ref().is_some_and(|m| !m.tracks.is_empty());
     let music_entry = enabled
         .iter()
         .rev()
-        .find(|(_, scene)| has_music(scene) || scene.blocks_music)
+        .find(|(_, scene)| has_music(scene) || scene.blocks_music || scene.mutes_below)
         .filter(|(_, scene)| has_music(scene))
         .map(|(entry_id, _)| entry_id.to_string());
 
@@ -94,13 +95,16 @@ pub fn target_mix(project: &Project) -> TargetMix {
                 .or_else(|| project.sound(&layer.sound).and_then(|s| s.volume))
                 .unwrap_or(project.defaults.sound_volume);
 
-            // Multiply by the duck level of every scene above that ducks this layer.
+            // Multiply by the duck level of every scene above that ducks this layer. A scene
+            // that mutes everything below counts as a duck level of 0, whatever its own.
             let ducking: f32 = scenes_above
                 .iter()
                 // Only scenes that have a layer with the same role take it over, or that duck
-                // everything below (`ducks_all`).
-                .filter(|(_, above)| above.ducks_all || above.ambience.iter().any(|l| l.role == layer.role))
-                .map(|(_, above)| project.scene_duck_level(above))
+                // everything below (`ducks_all`, `mutes_below`).
+                .filter(|(_, above)| {
+                    above.mutes_below || above.ducks_all || above.ambience.iter().any(|l| l.role == layer.role)
+                })
+                .map(|(_, above)| if above.mutes_below { 0.0 } else { project.scene_duck_level(above) })
                 .product();
 
             let volume = base * ducking;
@@ -182,6 +186,7 @@ mod tests {
             transition_ms: None,
         blocks_music: false,
         ducks_all: false,
+        mutes_below: false,
         volumes: None,
         video: None,
         hides_video: false,
@@ -424,6 +429,41 @@ mod tests {
 
         assert!(approx(mix.ambience["stream"], 0.4 * 0.3));
         assert!(approx(mix.ambience["birds"], 0.8 * 0.3));
+    }
+
+    #[test]
+    fn a_scene_that_mutes_below_silences_music_and_ambience_only() {
+        let mut p = example_project();
+        // A rain scene with one background layer, which mutes what's below whatever its
+        // duck level says.
+        let mut rain = scene("rain", &[], vec![layer("drops", 1.0, Role::Background)], &["thunder"]);
+        rain.mutes_below = true;
+        rain.duck_level = Some(0.8);
+        p.scenes.push(rain);
+
+        set_stack(&mut p, &[("music", true), ("forest", true), ("rain", true)]);
+        let mix = target_mix(&p);
+        assert_eq!(mix.music_entry, None);
+        // Every role below is silent, not just the background ones.
+        assert!(approx(mix.ambience["stream"], 0.0));
+        assert!(approx(mix.ambience["birds"], 0.0));
+        assert!(approx(mix.ambience["drops"], 1.0));
+        // The effects pad still lists the effects of the scenes below.
+        assert_eq!(mix.effects, vec!["thunder", "twig"]);
+
+        // Scenes above it play and duck it as usual.
+        set_stack(&mut p, &[("music", true), ("rain", true), ("combat", true)]);
+        let mix = target_mix(&p);
+        assert_eq!(mix.music_entry.as_deref(), Some("e2"));
+        assert!(approx(mix.ambience["drops"], 1.0));
+
+        // A muting scene's own music plays.
+        p.scenes.last_mut().unwrap().music = Some(Playlist {
+            tracks: vec!["storm-theme".into()],
+            shuffle: None,
+        });
+        set_stack(&mut p, &[("music", true), ("rain", true)]);
+        assert_eq!(target_mix(&p).music_entry.as_deref(), Some("e1"));
     }
 
     #[test]

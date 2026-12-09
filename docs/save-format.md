@@ -105,6 +105,12 @@ On each scene (added 2026-11-14, still version 2):
 - `file.loudness.durationMs`: the length, measured with the loudness. Files measured before
   this existed are measured again in the background.
 
+On each scene (added 2026-12-09, still version 2):
+
+- `mutesBelow`: optional, only written when `true`: the music and ambience of the scenes below
+  go silent while the scene is enabled ([0072](decisions/0072-scenes-that-mute-everything-below.md)).
+  Older versions of the app ignore it, so the scene plays there as if it were off.
+
 On the project:
 
 - `id` (added 2026-11-20, still version 2): unique to the project, `prj-` and a random UUID.

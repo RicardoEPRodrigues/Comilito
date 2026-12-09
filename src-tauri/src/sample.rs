@@ -55,6 +55,7 @@ pub fn fill_sample_project(dir: &Path, sample_dir: &Path, project: &mut Project)
         transition_ms: None,
         blocks_music: false,
         ducks_all: false,
+        mutes_below: false,
         volumes: None,
         video: None,
         hides_video: false,

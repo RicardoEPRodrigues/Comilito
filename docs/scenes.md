@@ -46,6 +46,19 @@ A scene without music normally lets the music below play through. With **`blocks
 ("Silence the music of the scenes below" in the editor), it covers the music below like a music
 scene would, so nothing plays (useful for a tense silence). Music in scenes above it still plays.
 
+### Muting everything below
+
+A scene with **`mutesBelow`** set ("Mute everything below", at the top of the scene editor)
+silences the music and ambience of every enabled scene below it while it's enabled, whatever
+their roles and its own `duckLevel` ([0072](decisions/0072-scenes-that-mute-everything-below.md)).
+It covers *Silence the music of the scenes below* and *Duck all the ambience below* with a duck
+level of 0, in one switch. Its own music and ambience play, and scenes above it play and duck
+it as usual. The effects pad still lists the effects of the scenes below, and their video still
+shows (a scene's *Hide the video of the scenes below* switch does that).
+
+Muted music pauses like covered music. Muted ambience keeps looping at volume 0, so it fades
+back in where it is when the muting scene is disabled or removed.
+
 ### Ambience and ducking
 
 Every enabled scene **ducks** the ambience of the enabled scenes below it to its `duckLevel`
@@ -68,6 +81,7 @@ For each enabled scene above a layer with role R:
 |---|---|
 | has a layer with role R | ducked (that role is taken over) |
 | has **Duck all the ambience below** on (`ducksAll`) | ducked, whatever the role |
+| has **Mute everything below** on (`mutesBelow`) | silent, whatever the role and duck level |
 | otherwise | not ducked by this scene |
 
 So a scene with no ambience (music only, say) ducks nothing below it, unless it has
@@ -265,6 +279,8 @@ or preset load it's the top scene's.
   of the scenes below while this scene is enabled.
 - `ducksAll`: optional, only written when `true`. Duck every ambience layer below, whatever its
   role ([0031](decisions/0031-scenes-that-duck-all-ambience.md)).
+- `mutesBelow`: optional, only written when `true`. Silence the music and ambience of every scene
+  below, whatever the roles and duck level ([0072](decisions/0072-scenes-that-mute-everything-below.md)).
 - `duckLevel`: the volume this scene leaves the ambience below it at (0.3 = 30%; 1 = no ducking; 0 = silence).
   Optional: if missing, the project default is used (see [preferences.md](preferences.md)).
 - `volumes`: optional, `{ "music": 0.3, "ambience": 0.9, "effects": 1.0 }`. The category volumes

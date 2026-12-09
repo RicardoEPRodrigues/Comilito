@@ -397,6 +397,11 @@ pub struct Scene {
     /// turn the ambience below down. Only written when true.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ducks_all: bool,
+    /// Mute the music and ambience of every scene below while enabled: covers
+    /// `blocks_music` and `ducks_all` with a duck level of 0, in one switch. The effects
+    /// pad and the video below aren't affected. Only written when true.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mutes_below: bool,
     /// Sound ids shown on the effects pad.
     #[serde(default)]
     pub effects: Vec<String>,
@@ -1141,6 +1146,7 @@ mod tests {
             transition_ms: None,
         blocks_music: false,
         ducks_all: false,
+        mutes_below: false,
         volumes: None,
         video: None,
         hides_video: false,

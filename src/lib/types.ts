@@ -169,6 +169,8 @@ export interface Scene {
   blocksMusic?: boolean;
   /** Duck all the ambience below, whatever its role (decision 0031). */
   ducksAll?: boolean;
+  /** Mute the music and ambience of every scene below (covers the two switches above). */
+  mutesBelow?: boolean;
   ambience: Layer[];
   effects: string[];
   duckLevel?: number;

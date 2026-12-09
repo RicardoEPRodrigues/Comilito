@@ -7,7 +7,6 @@
 ### v1.1.0
 
 - In-app auto updates (needs test on Windows).
-- Allow scenes to completely mute underneath audio.
 - Middle clicking (or CTRL click) on a scene in the tapestry and draggin up or down, should disable or enable the scenes based on the state of the first clicked on scene. e.g., click on the a disabled scene and drag up, that scene and above scenes selected by the mouse, should now be enabled.
 - Allow images to play as videos
 

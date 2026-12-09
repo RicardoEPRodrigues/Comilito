@@ -9,6 +9,12 @@ version number and date.
 
 ## Unreleased
 
+### Added
+
+- **Scenes:** *Mute everything below*, a switch at the top of the scene editor. While the scene
+  is on, the music and ambience of the scenes below it go silent, whatever their roles. Their
+  effects and video stay. The Tapestry marks such a scene *Mute*.
+
 ## [1.1.1] - 2026-12-09
 
 ### Added

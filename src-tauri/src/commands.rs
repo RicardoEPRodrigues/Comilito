@@ -1359,6 +1359,7 @@ pub fn create_scene(
         transition_ms: None,
         blocks_music: false,
         ducks_all: false,
+        mutes_below: false,
         volumes: None,
         video: None,
         hides_video: false,

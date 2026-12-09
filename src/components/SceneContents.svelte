@@ -19,7 +19,8 @@
     const tracks = scene.music?.tracks.length ?? 0;
     if (tracks) list.push({ shelf: "music", count: tracks, title: plural(tracks, "music track") });
     if (scene.ambience.length) {
-      const title = plural(scene.ambience.length, "ambience layer") + (scene.ducksAll ? " · ducks all ambience below" : "");
+      const below = scene.mutesBelow ? " · mutes all ambience below" : scene.ducksAll ? " · ducks all ambience below" : "";
+      const title = plural(scene.ambience.length, "ambience layer") + below;
       list.push({ shelf: "ambience", count: scene.ambience.length, title });
     }
     if (scene.effects.length) list.push({ shelf: "effects", count: scene.effects.length, title: plural(scene.effects.length, "effect") });
@@ -31,13 +32,14 @@
     }
     return list;
   });
-  // A scene without music that silences the music below says so (it has no count to show).
-  const silences = $derived(!scene.music?.tracks.length && scene.blocksMusic);
+  // A scene that mutes everything below, or that has no music and silences the music below,
+  // says so (it has no count to show).
+  const silences = $derived(scene.mutesBelow || (!scene.music?.tracks.length && scene.blocksMusic));
 </script>
 
 <span class="contents">
   {#if silences}
-    <span class="item" title="Silences the music below"><VolumeX {size} /></span>
+    <span class="item" title={scene.mutesBelow ? "Mutes the music and ambience below" : "Silences the music below"}><VolumeX {size} /></span>
   {/if}
   {#each items as item (item.shelf)}
     {@const Icon = SHELF_ICONS[item.shelf]}

@@ -77,6 +77,7 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0069](0069-mini-player-on-wayland.md) | On Wayland the mini player can't stay on top, and resizes by hiding the window | Accepted (amends 0049) | 2026-12-09 |
 | [0070](0070-release-builds-on-github-actions.md) | Build and publish release packages on GitHub Actions, from tags on main | Proposed | 2026-12-09 |
 | [0071](0071-in-app-updates.md) | In-app updates with Tauri's updater plugin, for the AppImage and the MSI | Accepted | 2026-12-09 |
+| [0072](0072-scenes-that-mute-everything-below.md) | A scene can mute the music and ambience below with one switch | Accepted | 2026-12-09 |
 | [0053](0053-nvidia-decoders-in-the-appimage.md) | Carry NVIDIA's GStreamer decoders in the AppImage | Accepted | 2026-11-19 |
 
 ## Template

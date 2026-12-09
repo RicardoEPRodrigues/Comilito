@@ -218,6 +218,11 @@
     <button onclick={() => addSceneOnTop(id)} title="Add this scene on top of the tapestry"><ArrowUpToLine size={14} />Add on top</button>
   </div>
 
+  <label class="switch">
+    <input type="checkbox" checked={draft.mutesBelow ?? false} onchange={(e) => (draft.mutesBelow = e.currentTarget.checked || undefined)} />
+    <span class="small">Mute everything below: the music and ambience of the scenes below go silent (their effects and video stay)</span>
+  </label>
+
   {#if dropOver}<div class="drop-banner"><Plus size={14} />Drop to add the sound to this scene (saved when you press Save)</div>{/if}
 
   <section>
@@ -243,8 +248,13 @@
         />
         <span class="muted small">Shuffle</span>
       {:else}
-        <label class="switch">
-          <input type="checkbox" checked={draft.blocksMusic ?? false} onchange={(e) => (draft.blocksMusic = e.currentTarget.checked || undefined)} />
+        <label class="switch" class:covered={draft.mutesBelow} title={draft.mutesBelow ? "Covered by Mute everything below" : undefined}>
+          <input
+            type="checkbox"
+            checked={(draft.blocksMusic || draft.mutesBelow) ?? false}
+            disabled={draft.mutesBelow}
+            onchange={(e) => (draft.blocksMusic = e.currentTarget.checked || undefined)}
+          />
           <span class="small">Silence the music of the scenes below (a tense silence)</span>
         </label>
       {/if}
@@ -273,10 +283,15 @@
       </div>
     {/each}
     <div class="under">{@render picker("ambience", "Add ambience layer")}<span class="muted small">or drag sounds here from the Library</span></div>
-    <label class="switch">
-      <input type="checkbox" checked={draft.ducksAll ?? false} onchange={(e) => (draft.ducksAll = e.currentTarget.checked || undefined)} />
+    <label class="switch" class:covered={draft.mutesBelow} title={draft.mutesBelow ? "Covered by Mute everything below" : undefined}>
+      <input
+        type="checkbox"
+        checked={(draft.ducksAll || draft.mutesBelow) ?? false}
+        disabled={draft.mutesBelow}
+        onchange={(e) => (draft.ducksAll = e.currentTarget.checked || undefined)}
+      />
       <span class="small">
-        Duck all the ambience below, whatever its role{draft.ambience.length === 0 ? " (this scene has none of its own)" : ""}
+        {draft.mutesBelow ? "Mute" : "Duck"} all the ambience below, whatever its role{draft.ambience.length === 0 ? " (this scene has none of its own)" : ""}
       </span>
     </label>
   </section>
@@ -494,6 +509,14 @@
     padding: 0.3rem 0.5rem;
     border-radius: 999px;
     font-size: 0.75rem;
+  }
+  /* A switch that "Mute everything below" already turns on. */
+  .switch.covered {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .switch.covered input {
+    cursor: default;
   }
   .under {
     display: flex;
