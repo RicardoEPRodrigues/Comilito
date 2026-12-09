@@ -4,8 +4,6 @@
 
 ## Feature
 
-- See if we can cross-compile from Linux to Windows.
-
 ### v1.1.0
 
 - In-app auto updates.
