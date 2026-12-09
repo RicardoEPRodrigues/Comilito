@@ -150,6 +150,7 @@ The stack is the focus, and it's driven mainly by drag and drop.
 | Scene hotkey | not in the stack → added on top; in the stack → toggles enabled/disabled |
 | Pause / resume | **Space** pauses everything (positions kept); Space again resumes |
 | Stop all | **Esc** fades everything out and resets positions; the stack is kept |
+| Change a volume | drag its slider, or scroll over it: 5% per wheel notch, 1% with Shift. Works on the mixer bar, the mini player, a scene's layers in the stack, and the Volume fields of the sound and scene editors |
 
 **Duplicates:** adding a scene that's already in the stack asks:
 *"Forest is already in the stack. Move it here / Add a duplicate / Cancel."*

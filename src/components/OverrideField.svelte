@@ -5,6 +5,7 @@
   // `kind` picks the input: "percent" (0–1 shown as 0–100%), "seconds" (stored as ms),
   // "minutes" (whole minutes, stored as they are), or "toggle" (on/off).
   import { Link, RotateCcw } from "@lucide/svelte";
+  import { wheelStep } from "../lib/wheel";
 
   interface Props {
     label: string;
@@ -33,6 +34,7 @@
         min="0"
         max="100"
         value={Math.round((shown as number) * 100)}
+        use:wheelStep
         oninput={(e) => onchange(e.currentTarget.valueAsNumber / 100)}
         aria-label={label}
       />

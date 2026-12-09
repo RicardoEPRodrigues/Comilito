@@ -9,6 +9,7 @@
   // The stack is stored bottom to top, so displayed position `p` (0 = top) of `n` entries is
   // stack index `n - 1 - p`. "Insert above displayed item p" means stack index `n - p`.
   import { fold } from "../lib/motion";
+  import { wheelStep } from "../lib/wheel";
   import {
     BookmarkPlus,
     ChevronDown,
@@ -407,6 +408,7 @@
                     min="0"
                     max="100"
                     value={Math.round(base * 100)}
+                    use:wheelStep
                     oninput={(e) => run(api.setLayerVolume(scene.id, i, e.currentTarget.valueAsNumber / 100))}
                     aria-label="Volume in this scene"
                   />

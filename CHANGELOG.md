@@ -9,6 +9,12 @@ version number and date.
 
 ## Unreleased
 
+### Added
+
+- **Volumes:** scroll over a volume slider to turn it up or down: 5% per wheel notch, 1% with
+  Shift. Works on the mixer bar, the mini player, the layers of a scene in the Tapestry, and the
+  Volume fields of the sound and scene editors.
+
 ## [1.1.0] - 2026-12-09
 
 ### Added

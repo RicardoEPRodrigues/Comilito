@@ -5,6 +5,7 @@
   // With `glideMs`, a new value that comes from elsewhere (another scene on top of the
   // tapestry) slides there over that time, in step with the sound's own fade.
   import { Tween } from "svelte/motion";
+  import { wheelStep } from "../lib/wheel";
 
   interface Props {
     label: string;
@@ -21,9 +22,13 @@
   // svelte-ignore state_referenced_locally
   const shown = new Tween(value);
   let dragging = false;
+  /** When this slider last changed the value itself (a drag or the wheel). */
+  let changedHere = 0;
   $effect(() => {
-    // While dragging, the slider follows the hand exactly.
-    shown.set(value, { duration: dragging ? 0 : glideMs });
+    // While dragging, and right after a scroll, the slider follows the hand exactly: only a value
+    // that comes from elsewhere glides.
+    const ownChange = dragging || performance.now() - changedHere < 500;
+    shown.set(value, { duration: ownChange ? 0 : glideMs });
   });
   const percent = $derived(Math.round(shown.current * 100));
 </script>
@@ -38,7 +43,11 @@
     onpointerdown={() => (dragging = true)}
     onpointerup={() => (dragging = false)}
     onpointercancel={() => (dragging = false)}
-    oninput={(e) => onchange(e.currentTarget.valueAsNumber / 100)}
+    use:wheelStep
+    oninput={(e) => {
+      changedHere = performance.now();
+      onchange(e.currentTarget.valueAsNumber / 100);
+    }}
   />
 </label>
 
