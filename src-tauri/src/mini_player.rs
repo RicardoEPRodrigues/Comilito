@@ -12,13 +12,20 @@
 //! The frontend decides the layout; these commands only move and resize the window. The mini
 //! player also follows the window's width: made narrow by hand it turns on, widened it turns off
 //! (`resize: false`: the user already sized the window, so it's left as it is).
+//!
+//! Wayland (decision 0069): apps can't keep a window on top there (GTK ignores the request, and
+//! there's no Wayland protocol for it), so the pin is off and disabled. And resizing a window
+//! that's showing left the compositor with its old size (moving it used the old outline until
+//! a corner was dragged), so there the window is hidden, given a new default size and shown
+//! again (`set_size_on_wayland`).
 
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use tauri::{LogicalSize, PhysicalPosition, PhysicalSize, WebviewWindow};
+use tauri::{LogicalSize, PhysicalPosition, PhysicalSize, Size, WebviewWindow};
 
 use crate::commands::{AppStateRef, lock};
+use crate::desktop::on_wayland;
 use crate::storage;
 
 const FILE: &str = ".mini-player.json";
@@ -58,6 +65,14 @@ struct Saved {
 pub struct MiniPlayer {
     pub on: bool,
     pub on_top: bool,
+    /// False on Wayland, where the window can't be kept on top: the pin is disabled.
+    pub can_stay_on_top: bool,
+}
+
+impl MiniPlayer {
+    fn new(on: bool, on_top: bool) -> Self {
+        MiniPlayer { on, on_top, can_stay_on_top: !on_wayland() }
+    }
 }
 
 fn file_in(config_dir: &Path) -> PathBuf {
@@ -94,18 +109,58 @@ fn placement(window: &WebviewWindow) -> Option<Placement> {
     })
 }
 
+/// Resizes the window: `set_size`, except on Wayland (see `set_size_on_wayland`).
+fn set_window_size(window: &WebviewWindow, size: impl Into<Size>) -> tauri::Result<()> {
+    let size = size.into();
+    #[cfg(target_os = "linux")]
+    if on_wayland() {
+        return set_size_on_wayland(window, size);
+    }
+    window.set_size(size)
+}
+
+/// On Wayland (COSMIC at least) the compositor marks even a floating window as "tiled", and GTK
+/// ignores resize requests for tiled windows: the window only changed size when it was mapped
+/// again, and then only when shrinking. A window being shown starts at GTK's *default* size,
+/// so the window is hidden, its default size set, and shown again. It flickers once, and the
+/// compositor may place it anew (it decides where windows go there anyway).
+///
+/// Done in GTK directly, in one go on the main thread (where GTK must be used): through Tauri,
+/// the hide, resize and show went in separate requests, and GTK had no default size to use.
+#[cfg(target_os = "linux")]
+fn set_size_on_wayland(window: &WebviewWindow, size: Size) -> tauri::Result<()> {
+    use gtk::prelude::{GtkWindowExt, WidgetExt};
+    // GTK sizes are logical pixels, as Tauri's are when it resizes through GTK itself.
+    let logical = size.to_logical::<i32>(window.scale_factor()?);
+    let window = window.clone();
+    window.clone().run_on_main_thread(move || match window.gtk_window() {
+        Ok(gtk_window) => {
+            gtk_window.hide();
+            gtk_window.set_default_size(logical.width, logical.height);
+            gtk_window.resize(logical.width, logical.height);
+            gtk_window.show();
+            gtk_window.present();
+        }
+        Err(_) => {
+            let _ = window.set_size(size);
+        }
+    })
+}
+
 /// Called once by the frontend when it starts: is the mini player on (left on when the app
 /// last quit)? If so, the window is put back on top, which the OS doesn't remember.
 #[tauri::command]
 pub fn mini_player(window: WebviewWindow, state: AppStateRef) -> Result<MiniPlayer, String> {
     let config_dir = lock(&state)?.config_dir.clone();
     let Some(saved) = read(&config_dir) else {
-        return Ok(MiniPlayer { on: false, on_top: false });
+        return Ok(MiniPlayer::new(false, false));
     };
-    if saved.on_top {
+    // Saved on X11 and started on Wayland: the pin can't be on here.
+    let on_top = saved.on_top && !on_wayland();
+    if on_top {
         window.set_always_on_top(true).map_err(|e| e.to_string())?;
     }
-    Ok(MiniPlayer { on: true, on_top: saved.on_top })
+    Ok(MiniPlayer::new(true, on_top))
 }
 
 /// Turns the mini player on or off.
@@ -119,27 +174,30 @@ pub fn set_mini_player(on: bool, resize: bool, window: WebviewWindow, state: App
     let config_dir = lock(&state)?.config_dir.clone();
     let err = |e: tauri::Error| e.to_string();
     match (on, read(&config_dir)) {
-        (true, Some(saved)) => Ok(MiniPlayer { on: true, on_top: saved.on_top }),
+        (true, Some(saved)) => Ok(MiniPlayer::new(true, saved.on_top && !on_wayland())),
         (true, None) if !resize => {
             write(&config_dir, &Saved { normal: None, on_top: false })?;
-            Ok(MiniPlayer { on: true, on_top: false })
+            Ok(MiniPlayer::new(true, false))
         }
         (true, None) => {
+            let on_top = !on_wayland();
             // Saved before touching the window, so a failure below still leaves a way back.
-            write(&config_dir, &Saved { normal: placement(&window), on_top: true })?;
+            write(&config_dir, &Saved { normal: placement(&window), on_top })?;
             if window.is_maximized().unwrap_or(false) {
                 window.unmaximize().map_err(err)?;
             }
-            window.set_size(LogicalSize::new(MINI_WIDTH, MINI_HEIGHT)).map_err(err)?;
-            window.set_always_on_top(true).map_err(err)?;
-            Ok(MiniPlayer { on: true, on_top: true })
+            set_window_size(&window, LogicalSize::new(MINI_WIDTH, MINI_HEIGHT)).map_err(err)?;
+            if on_top {
+                window.set_always_on_top(true).map_err(err)?;
+            }
+            Ok(MiniPlayer::new(true, on_top))
         }
         (false, saved) => {
             window.set_always_on_top(false).map_err(err)?;
             if resize {
                 match saved.and_then(|s| s.normal) {
                     Some(normal) => {
-                        window.set_size(PhysicalSize::new(normal.width, normal.height)).map_err(err)?;
+                        set_window_size(&window, PhysicalSize::new(normal.width, normal.height)).map_err(err)?;
                         // Wayland doesn't let apps place their windows; there the window stays
                         // where it is and only its size changes. Not an error worth reporting.
                         let _ = window.set_position(PhysicalPosition::new(normal.x, normal.y));
@@ -147,11 +205,11 @@ pub fn set_mini_player(on: bool, resize: bool, window: WebviewWindow, state: App
                             window.maximize().map_err(err)?;
                         }
                     }
-                    None => window.set_size(LogicalSize::new(FULL_WIDTH, FULL_HEIGHT)).map_err(err)?,
+                    None => set_window_size(&window, LogicalSize::new(FULL_WIDTH, FULL_HEIGHT)).map_err(err)?,
                 }
             }
             remove(&config_dir);
-            Ok(MiniPlayer { on: false, on_top: false })
+            Ok(MiniPlayer::new(false, false))
         }
     }
 }
@@ -163,10 +221,13 @@ pub fn set_mini_on_top(on_top: bool, window: WebviewWindow, state: AppStateRef) 
     let Some(mut saved) = read(&config_dir) else {
         return Err("the mini player isn't on".into());
     };
+    if on_wayland() {
+        return Err("Wayland doesn't let apps keep their windows on top of others".into());
+    }
     window.set_always_on_top(on_top).map_err(|e| e.to_string())?;
     saved.on_top = on_top;
     write(&config_dir, &saved)?;
-    Ok(MiniPlayer { on: true, on_top })
+    Ok(MiniPlayer::new(true, on_top))
 }
 
 #[cfg(test)]

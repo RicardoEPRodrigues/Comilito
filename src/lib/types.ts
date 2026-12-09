@@ -518,6 +518,8 @@ export interface CutOptions {
 export interface MiniPlayer {
   on: boolean;
   onTop: boolean;
+  /** False on Wayland, which doesn't let apps keep a window on top (decision 0069). */
+  canStayOnTop: boolean;
 }
 
 /** What the desktop's app menu holds for this AppImage (app_menu.rs, decision 0065). */

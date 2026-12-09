@@ -64,13 +64,6 @@ fn screen_index(app: &AppHandle, name: Option<&str>) -> Option<usize> {
         .or(if list.is_empty() { None } else { Some(0) })
 }
 
-/// Whether the desktop session is Wayland, where apps can't move their own windows.
-fn on_wayland() -> bool {
-    cfg!(target_os = "linux")
-        && std::env::var_os("WAYLAND_DISPLAY").is_some()
-        && std::env::var("GDK_BACKEND").map_or(true, |b| !b.starts_with("x11"))
-}
-
 /// Puts the video window on `screen` (`None`: the main screen), fullscreen or not (decision
 /// 0045). Returns false when a window that isn't fullscreen couldn't be moved: on Wayland apps
 /// can't place their windows, so it has to be dragged there (or made fullscreen).
@@ -82,7 +75,7 @@ pub fn place(app: &AppHandle, screen: Option<&str>, fullscreen: bool) -> bool {
         return true;
     }
     leave_fullscreen(app, &window);
-    if on_wayland() {
+    if crate::desktop::on_wayland() {
         return false;
     }
     if let Some((_, monitor)) = screens(app).into_iter().nth(index) {

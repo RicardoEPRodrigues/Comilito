@@ -112,7 +112,7 @@
           <MonitorPlay size={17} />Video
         </button>
       {/if}
-      <button class="icon" title="Mini player: a small window that stays on top" onclick={() => setMiniPlayer(true)}>
+      <button class="icon" title={ui.mini.canStayOnTop ? "Mini player: a small window that stays on top" : "Mini player: a small window"} onclick={() => setMiniPlayer(true)}>
         <PictureInPicture2 size={18} />
       </button>
       <button class="icon" class:on={ui.view === "library"} title="Library workspace" onclick={() => showView(ui.view === "library" ? "tapestry" : "library")}>

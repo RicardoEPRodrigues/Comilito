@@ -45,14 +45,24 @@
       </button>
     {/if}
     {#if ui.mini.on}
-      <button
-        class="icon"
-        class:on={ui.mini.onTop}
-        title={ui.mini.onTop ? "Stop keeping this window on top" : "Keep this window on top of others"}
-        onclick={() => setMiniOnTop(!ui.mini.onTop)}
-      >
-        {#if ui.mini.onTop}<Pin size={16} />{:else}<PinOff size={16} />{/if}
-      </button>
+      {#if ui.mini.canStayOnTop}
+        <button
+          class="icon"
+          class:on={ui.mini.onTop}
+          title={ui.mini.onTop ? "Stop keeping this window on top" : "Keep this window on top of others"}
+          onclick={() => setMiniOnTop(!ui.mini.onTop)}
+        >
+          {#if ui.mini.onTop}<Pin size={16} />{:else}<PinOff size={16} />{/if}
+        </button>
+      {:else}
+        <!-- A disabled button gets no hover events in WebKit, so the tooltip sits on a wrapper. -->
+        <span
+          class="pin-off"
+          title="Wayland doesn't let apps keep their windows on top. Use your desktop's own option instead, if it has one (often in the window menu: Alt+Space, or right-click the title bar)."
+        >
+          <button class="icon" disabled aria-label="Keep on top (not available on Wayland)"><PinOff size={16} /></button>
+        </span>
+      {/if}
       <button class="icon" title="Back to the full window" onclick={() => setMiniPlayer(false)}><Maximize2 size={16} /></button>
     {/if}
   </header>
@@ -106,6 +116,13 @@
 </div>
 
 <style>
+  .pin-off {
+    display: inline-flex;
+  }
+  /* Hovering goes to the wrapper, which holds the tooltip. */
+  .pin-off button {
+    pointer-events: none;
+  }
   .mini {
     height: 100%;
     display: flex;

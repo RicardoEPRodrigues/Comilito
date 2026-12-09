@@ -31,6 +31,11 @@ version number and date.
 
 ### Fixed
 
+- **Mini player on Wayland:** turning it on left the desktop with the old window size, so moving
+  the window dragged the old outline (and going back didn't always grow it again). The window
+  now hides for a moment while it's resized. The pin to keep it on top is disabled there, with a tooltip
+  saying why: Wayland doesn't let apps keep their windows on top (your desktop may offer it in
+  the window menu).
 - The Library workspace's scrollbar covered the counts at the right of the folder list.
 
 ## [1.0.0] - 2026-11-21

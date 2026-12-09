@@ -15,6 +15,14 @@ use std::{thread, time::Duration};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
+/// Whether the desktop session is Wayland (and GTK uses it, not XWayland). Wayland doesn't let
+/// apps move their own windows or keep them on top of others: the compositor decides both.
+pub fn on_wayland() -> bool {
+    cfg!(target_os = "linux")
+        && std::env::var_os("WAYLAND_DISPLAY").is_some()
+        && std::env::var("GDK_BACKEND").map_or(true, |b| !b.starts_with("x11"))
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DesktopAppearance {

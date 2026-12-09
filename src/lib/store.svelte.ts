@@ -125,7 +125,7 @@ export const ui = $state({
   drawerHeight: remembered<number | null>("drawerHeight", null),
   /** The mini player (decision 0049). Also shown, without going on top, when the window is too
    *  narrow for the full layout (see Workspace.svelte). */
-  mini: { on: false, onTop: false } as MiniPlayer,
+  mini: { on: false, onTop: false, canStayOnTop: true } as MiniPlayer,
   miniTab: remembered<"tapestry" | "effects">("miniTab", "tapestry"),
   /** The mini player's Scenes / Presets drawer (its tab is `leftTab`, shared with the full layout). */
   miniDrawerOpen: remembered<boolean>("miniDrawerOpen", true),
@@ -380,7 +380,7 @@ export async function init() {
   ui.desktop = desktop;
   ui.downloads = downloads;
   // Left on when the app last quit: it starts in the mini player again.
-  ui.mini = await api.miniPlayer().catch(() => ({ on: false, onTop: false }));
+  ui.mini = await api.miniPlayer().catch(() => ({ on: false, onTop: false, canStayOnTop: true }));
   await refreshUserThemes();
 }
 

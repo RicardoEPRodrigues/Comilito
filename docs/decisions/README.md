@@ -55,7 +55,7 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0046](0046-packaging-linux-in-a-container.md) | Package Linux builds as an AppImage, in an Ubuntu 22.04 container | Accepted (Flatpak: 0059) | 2026-11-16 |
 | [0047](0047-no-nvidia-video-decoding.md) | Decode videos without NVIDIA's hardware decoders on Linux | Superseded by 0054 | 2026-11-16 |
 | [0048](0048-interface-scale.md) | Scale the interface with the webview's zoom | Accepted | 2026-11-18 |
-| [0049](0049-mini-player.md) | A mini player in the main window, also used by narrow windows | Accepted | 2026-11-19 |
+| [0049](0049-mini-player.md) | A mini player in the main window, also used by narrow windows | Accepted (Wayland: 0069) | 2026-11-19 |
 | [0050](0050-accent-following-themes.md) | Theme colours that follow the accent; Birch replaces Hearth | Accepted | 2026-11-19 |
 | [0051](0051-gpu-video-encoding.md) | Convert videos on the GPU; ffmpeg from BtbN's release builds | Accepted (keyframes in 0055) | 2026-11-19 |
 | [0052](0052-gpu-video-decoding-preference.md) | A preference to decode videos on NVIDIA GPUs (Linux) | Accepted (AppImage in 0053, default in 0054) | 2026-11-19 |
@@ -74,6 +74,7 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0066](0066-checking-for-new-versions.md) | Check GitHub for a new version at start, and point to the website | Accepted | 2026-11-21 |
 | [0067](0067-double-click-adds-to-the-top-scene.md) | Double-click adds a sound to the top scene; on/off changes don't count as unsaved | Accepted | 2026-12-02 |
 | [0068](0068-library-folders-like-a-file-manager.md) | Library folders show their own contents, like a file manager | Accepted | 2026-12-02 |
+| [0069](0069-mini-player-on-wayland.md) | On Wayland the mini player can't stay on top, and resizes by hiding the window | Accepted (amends 0049) | 2026-12-09 |
 | [0053](0053-nvidia-decoders-in-the-appimage.md) | Carry NVIDIA's GStreamer decoders in the AppImage | Accepted | 2026-11-19 |
 
 ## Template
