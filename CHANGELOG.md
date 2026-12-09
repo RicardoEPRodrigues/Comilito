@@ -9,6 +9,8 @@ version number and date.
 
 ## Unreleased
 
+## [1.1.2] - 2026-12-09
+
 ### Added
 
 - **Scenes:** *Mute everything below*, a switch at the top of the scene editor. While the scene

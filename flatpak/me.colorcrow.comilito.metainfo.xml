@@ -69,6 +69,9 @@
   </supports>
 
   <releases>
+    <release version="1.1.2" date="2026-12-09">
+      <url type="details">https://github.com/RicardoEPRodrigues/Comilito/blob/v1.1.2/CHANGELOG.md</url>
+    </release>
     <release version="1.1.1" date="2026-12-09">
       <url type="details">https://github.com/RicardoEPRodrigues/Comilito/blob/v1.1.1/CHANGELOG.md</url>
     </release>
