@@ -45,7 +45,7 @@ jobs:
     name: Check the tag
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
           # The whole history, to see whether the tag is on main.
@@ -70,17 +70,17 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       # In Docker, so the AppImage runs on Ubuntu 22.04 and newer, as when built by hand.
       # package.mjs only needs Node itself here; npm ci runs inside the container.
       - name: Build the AppImage
         run: npm run package -- --docker
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: appimage
           path: src-tauri/target/release/bundle/appimage/*.AppImage
@@ -91,10 +91,10 @@ jobs:
     needs: check
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -103,7 +103,7 @@ jobs:
       - run: npm ci
       - name: Build the MSI
         run: npm run package
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: msi
           path: src-tauri/target/release/bundle/msi/*.msi
@@ -115,20 +115,20 @@ jobs:
     if: github.event_name == 'push' || inputs.publish
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
           # publish-release.mjs checks the local tag against GitHub's, so the tags are needed.
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       # Where the builds leave them, which is where publish-release.mjs looks.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: appimage
           path: src-tauri/target/release/bundle/appimage
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: msi
           path: src-tauri/target/release/bundle/msi
