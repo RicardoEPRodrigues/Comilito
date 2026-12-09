@@ -2,7 +2,7 @@
   // Error and info messages in the corner. They disappear after a few seconds (see notify()).
   import { ExternalLink } from "@lucide/svelte";
   import { openUrl } from "@tauri-apps/plugin-opener";
-  import { ui } from "../lib/store.svelte";
+  import { dismissNotice, ui } from "../lib/store.svelte";
 </script>
 
 <div class="notices">
@@ -13,7 +13,11 @@
         {@const link = n.link}
         <button class="primary small" onclick={() => openUrl(link.url)}><ExternalLink size={13} />{link.label}</button>
       {/if}
-      <button class="icon" onclick={() => (ui.notices = ui.notices.filter((x) => x.id !== n.id))}>✕</button>
+      {#if n.action}
+        {@const action = n.action}
+        <button class="primary small" onclick={action.run}>{action.label}</button>
+      {/if}
+      <button class="icon" onclick={() => dismissNotice(n.id)}>✕</button>
     </div>
   {/each}
 </div>

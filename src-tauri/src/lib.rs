@@ -191,6 +191,9 @@ pub fn run() {
                 )
                 .build(),
         )
+        // In-app updates (decision 0071); used only from Rust (updates.rs), so the webview gets
+        // no permissions for it.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         // `setup` runs once the app exists, so we can ask Tauri for OS folders.
         .setup(|app| {
             // Before its page can ask for a video (decision 0056).
@@ -327,6 +330,7 @@ pub fn run() {
             app_menu::add_to_app_menu,
             app_menu::remove_from_app_menu,
             updates::check_for_update,
+            updates::install_update,
             gpu_decode,
             mini_player::mini_player,
             mini_player::set_mini_player,
@@ -462,25 +466,32 @@ pub fn run() {
     // save the project so the last changes aren't lost.
     app.run(|app, event| {
         if let RunEvent::Exit = event {
-            let state = app.state::<Mutex<AppState>>();
-            if let Ok(mut s) = state.lock() {
-                s.quitting = true;
-                // A child process outlives its parent; stop a running yt-dlp (and the ffmpeg
-                // it may have started) so they don't keep writing into the folder the download
-                // resumes from next time.
-                // The same for an ffmpeg converting a video (its working file is cleaned up the
-                // next time the project opens).
-                for process in [s.download_process.take(), s.conversion_process.take()].into_iter().flatten() {
-                    if let Ok(mut child) = process.lock() {
-                        tools::kill_tree(&mut child);
-                    }
-                }
-                if let Err(e) = s.close_project() {
-                    eprintln!("could not save on exit: {e}");
-                }
-            }
+            shut_down(app);
         }
     });
+}
+
+/// What has to happen before the process ends: stop child processes and save the project.
+/// Runs on the normal exit, and also just before a Windows update starts its installer, which
+/// ends the process without one (updates.rs).
+pub(crate) fn shut_down(app: &AppHandle) {
+    let state = app.state::<Mutex<AppState>>();
+    if let Ok(mut s) = state.lock() {
+        s.quitting = true;
+        // A child process outlives its parent; stop a running yt-dlp (and the ffmpeg
+        // it may have started) so they don't keep writing into the folder the download
+        // resumes from next time.
+        // The same for an ffmpeg converting a video (its working file is cleaned up the
+        // next time the project opens).
+        for process in [s.download_process.take(), s.conversion_process.take()].into_iter().flatten() {
+            if let Ok(mut child) = process.lock() {
+                tools::kill_tree(&mut child);
+            }
+        }
+        if let Err(e) = s.close_project() {
+            eprintln!("could not save on exit: {e}");
+        }
+    }
 }
 
 /// Slow work the ticker found to do. It's done *after* unlocking the state, so a big

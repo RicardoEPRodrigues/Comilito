@@ -1,7 +1,21 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { api } from "./lib/api";
-  import { init, leaveFocus, notify, project, restartInterface, run, savePrefs, setMiniPlayer, ui } from "./lib/store.svelte";
+  import { listen } from "@tauri-apps/api/event";
+  import {
+    ask,
+    dismissNotice,
+    init,
+    leaveFocus,
+    notify,
+    project,
+    restartInterface,
+    run,
+    savePrefs,
+    setMiniPlayer,
+    ui,
+    updateNotice,
+  } from "./lib/store.svelte";
   import { activeTheme, applyTheme, loadThemeFiles } from "./lib/themes";
   import { applyScale, stepScale } from "./lib/scale";
   import ProjectPicker from "./components/ProjectPicker.svelte";
@@ -108,20 +122,61 @@
     if (asks && ui.prefs?.behaviour.askAppMenu) ui.appMenuOffer = "start";
   }
 
-  /** Once per run, if allowed: a newer release on GitHub (decision 0066) gets a notice with a
-   *  button to the website's downloads. Offline or any failure: nothing. */
+  /** Once per run, if allowed: a newer release on GitHub (decision 0066) gets a notice. Copies
+   *  that can update themselves (the AppImage, the MSI install) get an Update button (decision
+   *  0071); others a button to the website's downloads. Offline or any failure: nothing. */
   async function checkForUpdate() {
     if (!ui.prefs?.behaviour.checkForUpdates) return;
     try {
       const update = await api.checkForUpdate();
-      if (update) {
-        notify(`Comilito ${update.version} is available.`, {
+      if (!update) return;
+      const message = `Comilito ${update.version} is available.`;
+      if (update.canInstall) {
+        const id: number = notify(message, {
           sticky: true,
-          link: { label: "Download", url: update.downloadPage },
+          action: { label: "Update", run: () => installUpdate(id, update.version, update.downloadPage) },
         });
+      } else {
+        notify(message, { sticky: true, link: { label: "Download", url: update.downloadPage } });
       }
     } catch (e) {
       api.logMessage("info", String(e)).catch(() => {});
+    }
+  }
+
+  /** Asks, then downloads and installs the update; Comilito restarts when it's done. On failure,
+   *  the error, with the website's downloads as the way out. */
+  async function installUpdate(noticeId: number, version: string, downloadPage: string) {
+    const answer = await ask({
+      title: `Update to Comilito ${version}?`,
+      message: "Comilito downloads the new version, saves the project and restarts. Playback stops while it restarts.",
+      choices: [
+        { label: "Not now", value: "cancel" },
+        { label: "Update and restart", value: "update", primary: true },
+      ],
+    });
+    if (answer?.choice !== "update") return;
+    dismissNotice(noticeId);
+    const progress = notify(`Downloading Comilito ${version}…`, { sticky: true });
+    const mb = (bytes: number) => (bytes / 1_000_000).toFixed(1);
+    const unlisten = await listen<{ downloaded: number; total: number | null }>("update-progress", (e) => {
+      const { downloaded, total } = e.payload;
+      updateNotice(
+        progress,
+        total
+          ? `Downloading Comilito ${version}… ${Math.floor((downloaded / total) * 100)}% (${mb(total)} MB)`
+          : `Downloading Comilito ${version}… ${mb(downloaded)} MB`,
+      );
+    });
+    try {
+      // Doesn't come back when it works: the app restarts.
+      await api.installUpdate();
+    } catch (e) {
+      dismissNotice(progress);
+      notify(String(e), { sticky: true, link: { label: "Download", url: downloadPage } });
+      api.logMessage("error", String(e)).catch(() => {});
+    } finally {
+      unlisten();
     }
   }
 

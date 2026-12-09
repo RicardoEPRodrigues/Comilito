@@ -89,6 +89,8 @@ export interface Notice {
   message: string;
   /** A button that opens a web page. */
   link?: { label: string; url: string };
+  /** A button that runs something in the app. */
+  action?: { label: string; run: () => void };
 }
 
 function remembered<T>(key: string, fallback: T): T {
@@ -180,13 +182,25 @@ export const ui = $state({
 let nextNoticeId = 1;
 
 /** Shows a message in the corner for a few seconds; `sticky` ones stay until closed. */
-export function notify(message: string, options: { link?: Notice["link"]; sticky?: boolean } = {}) {
+/** Shows a notice; returns its id, for `updateNotice` and `dismissNotice`. */
+export function notify(
+  message: string,
+  options: { link?: Notice["link"]; action?: Notice["action"]; sticky?: boolean } = {},
+): number {
   const id = nextNoticeId++;
-  ui.notices.push({ id, message, link: options.link });
-  if (options.sticky) return;
-  setTimeout(() => {
-    ui.notices = ui.notices.filter((n) => n.id !== id);
-  }, 6000);
+  ui.notices.push({ id, message, link: options.link, action: options.action });
+  if (!options.sticky) setTimeout(() => dismissNotice(id), 6000);
+  return id;
+}
+
+/** Changes a notice's text (e.g. a download's progress), if it's still shown. */
+export function updateNotice(id: number, message: string) {
+  const notice = ui.notices.find((n) => n.id === id);
+  if (notice) notice.message = message;
+}
+
+export function dismissNotice(id: number) {
+  ui.notices = ui.notices.filter((n) => n.id !== id);
 }
 
 /** Runs a command and shows its error, if any, as a notice instead of throwing. */

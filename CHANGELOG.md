@@ -9,6 +9,12 @@ version number and date.
 
 ## Unreleased
 
+### Added
+
+- **In-app updates:** when a new version is out, the AppImage and the Windows install show an
+  *Update* button. Comilito downloads the new version, saves the project and restarts into it.
+  Other copies still link to the website's downloads.
+
 ## [1.0.1] - 2026-12-09
 
 ### Added

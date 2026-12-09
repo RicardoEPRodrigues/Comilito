@@ -42,6 +42,10 @@ tauri-plugin-window-state = "2"
 # controls on Windows, Now Playing on macOS), decision 0030. On Linux it uses zbus, which is
 # already in the build, instead of libdbus.
 souvlaki = { version = "0.9", default-features = false, features = ["use_zbus"] }
+# In-app updates (decision 0071): downloads the next release's AppImage or MSI, checks its
+# signature against the public key in tauri.conf.json, and installs it. Tauri's official plugin.
+# Without "zip": our update files are the AppImage and MSI themselves, not archives.
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["rustls-tls", "system-proxy"] }
 
 # Reading the desktop's accent colour from the XDG portal (desktop.rs). zbus is already in
 # the build through tauri-plugin-opener, so this adds no new code.
