@@ -17,10 +17,20 @@ export const kindOfShelf = (shelf: Shelf): VideoKind => (shelf === "videoEffect"
 export const shelfOfKind = (kind: VideoKind | undefined): Shelf => (kind === "effect" ? "videoEffect" : "ambienceVideo");
 export const kindOf = (video: Video): VideoKind => video.kind ?? "ambience";
 
-// Keep in step with VIDEO_EXTENSIONS in video.rs.
+// Keep in step with VIDEO_EXTENSIONS, IMAGE_EXTENSIONS and MEDIA_EXTENSIONS in video.rs.
 export const VIDEO_EXTENSIONS = ["webm", "mp4", "m4v", "mkv", "mov", "avi", "ogv"];
+/** Pictures shown in place of a video (decision 0074). GIF and WebP may be animated. */
+export const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "gif"];
+/** Everything the Videos library takes. */
+export const MEDIA_EXTENSIONS = [...VIDEO_EXTENSIONS, ...IMAGE_EXTENSIONS];
 
-export const isVideoName = (name: string) => VIDEO_EXTENSIONS.includes(name.split(".").pop()?.toLowerCase() ?? "");
+const extensionOf = (name: string) => name.split(".").pop()?.toLowerCase() ?? "";
+/** Whether the Videos library takes a file with this name: a video or an image. */
+export const isVideoName = (name: string) => MEDIA_EXTENSIONS.includes(extensionOf(name));
+/** Whether a library video is really an image. */
+export const isImage = (video: Video) => IMAGE_EXTENSIONS.includes(extensionOf(video.file.path));
+/** How long an image used as a video effect shows when it doesn't say (seconds). */
+export const DEFAULT_IMAGE_EFFECT_SECONDS = 5;
 
 /** Whether the video feature is on (Preferences › Video). */
 export function videoEnabled(): boolean {
@@ -67,7 +77,7 @@ export function findVideos(kind: VideoKind | null, folder: string | null, search
  *  their ids. */
 export async function addVideoFiles(kind: VideoKind, folder: string | null = null): Promise<string[]> {
   const title = kind === "effect" ? "Add video effects" : "Add ambience videos";
-  const picked = await open({ multiple: true, title, filters: [{ name: "Video", extensions: VIDEO_EXTENSIONS }] });
+  const picked = await open({ multiple: true, title, filters: [{ name: "Videos and images", extensions: MEDIA_EXTENSIONS }] });
   if (!picked || picked.length === 0) return [];
   return (await run(api.addVideos(kind, picked, folder))) ?? [];
 }
@@ -130,13 +140,17 @@ export async function removeVideo(id: string): Promise<boolean> {
 
 export async function relinkVideo(id: string) {
   const name = videoById(id)?.name ?? "video";
-  const path = await open({ title: `Locate the video for “${name}”`, filters: [{ name: "Video", extensions: VIDEO_EXTENSIONS }] });
+  const path = await open({ title: `Locate the file for “${name}”`, filters: [{ name: "Videos and images", extensions: MEDIA_EXTENSIONS }] });
   if (typeof path === "string") await run(api.relinkVideo(id, path));
 }
 
-/** "1920×1080 · VP9 · 12:40"-style description, or null before it's been measured. */
+/** "1920×1080 · VP9 · 12:40"-style description ("Image · 1920×1080 · PNG" for an image), or null
+ *  before it's been measured. */
 export function describeVideo(video: Video, formatDuration: (ms: number) => string): string | null {
   const i = video.info;
   if (!i) return null;
-  return `${i.width}×${i.height} · ${i.codec.toUpperCase()} · ${formatDuration(i.durationMs)}`;
+  // An animated WebP reads as 0×0 (ffprobe can't decode it), so its size is left out.
+  const size = i.width && i.height ? `${i.width}×${i.height}` : null;
+  if (isImage(video)) return ["Image", size, extensionOf(video.file.path).toUpperCase()].filter(Boolean).join(" · ");
+  return `${size ?? "?"} · ${i.codec.toUpperCase()} · ${formatDuration(i.durationMs)}`;
 }

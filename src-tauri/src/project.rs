@@ -257,10 +257,26 @@ pub struct Video {
     /// Most videos don't (a cut would show), so missing means false: it crossfades instead.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub seamless_loop: bool,
+    /// For an image (decision 0074): a slow pan and zoom while it shows, so a still picture
+    /// doesn't look frozen. On by default: only written when false.
+    #[serde(default = "yes", skip_serializing_if = "is_yes")]
+    pub pan_zoom: bool,
+    /// For an image used as a video effect: how long it shows (seconds). `None`: 5 seconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effect_seconds: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<Source>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_used: Option<String>,
+}
+
+// For serde: a `bool` field whose default is `true` (`#[serde(default)]` alone gives `false`),
+// written to the file only when it's `false`. Serde takes the functions by name.
+fn yes() -> bool {
+    true
+}
+fn is_yes(value: &bool) -> bool {
+    *value
 }
 
 /// What ffprobe found in a video file.

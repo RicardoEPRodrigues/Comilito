@@ -17,6 +17,10 @@ version number and date.
 - **Tapestry:** middle-click (or Ctrl-click) a scene and drag up or down to enable or disable
   several at once. They all take the opposite of the first scene's state, and change together
   when you let go. Works in the mini player too.
+- **Video:** images (JPEG, PNG, WebP, GIF) can go in the Videos library and show in the video
+  window like a video: in a scene's playlist for its turn, or as a video effect for a few
+  seconds (5 by default, set on the image's page). Images slowly pan and zoom, unless turned
+  off on their page. The Library's Videos tab lists them under *Only images*.
 
 ## [1.1.1] - 2026-12-09
 

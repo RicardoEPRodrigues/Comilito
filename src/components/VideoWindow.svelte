@@ -9,6 +9,11 @@
   //
   // Two <video> layers take turns, so a new video fades in over the old one. A third layer on
   // top plays video effects. Every <video> is muted: a video's sound is never played.
+  //
+  // Images (decision 0074) show in an <img> beside each layer's <video>: a layer shows one or
+  // the other. An image has no end and no position: it stays for its turn ("switch every N
+  // minutes"), or until the scene changes when there are no turns. As a video effect it shows
+  // for its `effectSeconds`. With `panZoom` it slowly zooms towards a spot picked at random.
   import { Film, Grip, Maximize, Minimize, Monitor, X } from "@lucide/svelte";
   import { listen, emit } from "@tauri-apps/api/event";
   import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -16,8 +21,8 @@
   import { api } from "../lib/api";
   import { formatDuration, ui } from "../lib/store.svelte";
   import type { Preferences, Screen, Snapshot, VideoTarget } from "../lib/types";
-  import { videoById } from "../lib/video";
-  import { loadVideo, type Playback } from "../lib/videoSource";
+  import { DEFAULT_IMAGE_EFFECT_SECONDS, isImage, videoById } from "../lib/video";
+  import { loadImage, loadVideo, type Playback } from "../lib/videoSource";
 
   const win = getCurrentWebviewWindow();
 
@@ -29,7 +34,20 @@
 
   // ---- The two playlist layers and the effect layer ----
   let layerEls: HTMLVideoElement[] = $state([]);
+  let imageEls: HTMLImageElement[] = $state([]);
   let fxEl = $state<HTMLVideoElement>();
+  let fxImageEl = $state<HTMLImageElement>();
+  /** Whether each layer (and the effect layer) shows an image rather than a video. */
+  let layerImage = $state([false, false]);
+  let fxImage = $state(false);
+  /** Bumped every time a layer is given something new, so freeing it after a fade-out can
+   *  tell whether something newer arrived meanwhile (an image has no load handle to compare). */
+  const layerGen = [0, 0];
+  let fxGen = 0;
+  /** How long the image effect has shown (paused time doesn't count), and whether its end was
+   *  already reported. */
+  let fxImageMs = 0;
+  let fxEndSent = false;
   /** Which layer shows (0 or 1), and what each one has loaded. */
   let active = $state(0);
   let layerVideo = $state<(string | null)[]>([null, null]);
@@ -89,7 +107,7 @@
   function rememberPosition() {
     const el = layerEls[active];
     const id = layerVideo[active];
-    if (!el || !id || !layerShown[active]) return;
+    if (!el || !id || !layerShown[active] || layerImage[active]) return;
     // The last second counts as the end: coming back there would show a moment and loop.
     positions[id] = el.ended || el.currentTime > el.duration - 1 ? 0 : el.currentTime * 1000;
     api.saveVideoPosition(id, positions[id]).catch(() => {});
@@ -99,14 +117,23 @@
    *  started loading on it meanwhile (that load isn't shown yet, and freeing it would leave
    *  the window waiting for it forever). */
   function release(layer: number) {
-    const load = loads[layer];
+    const gen = layerGen[layer];
     setTimeout(() => {
-      if (layerShown[layer] || loads[layer] !== load) return;
+      if (layerShown[layer] || layerGen[layer] !== gen) return;
       layerEls[layer]?.pause();
-      load?.destroy();
+      loads[layer]?.destroy();
       loads[layer] = null;
+      imageEls[layer]?.removeAttribute("src");
       layerVideo[layer] = null;
     }, fadeMs + 50);
+  }
+
+  /** A new spot for an image's slow zoom to head towards, so it isn't the same every time. */
+  function newPanZoom(img: HTMLImageElement) {
+    const at = () => `${20 + Math.round(Math.random() * 60)}%`;
+    img.style.setProperty("--pan-zoom-origin", `${at()} ${at()}`);
+    // The element is reused: start its zoom over rather than going on from the last image.
+    for (const a of img.getAnimations()) a.currentTime = 0;
   }
 
   /** Writes a problem with the video window to the log (comilito.log, "See logs"): its console
@@ -137,18 +164,31 @@
     rememberPosition();
     const next = 1 - active;
     const el = layerEls[next];
-    if (!el) return;
+    const img = imageEls[next];
+    if (!el || !img) return;
     const token = ++showToken;
+    layerGen[next]++;
     loadingSince = performance.now();
     loads[next]?.destroy();
+    loads[next] = null;
     layerVideo[next] = videoId;
-    const load = loadVideo(el, video, fromMs / 1000);
-    loads[next] = load;
-    load.ready
+    const image = isImage(video);
+    layerImage[next] = image;
+    let ready: Promise<void>;
+    if (image) {
+      ready = loadImage(img, video);
+      newPanZoom(img);
+    } else {
+      img.removeAttribute("src");
+      const load = loadVideo(el, video, fromMs / 1000);
+      loads[next] = load;
+      ready = load.ready;
+    }
+    ready
       .then(() => {
         if (token !== showToken) return;
         loadingSince = 0;
-        if (!paused && !fxShown) el.play().catch(() => {});
+        if (!image && !paused && !fxShown) el.play().catch(() => {});
         const old = active;
         active = next;
         layerShown[next] = true;
@@ -226,10 +266,12 @@
     });
   });
 
-  // Space pauses the video along with the sound.
+  // Space pauses the video along with the sound. (An image's slow zoom pauses through
+  // `motionPaused`, in the markup.)
+  const motionPaused = $derived(paused || fxShown);
   $effect(() => {
     const el = layerEls[active];
-    if (!el) return;
+    if (!el || layerImage[active]) return;
     if (paused || fxShown) el.pause();
     else if (layerShown[active]) el.play().catch(() => {});
   });
@@ -239,28 +281,43 @@
     const id = snapshot?.videoEffect ?? null;
     const el = fxEl;
     untrack(() => {
-      if (id === fxPlaying || !el) return;
+      const img = fxImageEl;
+      if (id === fxPlaying || !el || !img) return;
       fxPlaying = id;
+      const gen = ++fxGen;
       const video = id ? videoById(id) : undefined;
       if (!video) {
         fxShown = false;
         // As release(): not if another effect started loading meanwhile.
-        const load = fxLoad;
         setTimeout(() => {
-          if (fxShown || fxLoad !== load) return;
+          if (fxShown || fxGen !== gen) return;
           el.pause();
-          load?.destroy();
+          fxLoad?.destroy();
           fxLoad = null;
+          img.removeAttribute("src");
         }, fadeMs + 50);
         return;
       }
       fxLoad?.destroy();
-      const load = loadVideo(el, video, 0);
-      fxLoad = load;
-      load.ready
+      fxLoad = null;
+      const image = isImage(video);
+      fxImage = image;
+      fxImageMs = 0;
+      fxEndSent = false;
+      let ready: Promise<void>;
+      if (image) {
+        ready = loadImage(img, video);
+        newPanZoom(img);
+      } else {
+        img.removeAttribute("src");
+        const load = loadVideo(el, video, 0);
+        fxLoad = load;
+        ready = load.ready;
+      }
+      ready
         .then(() => {
           if (fxPlaying !== id) return;
-          el.play().catch(() => {});
+          if (!image) el.play().catch(() => {});
           fxShown = true;
         })
         .catch((e) => {
@@ -271,12 +328,18 @@
     });
   });
   $effect(() => {
-    if (!fxEl) return;
+    if (!fxEl || fxImage) return;
     if (paused) fxEl.pause();
     else if (fxShown) fxEl.play().catch(() => {});
   });
   function effectEnded() {
     if (fxPlaying) api.videoEffectEnded(fxPlaying).catch(() => {});
+  }
+
+  /** How long the image effect showing now stays (ms). */
+  function imageEffectMs(): number {
+    const seconds = videoById(fxPlaying ?? "")?.effectSeconds ?? DEFAULT_IMAGE_EFFECT_SECONDS;
+    return seconds * 1000;
   }
 
   /** How long before its end a lone video starts fading into its start again: the fade, plus
@@ -286,6 +349,7 @@
   /** A lone video loops with a crossfade unless it's marked as looping seamlessly, and it's long
    *  enough that the fade doesn't eat most of it. */
   function fadesWhenLooping(el: HTMLVideoElement, videoId: string): boolean {
+    if (layerImage[active]) return false; // An image doesn't end, so it doesn't loop.
     return !videoById(videoId)?.seamlessLoop && el.duration * 1000 > 2 * loopLeadMs;
   }
 
@@ -365,7 +429,8 @@
       show(current.videoId, 0);
       return;
     }
-    const shouldMove = !!target && !!current && !paused && !fxShown && !!el && layerShown[active] && !document.hidden;
+    // An image doesn't move, so it can't be stuck.
+    const shouldMove = !!target && !!current && !paused && !fxShown && !!el && layerShown[active] && !layerImage[active] && !document.hidden;
     if (!shouldMove || el.currentTime !== watchedTime) {
       if (shouldMove) restarts = 0; // It moved: things are fine again.
       watchedTime = el?.currentTime ?? -1;
@@ -397,9 +462,18 @@
     lastTick = now;
     const t = target;
     const el = layerEls[active];
-    const playing = !!t && !!current && !paused && !fxShown && !!el && !el.paused;
+    // An image counts as playing once it shows: its turn runs while it's there.
+    const image = layerImage[active];
+    const playing = !!t && !!current && !paused && !fxShown && !!el && (image ? layerShown[active] : !el.paused);
     if (playing) playedMs += dt;
-    positionMs = el && current ? el.currentTime * 1000 : 0;
+    positionMs = el && current && !image ? el.currentTime * 1000 : 0;
+    if (fxShown && fxImage && !paused) {
+      fxImageMs += dt;
+      if (fxImageMs >= imageEffectMs() && !fxEndSent) {
+        fxEndSent = true;
+        effectEnded();
+      }
+    }
     const switchMs = t ? switchMsOf(t) : null;
     if (t && switchMs !== null && playedMs >= switchMs) advance(t, false);
     if (playing && fadesWhenLooping(el, current!.videoId) && loopsAtEnd(t, el)) {
@@ -415,7 +489,7 @@
       emit("video-status", {
         videoId: current?.videoId ?? null,
         sceneId: current?.sceneId ?? null,
-        positionMs: el && current ? el.currentTime * 1000 : 0,
+        positionMs,
         switchInMs: switchMs !== null ? Math.max(0, switchMs - playedMs) : null,
         effect: fxShown ? fxPlaying : null,
       }).catch(() => {});
@@ -514,14 +588,31 @@
     <!-- Muted: a video's sound is never played (decision 0035). -->
     <video
       bind:this={layerEls[i]}
-      class:shown={layerShown[i]}
+      class:shown={layerShown[i] && !layerImage[i]}
       style:object-fit={fit}
       muted
       playsinline
       onended={() => i === active && playlistEnded()}
     ></video>
+    <img
+      bind:this={imageEls[i]}
+      alt=""
+      class:shown={layerShown[i] && layerImage[i]}
+      class:pan-zoom={layerImage[i] && (videoById(layerVideo[i] ?? "")?.panZoom ?? true)}
+      style:object-fit={fit}
+      style:animation-play-state={motionPaused ? "paused" : "running"}
+    />
   {/each}
-  <video bind:this={fxEl} class="fx" class:shown={fxShown} style:object-fit={fit} muted playsinline onended={effectEnded}></video>
+  <video bind:this={fxEl} class="fx" class:shown={fxShown && !fxImage} style:object-fit={fit} muted playsinline onended={effectEnded}></video>
+  <img
+    bind:this={fxImageEl}
+    alt=""
+    class="fx"
+    class:shown={fxShown && fxImage}
+    class:pan-zoom={fxImage && (videoById(fxPlaying ?? "")?.panZoom ?? true)}
+    style:object-fit={fit}
+    style:animation-play-state={paused ? "paused" : "running"}
+  />
 
   {#if !current && !fxShown && !fullscreen}
     <div class="empty">
@@ -537,7 +628,7 @@
     <div class="now" data-tauri-drag-region>
       <strong data-tauri-drag-region>{fxShown ? "Video effect" : sceneName || "Comilito video"}</strong>
       <span data-tauri-drag-region>
-        {#if fxShown}{videoById(fxPlaying ?? "")?.name ?? ""}{:else if nowName}{nowName}{#if layerEls[active]} · {formatDuration(positionMs)}{/if}{/if}
+        {#if fxShown}{videoById(fxPlaying ?? "")?.name ?? ""}{:else if nowName}{nowName}{#if layerEls[active] && !layerImage[active]} · {formatDuration(positionMs)}{/if}{/if}
       </span>
     </div>
     {#if screens.length > 1}
@@ -570,11 +661,14 @@
     inset: 0;
     background: #000;
     color: #fff;
+    /* A zooming image (pan-zoom) grows past the window's edges. */
+    overflow: hidden;
   }
   .stage.hide-cursor {
     cursor: none;
   }
-  video {
+  video,
+  img {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -583,7 +677,8 @@
     transition: opacity var(--fade) ease;
     pointer-events: none;
   }
-  video.shown {
+  video.shown,
+  img.shown {
     opacity: 1;
   }
   .fx {

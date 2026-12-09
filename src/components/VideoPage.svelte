@@ -2,19 +2,35 @@
   // One video in the Library workspace (decision 0035, design screen 6): a muted preview, name,
   // folder, tags, format, where it's used, its file and source. Unlike the sound editor there
   // is no draft: each change is saved straight away, since there are no levels to try out.
+  // An image (decision 0074) gets the same page without the player bar and trimming, and with
+  // its own settings: slow pan and zoom, and how long it shows as a video effect.
   import { CircleCheck, Copy, ExternalLink, FileVideo, FolderOpen, FolderSearch, Play, RefreshCw, Scissors, Scroll, Star, Trash2, TriangleAlert, X } from "@lucide/svelte";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { api } from "../lib/api";
   import { askText, formatBytes, formatDuration, run, ui } from "../lib/store.svelte";
   import type { Video, VideoKind } from "../lib/types";
-  import { describeVideo, duplicateVideo, folderOfVideo, kindOf, moveVideos, relinkVideo, removeVideo, scenesUsingVideo, shelfOfKind, videoById } from "../lib/video";
-  import { videoSource } from "../lib/videoSource";
+  import {
+    DEFAULT_IMAGE_EFFECT_SECONDS,
+    describeVideo,
+    duplicateVideo,
+    folderOfVideo,
+    isImage,
+    kindOf,
+    moveVideos,
+    relinkVideo,
+    removeVideo,
+    scenesUsingVideo,
+    shelfOfKind,
+    videoById,
+  } from "../lib/video";
+  import { mediaUrl, videoSource } from "../lib/videoSource";
   import TimeInput from "./TimeInput.svelte";
   import VideoPlayerBar from "./VideoPlayerBar.svelte";
 
   let { id }: { id: string } = $props();
 
   const video = $derived(videoById(id));
+  const image = $derived(!!video && isImage(video));
   const missing = $derived(ui.snapshot!.missing.includes(id));
   const folders = $derived(video && kindOf(video) === "effect" ? ui.snapshot!.videoFolders.effect : ui.snapshot!.videoFolders.ambience);
   const usedIn = $derived(scenesUsingVideo(id));
@@ -113,7 +129,14 @@
     </div>
 
     <div class="player">
-      {#if !missing}
+      {#if !missing && image}
+        <img
+          src={mediaUrl(video)}
+          alt={video.name}
+          class:pan-zoom={video.panZoom ?? true}
+          style:aspect-ratio={video.info?.width && video.info.height ? `${video.info.width} / ${video.info.height}` : undefined}
+        />
+      {:else if !missing}
         <!-- Muted: a video's sound is never played (decision 0035). -->
         <!-- svelte-ignore a11y_media_has_caption -->
         <!-- Sized by its own proportions (known from the file before it loads), within the
@@ -141,7 +164,7 @@
       {/if}
     </div>
 
-    {#if !missing}
+    {#if !missing && !image}
       <VideoPlayerBar bind:this={playerBar} player={playerEl} {lengthMs} kept={trimming ? { start: trimStart, end: trimEnd } : null} />
       <div class="trim-bar">
         {#if trimming}
@@ -209,7 +232,30 @@
           </div>
         </div>
       </div>
-      {#if kindOf(video) === "ambience"}
+      {#if image}
+        <label class="switch loop">
+          <input type="checkbox" checked={video.panZoom ?? true} onchange={(e) => save({ panZoom: e.currentTarget.checked ? undefined : false })} />
+          <span>Slow pan and zoom, so the picture doesn't look frozen</span>
+        </label>
+        {#if kindOf(video) === "effect"}
+          <label class="field effect-time">
+            <span class="caps">Shows for</span>
+            <span class="seconds">
+              <input
+                type="number"
+                min="0.5"
+                step="0.5"
+                value={video.effectSeconds ?? DEFAULT_IMAGE_EFFECT_SECONDS}
+                onchange={(e) => {
+                  const s = e.currentTarget.valueAsNumber;
+                  if (Number.isFinite(s) && s > 0) save({ effectSeconds: s === DEFAULT_IMAGE_EFFECT_SECONDS ? undefined : s });
+                }}
+              />
+              seconds, when played from the effects pad
+            </span>
+          </label>
+        {/if}
+      {:else if kindOf(video) === "ambience"}
         <!-- Most videos aren't made to loop, so jumping from the end to the start would show
              as a cut; the video window crossfades those (VideoWindow.svelte). -->
         <label class="switch loop">
@@ -224,7 +270,7 @@
       <div class="line">
         {#if video.info}
           {#if video.info.playsEverywhere}
-            <span class="ok"><CircleCheck size={15} />{describeVideo(video, formatDuration)} · {formatBytes(video.file.size)} · plays here</span>
+            <span class="ok"><CircleCheck size={15} />{describeVideo(video, formatDuration)} · {formatBytes(video.file.size)} · {image ? "shows" : "plays"} here</span>
           {:else}
             <span class="warn"><TriangleAlert size={15} />{describeVideo(video, formatDuration)} · {formatBytes(video.file.size)} · may not play on every computer</span>
             {#if busy && conversion}
@@ -371,6 +417,23 @@
   }
   /* Width and height both auto, with only maximums: the browser keeps the video's own
      proportions (its file's, or `aspect-ratio` until it loads) while fitting both limits. */
+  .player img {
+    display: block;
+    max-width: 100%;
+    max-height: 42vh;
+  }
+  .effect-time {
+    margin-top: 0.8rem;
+  }
+  .effect-time .seconds {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+  }
+  .effect-time input {
+    width: 5rem;
+  }
   .player video {
     display: block;
     cursor: pointer;

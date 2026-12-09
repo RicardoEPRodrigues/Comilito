@@ -5,7 +5,7 @@
   // keyboard hint goes and the sliders share what room there is (design J2); narrower still,
   // the window shows the mini player instead (decision 0049).
   import { Film, Headphones, Pause, Play, Square } from "@lucide/svelte";
-  import { videoById, videoEnabled } from "../lib/video";
+  import { isImage, videoById, videoEnabled } from "../lib/video";
   import { formatDuration } from "../lib/store.svelte";
   import { api } from "../lib/api";
   import { run, sceneById, soundById, ui } from "../lib/store.svelte";
@@ -25,7 +25,8 @@
     if (!status) return "";
     if (status.effect) return "Video effect";
     const scene = status.sceneId ? ui.snapshot?.project?.scenes.find((s) => s.id === status.sceneId)?.name : null;
-    const parts = ["Video", scene, formatDuration(status.positionMs)];
+    const image = nowVideo && isImage(nowVideo);
+    const parts = [image ? "Image" : "Video", scene, image ? null : formatDuration(status.positionMs)];
     if (status.switchInMs !== null) parts.push(`switches in ${formatDuration(status.switchInMs)}`);
     return parts.filter(Boolean).join(" · ");
   });

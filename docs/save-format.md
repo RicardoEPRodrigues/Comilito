@@ -213,6 +213,17 @@ unchanged, and a project without videos is written exactly as before (apart from
   `info` is measured in the background with ffprobe and is absent until then.
   `playsEverywhere` is true for WebM with VP8, VP9 or AV1; other videos are offered for
   conversion.
+
+  An entry in `videos` may be an image (added 2026-12-09, still version 2,
+  [0074](decisions/0074-images-as-videos.md)): a `.jpg`, `.jpeg`, `.png`, `.webp` or `.gif`
+  file, told apart by its extension. Its `info` has the codec ffprobe names (`png`, `mjpeg`...),
+  its size, and `playsEverywhere: true`. Two optional fields are only for images:
+
+  - `panZoom`: a slow pan and zoom while it shows. On by default, so it's only written as
+    `false`, when turned off.
+  - `effectSeconds`: how long it shows as a video effect; missing means 5 seconds.
+
+  Older versions of the app list an image as a video that won't play.
 - On a scene, all optional:
   - `video`: `{ "videos": ["vid-…"], "shuffle": false, "switchMinutes": 10, "resume": true }`.
     The three settings are overrides of `defaults.video`; `switchMinutes: 0` plays each video

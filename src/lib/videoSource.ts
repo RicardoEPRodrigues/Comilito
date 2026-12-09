@@ -30,11 +30,27 @@ function fileUrl(path: string): string {
   return "file://" + path.split("/").map(encodeURIComponent).join("/");
 }
 
+/** The URL to load a library video's file from: the same for a <video> and an <img> (an image,
+ *  decision 0074), so both go through what Rust allowed. Null without an open project. */
+export function mediaUrl(video: Video): string | null {
+  const path = filePath(video);
+  if (!path) return null;
+  return ui.videoFileUrls ? fileUrl(path) : convertFileSrc(path);
+}
+
+/** Loads an image into `el`. Resolves once it's decoded, so showing it doesn't flash. */
+export function loadImage(el: HTMLImageElement, video: Video): Promise<void> {
+  const url = mediaUrl(video);
+  if (!url) return Promise.reject(new Error("no project"));
+  el.src = url;
+  return el.decode();
+}
+
 /** Loads `video` into `el`, positioned at `fromSec`. It doesn't start playing: call `el.play()`. */
 export function loadVideo(el: HTMLVideoElement, video: Video, fromSec = 0): Playback {
-  const path = filePath(video);
-  if (!path) return { ready: Promise.reject(new Error("no project")), destroy: () => {} };
-  el.src = ui.videoFileUrls ? fileUrl(path) : convertFileSrc(path);
+  const url = mediaUrl(video);
+  if (!url) return { ready: Promise.reject(new Error("no project")), destroy: () => {} };
+  el.src = url;
   return {
     ready: whenLoaded(el, fromSec),
     destroy: () => {

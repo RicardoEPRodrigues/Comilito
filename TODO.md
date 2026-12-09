@@ -7,7 +7,6 @@
 ### v1.1.0
 
 - In-app auto updates (needs test on Windows).
-- Allow images to play as videos
 
 ### v1.2.0
 

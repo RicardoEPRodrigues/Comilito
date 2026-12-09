@@ -37,6 +37,26 @@ whole feature can be turned off in Preferences › Video.
   not play on Linux without extra GStreamer packages, so Comilito offers to convert them to WebM
   with its ffmpeg: when they're added, dropped, downloaded, or found in the `video/` folder.
 
+## Images
+
+Images (JPEG, PNG, WebP, GIF) go in the Videos library like videos, of either kind, and show
+in the video window in place of one ([0074](decisions/0074-images-as-videos.md)). They're added,
+dropped, found in `video/`, moved and removed like videos; they're never converted or trimmed.
+
+- **In a playlist:** an image stays for its turn (*Switch videos every N minutes*), then the
+  playlist moves on. Alone in a playlist, or when the playlist plays each video to its end
+  (0 minutes), it stays until the scene changes. It crossfades in and out like a video.
+- **As a video effect:** it shows over the scene's video for its *Shows for* time (5 seconds
+  unless its page says otherwise; paused time doesn't count), or until clicked again.
+- **Slow pan and zoom** (on by default; a switch on its page): the picture slowly zooms towards
+  a spot and back, a different spot each time it shows, so a still picture doesn't look frozen.
+  It pauses with the video. The page's preview shows it too.
+- **The Library's Videos tab** lists them all under *Only images*, below *All videos*.
+- Animated GIF and WebP animate on their own. ffprobe can't read an animated WebP's size, so
+  its page leaves the size out.
+- The window shows an image in an `<img>` beside each layer's `<video>`, from the same URL a
+  video would use (`mediaUrl` in `videoSource.ts`).
+
 ## Looking at and converting videos
 
 - Each video without `info` is looked at with ffprobe in the background (the ticker, one at a

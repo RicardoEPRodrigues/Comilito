@@ -49,7 +49,7 @@
       if (lib.folder) return lib.folder.split("/").pop()!;
       return CATEGORIES.find((c) => c.id === lib.category)?.label ?? "";
     }
-    return { all: "All sounds", favourites: "Favourites", recent: "Recent", unused: "Unused", missing: "Missing files", mayNotPlay: "May not play" }[lib.smart];
+    return { all: "All sounds", images: "Only images", favourites: "Favourites", recent: "Recent", unused: "Unused", missing: "Missing files", mayNotPlay: "May not play" }[lib.smart];
   });
   const subtitle = $derived(
     `${lib.category ? `${CATEGORIES.find((c) => c.id === lib.category)?.label} · ` : ""}${list.length} sound${list.length === 1 ? "" : "s"}${lib.search ? ` matching “${lib.search}”` : ""}`,

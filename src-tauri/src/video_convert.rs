@@ -39,9 +39,14 @@ use crate::{
 };
 
 /// Whether every webview can play a file: WebM with VP8, VP9 or AV1. (A .mkv with VP9 has the
-/// same insides as a WebM, but webviews go by the file type, so it's converted too.)
+/// same insides as a WebM, but webviews go by the file type, so it's converted too.) Images
+/// (decision 0074) show everywhere.
 pub fn plays_everywhere(extension: &str, codec: &str) -> bool {
-    extension.eq_ignore_ascii_case("webm") && matches!(codec, "vp8" | "vp9" | "av1")
+    let extension = extension.to_lowercase();
+    if crate::video::IMAGE_EXTENSIONS.contains(&extension.as_str()) {
+        return true;
+    }
+    extension == "webm" && matches!(codec, "vp8" | "vp9" | "av1")
 }
 
 /// Reads a video's container, codec, size and length with ffprobe.
@@ -704,6 +709,12 @@ pub fn convert_videos(ids: Vec<String>, keep_originals: bool, app: AppHandle, st
     if tools::ffmpeg_path(&s.tools_dir).is_none() {
         return Err("TOOLS_MISSING".into());
     }
+    // Images are never converted (they show everywhere); skip any that were asked for.
+    let open = s.open_ref()?;
+    let ids: Vec<String> = ids
+        .into_iter()
+        .filter(|id| open.project.video(id).is_none_or(|v| !crate::video::is_image_path(Path::new(&v.file.path))))
+        .collect();
     enqueue(&mut s, &ids, keep_originals);
     emit_conversions(&app, &s);
     Ok(())
@@ -721,8 +732,10 @@ pub fn trim_video(id: String, start_ms: u64, end_ms: u64, as_copy: bool, app: Ap
     if end_ms <= start_ms + 100 {
         return Err("the end must be after the start".into());
     }
-    if s.open_ref()?.project.video(&id).is_none() {
-        return Err("that video no longer exists".into());
+    match s.open_ref()?.project.video(&id) {
+        None => return Err("that video no longer exists".into()),
+        Some(v) if crate::video::is_image_path(Path::new(&v.file.path)) => return Err("an image can't be trimmed".into()),
+        Some(_) => {}
     }
     enqueue_trim(&mut s, &id, TimeRange { start_ms, end_ms }, as_copy);
     emit_conversions(&app, &s);
@@ -774,6 +787,8 @@ mod tests {
         assert!(!plays_everywhere("mp4", "h264"));
         assert!(!plays_everywhere("mkv", "vp9"), "webviews go by the file type");
         assert!(!plays_everywhere("webm", "h264"));
+        assert!(plays_everywhere("PNG", "png"), "images show everywhere");
+        assert!(plays_everywhere("jpg", "mjpeg"));
     }
 
     #[test]

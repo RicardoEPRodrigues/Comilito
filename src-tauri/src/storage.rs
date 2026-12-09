@@ -240,7 +240,7 @@ pub fn save_dropped_file(dir: &Path, shelf: Shelf, folder: &str, name: &str, byt
     let name = safe_file_name(Path::new(name).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default().as_str());
     let ext = Path::new(&name).extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     let (accepted, kind): (&[&str], &str) = if shelf.video_kind().is_some() {
-        (&crate::video::VIDEO_EXTENSIONS, "a video")
+        (&crate::video::MEDIA_EXTENSIONS, "a video or an image")
     } else {
         (&AUDIO_EXTENSIONS, "an audio file")
     };
@@ -683,6 +683,8 @@ mod tests {
             tags: vec!["castle".into()],
             favourite: false,
             seamless_loop: true,
+            pan_zoom: true,
+            effect_seconds: None,
             source: None,
             last_used: None,
         });

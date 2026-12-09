@@ -339,3 +339,20 @@ kbd {
   scrollbar-width: thin;
   scrollbar-color: var(--rule) transparent;
 }
+
+/* ---- Slow pan and zoom on an image (decision 0074) ------------------------------------------
+   A slow zoom towards `--pan-zoom-origin` and back. The video window picks a different origin
+   each time an image shows, so the picture drifts towards another spot each time. The element
+   must sit inside something with `overflow: hidden`. */
+@keyframes pan-zoom {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.18);
+  }
+}
+.pan-zoom {
+  transform-origin: var(--pan-zoom-origin, 30% 40%);
+  animation: pan-zoom var(--pan-zoom-duration, 40s) ease-in-out infinite alternate;
+}

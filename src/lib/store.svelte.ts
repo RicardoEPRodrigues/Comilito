@@ -73,7 +73,7 @@ export type Drag =
   | { kind: "presetEntry"; index: number }
   | null;
 
-export type SmartList = "all" | "favourites" | "recent" | "unused" | "missing" | "mayNotPlay";
+export type SmartList = "all" | "images" | "favourites" | "recent" | "unused" | "missing" | "mayNotPlay";
 
 /** A question with buttons (and optionally a text field); see Dialog.svelte. */
 export interface Question {

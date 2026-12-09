@@ -12,7 +12,7 @@
   import Capital from "./Capital.svelte";
   import OverrideField from "./OverrideField.svelte";
   import Watermark from "./Watermark.svelte";
-  import { kindOf, videoById, videoEnabled } from "../lib/video";
+  import { isImage, kindOf, videoById, videoEnabled } from "../lib/video";
   import { formatDuration } from "../lib/store.svelte";
 
   let { id }: { id: string } = $props();
@@ -111,7 +111,9 @@
     return videoById(videoId)?.name ?? "?";
   }
   function videoLength(videoId: string) {
-    const ms = videoById(videoId)?.info?.durationMs;
+    const v = videoById(videoId);
+    if (v && isImage(v)) return "image";
+    const ms = v?.info?.durationMs;
     return ms ? formatDuration(ms) : "";
   }
   function addVideo(videoId: string) {

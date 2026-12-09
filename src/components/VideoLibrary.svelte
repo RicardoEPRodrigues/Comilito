@@ -6,8 +6,8 @@
   import { api } from "../lib/api";
   import { foldersOf } from "../lib/actions";
   import { formatBytes, formatDuration, run, ui } from "../lib/store.svelte";
-  import { addVideoFiles, findVideos, folderOfVideo, isVideoShelf, kindOf, scenesUsingVideo, VIDEO_SHELVES } from "../lib/video";
-  import { videoSource } from "../lib/videoSource";
+  import { addVideoFiles, findVideos, folderOfVideo, isImage, isVideoShelf, kindOf, scenesUsingVideo, VIDEO_SHELVES } from "../lib/video";
+  import { mediaUrl, videoSource } from "../lib/videoSource";
   import SubfolderRows from "./SubfolderRows.svelte";
   import VideoPage from "./VideoPage.svelte";
 
@@ -23,6 +23,8 @@
     if (shelf) return findVideos(shelf.kind, lib.folder ?? "", lib.search, !!lib.search);
     const all = findVideos(null, null, lib.search);
     switch (lib.smart) {
+      case "images":
+        return all.filter(isImage);
       case "favourites":
         return all.filter((v) => v.favourite);
       case "recent":
@@ -44,6 +46,7 @@
   const selectedId = $derived(lib.selected.length === 1 && list.some((v) => v.id === lib.selected[0]) ? lib.selected[0] : null);
   const SMART_TITLES: Record<string, string> = {
     all: "All videos",
+    images: "Only images",
     favourites: "Favourites",
     recent: "Recent",
     unused: "Unused",
@@ -51,7 +54,8 @@
     missing: "Missing files",
   };
   const title = $derived(shelf ? (lib.folder ? lib.folder.split("/").pop()! : shelf.label) : SMART_TITLES[lib.smart]);
-  const subtitle = $derived(`${shelf ? `${shelf.label} · ` : ""}${list.length} video${list.length === 1 ? "" : "s"}${lib.search ? ` matching “${lib.search}”` : ""}`);
+  const counted = $derived(lib.smart === "images" && !shelf ? `${list.length} image${list.length === 1 ? "" : "s"}` : `${list.length} video${list.length === 1 ? "" : "s"}`);
+  const subtitle = $derived(`${shelf ? `${shelf.label} · ` : ""}${counted}${lib.search ? ` matching “${lib.search}”` : ""}`);
 
   /** Adds files to the selected shelf and folder (ambience videos when a smart list is shown). */
   async function addFiles() {
@@ -95,8 +99,12 @@
       >
         <div class="thumb">
           {#if !missing.has(v.id)}
-            <!-- A frame a few seconds in, as a thumbnail; only the metadata and that frame load. -->
-            <video use:videoSource={{ video: v, at: 3 }} muted tabindex="-1"></video>
+            {#if isImage(v)}
+              <img src={mediaUrl(v)} alt="" loading="lazy" />
+            {:else}
+              <!-- A frame a few seconds in, as a thumbnail; only the metadata and that frame load. -->
+              <video use:videoSource={{ video: v, at: 3 }} muted tabindex="-1"></video>
+            {/if}
           {:else}
             <TriangleAlert size={14} />
           {/if}
@@ -104,7 +112,7 @@
         <div class="text">
           <span class="name">{v.name}</span>
           <span class="meta" class:warn={v.info && !v.info.playsEverywhere}>
-            {v.info ? formatDuration(v.info.durationMs) : formatBytes(v.file.size)}{v.info && !v.info.playsEverywhere ? " · may not play" : ""}{!shelf ? ` · ${kindOf(v) === "effect" ? "Video effect" : "Ambience video"}` : ""}{folderOfVideo(v) !== (shelf ? (lib.folder ?? "") : "") ? ` › ${folderOfVideo(v)}` : ""}
+            {isImage(v) ? "Image" : v.info ? formatDuration(v.info.durationMs) : formatBytes(v.file.size)}{v.info && !v.info.playsEverywhere ? " · may not play" : ""}{!shelf ? ` · ${kindOf(v) === "effect" ? "Video effect" : "Ambience video"}` : ""}{folderOfVideo(v) !== (shelf ? (lib.folder ?? "") : "") ? ` › ${folderOfVideo(v)}` : ""}
           </span>
         </div>
         {#if v.favourite}<Star size={13} class="fav" fill="currentColor" />{/if}
@@ -196,7 +204,8 @@
     place-items: center;
     overflow: hidden;
   }
-  .thumb video {
+  .thumb video,
+  .thumb img {
     width: 100%;
     height: 100%;
     object-fit: cover;

@@ -40,10 +40,26 @@ pub fn allow_media(app: &AppHandle, dir: &Path) {
 /// (see `VideoInfo::plays_everywhere`).
 pub const VIDEO_EXTENSIONS: [&str; 7] = ["webm", "mp4", "m4v", "mkv", "mov", "avi", "ogv"];
 
+/// Pictures the video window can show in place of a video (decision 0074). Every webview
+/// shows these, so they're never converted. GIF and WebP may be animated.
+pub const IMAGE_EXTENSIONS: [&str; 5] = ["jpg", "jpeg", "png", "webp", "gif"];
+
+/// Everything the Videos library takes: videos and images. Keep in step with the two lists
+/// above (a test checks) and with MEDIA_EXTENSIONS in src/lib/video.ts.
+pub const MEDIA_EXTENSIONS: [&str; 12] = ["webm", "mp4", "m4v", "mkv", "mov", "avi", "ogv", "jpg", "jpeg", "png", "webp", "gif"];
+
+fn lowercase_extension(path: &Path) -> String {
+    path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default()
+}
+
+/// Whether the Videos library takes this file: a video or an image.
 pub fn is_video_path(path: &Path) -> bool {
-    path.extension()
-        .map(|e| e.to_string_lossy().to_lowercase())
-        .is_some_and(|e| VIDEO_EXTENSIONS.contains(&e.as_str()))
+    MEDIA_EXTENSIONS.contains(&lowercase_extension(path).as_str())
+}
+
+/// Whether a file is an image rather than a moving video.
+pub fn is_image_path(path: &Path) -> bool {
+    IMAGE_EXTENSIONS.contains(&lowercase_extension(path).as_str())
 }
 
 /// The Library's video folders, per kind: subfolders of `video/ambience/` and `video/effects/`,
@@ -67,7 +83,7 @@ pub fn scan_files(dir: &Path) -> Vec<(String, u64, VideoKind)> {
     [VideoKind::Ambience, VideoKind::Effect]
         .into_iter()
         .flat_map(|kind| {
-            storage::files_on_shelf(dir, kind.shelf(), &VIDEO_EXTENSIONS)
+            storage::files_on_shelf(dir, kind.shelf(), &MEDIA_EXTENSIONS)
                 .into_iter()
                 .map(move |(path, size)| (path, size, kind))
         })
@@ -95,6 +111,8 @@ pub fn new_video(name: String, file: FileInfo, kind: VideoKind) -> Video {
         tags: Vec::new(),
         favourite: false,
         seamless_loop: false,
+        pan_zoom: true,
+        effect_seconds: None,
         source: None,
         last_used: None,
     }
@@ -218,7 +236,7 @@ pub fn add_videos(
     let (mut added, mut problems) = (Vec::new(), Vec::new());
     for path in paths {
         if !is_video_path(&path) {
-            problems.push(format!("\"{}\" isn't a video Comilito can use", path.display()));
+            problems.push(format!("\"{}\" isn't a video or image Comilito can use", path.display()));
             continue;
         }
         match storage::copy_into_shelf(&open.dir, kind.shelf(), &folder, &path) {
@@ -251,6 +269,8 @@ pub fn update_videos(videos: Vec<Video>, app: AppHandle, state: AppStateRef) -> 
         }
         video.favourite = edited.favourite;
         video.seamless_loop = edited.seamless_loop;
+        video.pan_zoom = edited.pan_zoom;
+        video.effect_seconds = edited.effect_seconds.filter(|s| *s > 0.0);
         let mut tags: Vec<String> = edited
             .tags
             .iter()
@@ -477,6 +497,7 @@ mod tests {
         std::fs::write(dir.0.join("video/ambience/Ravenloft/notes.txt"), b"x").unwrap();
         std::fs::write(dir.0.join("video/effects/flash.webm"), b"xy").unwrap();
         std::fs::write(dir.0.join("video/effects/.partial.mp4"), b"x").unwrap();
+        std::fs::write(dir.0.join("video/effects/Map.PNG"), b"xyz").unwrap();
 
         assert_eq!(list_folders(&dir.0), VideoFolders { ambience: vec!["Ravenloft".into()], effect: vec![] });
         let mut found = scan_files(&dir.0);
@@ -485,9 +506,38 @@ mod tests {
             found,
             [
                 ("video/ambience/Ravenloft/gate.webm".to_string(), 1, VideoKind::Ambience),
+                ("video/effects/Map.PNG".to_string(), 3, VideoKind::Effect),
                 ("video/effects/flash.webm".to_string(), 2, VideoKind::Effect),
             ]
         );
+    }
+
+    #[test]
+    fn pan_and_zoom_is_on_unless_the_file_says_false() {
+        let json = r#"{"id":"vid-1","name":"Map","file":{"path":"video/ambience/map.png","size":3,"modified":"2026-12-09T00:00:00Z"}}"#;
+        let mut video: Video = serde_json::from_str(json).unwrap();
+        assert!(video.pan_zoom, "missing means on");
+        assert!(!serde_json::to_string(&video).unwrap().contains("panZoom"), "on isn't written");
+
+        video.pan_zoom = false;
+        let written = serde_json::to_string(&video).unwrap();
+        assert!(written.contains(r#""panZoom":false"#));
+        assert!(!serde_json::from_str::<Video>(&written).unwrap().pan_zoom);
+    }
+
+    #[test]
+    fn images_are_media_but_not_videos() {
+        let mut both: Vec<&str> = VIDEO_EXTENSIONS.iter().chain(IMAGE_EXTENSIONS.iter()).copied().collect();
+        both.sort();
+        let mut media = MEDIA_EXTENSIONS.to_vec();
+        media.sort();
+        assert_eq!(media, both, "MEDIA_EXTENSIONS is the videos and the images");
+
+        assert!(is_video_path(Path::new("a/map.JPG")));
+        assert!(is_image_path(Path::new("a/map.JPG")));
+        assert!(is_video_path(Path::new("gate.webm")));
+        assert!(!is_image_path(Path::new("gate.webm")));
+        assert!(!is_video_path(Path::new("notes.txt")));
     }
 
     #[test]

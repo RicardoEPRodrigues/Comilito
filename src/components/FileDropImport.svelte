@@ -16,7 +16,7 @@
   import { api } from "../lib/api";
   import { askText, formatBytes, notify, project, remember, run, ui } from "../lib/store.svelte";
   import { CATEGORIES, type Shelf } from "../lib/types";
-  import { isVideoName, isVideoShelf, kindOfShelf, shelfOfKind, VIDEO_EXTENSIONS, VIDEO_SHELVES, videoEnabled } from "../lib/video";
+  import { isVideoName, isVideoShelf, kindOfShelf, MEDIA_EXTENSIONS, shelfOfKind, VIDEO_SHELVES, videoEnabled } from "../lib/video";
   import { foldersOf } from "../lib/actions";
   import { zoom } from "../lib/scale";
   import Modal from "./Modal.svelte";
@@ -143,7 +143,7 @@
       files = all.filter((f) => usable(f.name));
       skipped = all.filter((f) => !usable(f.name)).map((f) => f.name);
       if (!files.length) {
-        const kinds = videoEnabled() ? [...AUDIO, ...VIDEO_EXTENSIONS] : AUDIO;
+        const kinds = videoEnabled() ? [...AUDIO, ...MEDIA_EXTENSIONS] : AUDIO;
         notify(`Comilito can't use ${skipped.length === 1 ? `“${skipped[0]}”` : "those files"}. It takes ${kinds.join(", ")}.`);
         skipped = [];
         return;

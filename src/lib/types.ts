@@ -117,6 +117,10 @@ export interface Video {
   favourite?: boolean;
   /** Its end runs straight into its start: loop without a fade. Missing: crossfade. */
   seamlessLoop?: boolean;
+  /** An image (decision 0074): slowly pan and zoom while it shows. Missing: on. */
+  panZoom?: boolean;
+  /** An image used as a video effect: how long it shows (seconds). Missing: 5. */
+  effectSeconds?: number;
   source?: Source;
   lastUsed?: string;
 }

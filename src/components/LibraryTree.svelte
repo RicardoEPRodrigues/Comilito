@@ -16,6 +16,7 @@
     CircleDashed,
     FilePlus,
     Film,
+    Image as ImageIcon,
     Folder,
     FolderOpen,
     FolderInput,
@@ -32,7 +33,7 @@
   import type { Component } from "svelte";
   import { api } from "../lib/api";
   import { addSoundFiles, dropOnFolder, folderAcceptsDrop, foldersOf, moveFolder, moveTargets, newFolder } from "../lib/actions";
-  import { addVideoFiles, folderOfVideo, isVideoShelf, kindOf, kindOfShelf, scenesUsingVideo, VIDEO_SHELVES, videoEnabled } from "../lib/video";
+  import { addVideoFiles, folderOfVideo, isImage, isVideoShelf, kindOf, kindOfShelf, scenesUsingVideo, VIDEO_SHELVES, videoEnabled } from "../lib/video";
   import { fold } from "../lib/motion";
   import { askText, folderOf, remember, run, ui, type SmartList } from "../lib/store.svelte";
   import { CATEGORIES, type Shelf } from "../lib/types";
@@ -51,6 +52,8 @@
   const shelfLabel = (shelf: Shelf) => [...CATEGORIES, ...VIDEO_SHELVES].find((s) => s.id === shelf)?.label ?? shelf;
   const SMART = $derived<{ id: SmartList; label: string; icon: Component }[]>([
     { id: "all", label: videosTab ? "All videos" : "All sounds", icon: videosTab ? Film : Library },
+    // Images shown as videos (decision 0074).
+    ...(videosTab ? [{ id: "images" as const, label: "Only images", icon: ImageIcon }] : []),
     { id: "favourites", label: "Favourites", icon: Star },
     { id: "recent", label: "Recent", icon: History },
     { id: "unused", label: "Unused", icon: CircleDashed },
@@ -104,6 +107,8 @@
     switch (id) {
       case "all":
         return v.length;
+      case "images":
+        return v.filter(isImage).length;
       case "favourites":
         return v.filter((x) => x.favourite).length;
       case "recent":

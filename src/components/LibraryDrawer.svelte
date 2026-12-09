@@ -28,8 +28,8 @@
   import type { Component } from "svelte";
   import { api } from "../lib/api";
   import { addSoundFiles, addToTopScene, foldersOf } from "../lib/actions";
-  import { addVideoFiles, findVideos, folderOfVideo, kindOf, shelfOfKind, VIDEO_SHELVES, videoById, videoEnabled } from "../lib/video";
-  import { videoSource } from "../lib/videoSource";
+  import { addVideoFiles, findVideos, folderOfVideo, isImage, kindOf, shelfOfKind, VIDEO_SHELVES, videoById, videoEnabled } from "../lib/video";
+  import { mediaUrl, videoSource } from "../lib/videoSource";
   import { findSounds, topTags, type Filter } from "../lib/library";
   import { fold, pop } from "../lib/motion";
   import { folderOf, remember, run, showView, ui } from "../lib/store.svelte";
@@ -335,7 +335,13 @@
             ondblclick={() => addToTopScene("video", v.id)}
             oncontextmenu={(e) => openMenu(e, [{ label: "Edit in the Library", icon: Pencil, action: () => openVideo(v.id) }], v.name)}
           >
-            <span class="vthumb">{#if !snapshot.missing.includes(v.id)}<video use:videoSource={{ video: v, at: 3 }} muted tabindex="-1"></video>{/if}</span>
+            <span class="vthumb"
+              >{#if snapshot.missing.includes(v.id)}{:else if isImage(v)}<img src={mediaUrl(v)} alt="" loading="lazy" />{:else}<video
+                  use:videoSource={{ video: v, at: 3 }}
+                  muted
+                  tabindex="-1"
+                ></video>{/if}</span
+            >
             <span class="vname">{v.name}</span>
           </div>
         {/snippet}
@@ -615,7 +621,8 @@
     background: #2a2220;
     overflow: hidden;
   }
-  .vthumb video {
+  .vthumb video,
+  .vthumb img {
     width: 100%;
     height: 100%;
     object-fit: cover;

@@ -5,8 +5,8 @@
   // `compact` is the mini player's Effects tab (decision 0049): its tab names it, and video
   // effects are left to the full window.
   import { fitText } from "../lib/fit";
-  import { Film, Zap } from "@lucide/svelte";
-  import { videoById, videoEnabled } from "../lib/video";
+  import { Film, Image as ImageIcon, Zap } from "@lucide/svelte";
+  import { isImage, videoById, videoEnabled } from "../lib/video";
   import { api } from "../lib/api";
   import { run, sceneById, soundById, ui } from "../lib/store.svelte";
 
@@ -55,14 +55,14 @@
     <!-- Video effects (decision 0035): as tall as they need, up to half the column. -->
     <div class="area videos">
       <h2 class="display" use:fitText>Video effects</h2>
-      <span class="caps source">Replaces the scene's video until it ends</span>
+      <span class="caps source">Replaces the scene's video until it ends (an image: for a few seconds)</span>
       <div class="pad">
         {#each snapshot.mix.videoEffects as id (id)}
           {@const video = videoById(id)}
           {#if video}
             {@const on = snapshot.videoEffect === id}
             <button class:active={on} disabled={missing.has(id)} onclick={() => run(api.playVideoEffect(id))} title={on ? "Click to stop it" : "Play it in the video window"}>
-              <Film size={13} />
+              {#if isImage(video)}<ImageIcon size={13} />{:else}<Film size={13} />{/if}
               <span>{video.name}</span>
             </button>
           {/if}
