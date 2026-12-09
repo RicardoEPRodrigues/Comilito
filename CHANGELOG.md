@@ -9,6 +9,8 @@ version number and date.
 
 ## Unreleased
 
+## [1.1.0] - 2026-12-09
+
 ### Added
 
 - **In-app updates:** when a new version is out, the AppImage and the Windows install show an
