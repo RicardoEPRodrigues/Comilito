@@ -1733,23 +1733,31 @@ pub fn stack_remove(entry_id: String, app: AppHandle, state: AppStateRef) -> Res
     Ok(())
 }
 
+/// Enables or disables stack entries: one, from a checkbox or a click, or several at once,
+/// from a middle-click drag over the Tapestry. Applying them together makes one change, so the
+/// audio fades once. The fade uses the top-most entry that actually changes. Entries that no
+/// longer exist are skipped.
 #[tauri::command]
 pub fn stack_set_enabled(
-    entry_id: String,
+    entry_ids: Vec<String>,
     enabled: bool,
     app: AppHandle,
     state: AppStateRef,
 ) -> Result<(), String> {
     let mut s = lock(&state)?;
-    let entry = s
-        .open_mut()?
-        .project
-        .stack
-        .iter_mut()
-        .find(|e| e.id == entry_id)
-        .ok_or("that stack entry no longer exists")?;
-    entry.enabled = enabled;
-    let scene_id = entry.scene.clone();
+    let stack = &mut s.open_mut()?.project.stack;
+    // The stack is stored bottom to top, so the last entry changed is the top-most one.
+    // `Option<String>` holds its scene id; `None` while nothing has changed.
+    let mut top_changed: Option<String> = None;
+    for entry in stack.iter_mut() {
+        if entry_ids.contains(&entry.id) && entry.enabled != enabled {
+            entry.enabled = enabled;
+            top_changed = Some(entry.scene.clone());
+        }
+    }
+    let Some(scene_id) = top_changed else {
+        return Ok(()); // Already as asked (or gone): nothing to save or fade.
+    };
     let transition = scene_transition(&s, &scene_id);
     let problems = s.project_changed(transition);
     emit_state(&app, &s, problems);

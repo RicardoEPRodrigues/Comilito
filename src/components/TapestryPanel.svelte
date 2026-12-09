@@ -41,6 +41,7 @@
   import SceneContents from "./SceneContents.svelte";
   import { openMenu, type MenuItem } from "./ContextMenu.svelte";
   import Watermark from "./Watermark.svelte";
+  import { EnableSweep } from "../lib/enableSweep.svelte";
 
   const snapshot = $derived(ui.snapshot!);
   const project = $derived(snapshot.project!);
@@ -57,6 +58,8 @@
   let soundTarget = $state<string | null>(null);
   let panel: HTMLElement;
   let expanded = $state<Set<string>>(new Set());
+  /** Middle-click or Ctrl-click, and drag, to enable or disable several entries. */
+  const sweep = new EnableSweep();
 
   function toggleExpanded(id: string) {
     const next = new Set(expanded);
@@ -120,6 +123,11 @@
   }
 
   function onEntryDragStart(e: DragEvent, entry: StackEntry) {
+    // A Ctrl-drag enables or disables entries; it doesn't move one.
+    if (sweep.active) {
+      e.preventDefault();
+      return;
+    }
     ui.drag = { kind: "entry", id: entry.id };
     draggedOutside = false;
     e.dataTransfer?.setData("text/plain", entry.id);
@@ -286,15 +294,18 @@
       {@const layerVolumes = snapshot.mix.layerVolumes[entry.id] ?? []}
       {@const music = musicState(entry, scene)}
       {@const live = entry.id === topEnabled}
+      {@const shownEnabled = sweep.shown(entry, p)}
       <div
         class="entry"
-        class:disabled={!entry.enabled}
+        class:disabled={!shownEnabled}
+        class:swept={sweep.covers(p)}
         class:live
         class:drop-above={dropIndex === n - p}
         class:drop-below={p === n - 1 && dropIndex === 0}
         class:drop-into={soundTarget === entry.id}
         role="listitem"
         data-entry-id={entry.id}
+        data-sweep-pos={p}
         ondragover={(e) => onItemDragOver(e, p, entry)}
         oncontextmenu={(e) => openMenu(e, entryMenu(entry, scene), scene?.name)}
       >
@@ -306,29 +317,26 @@
           draggable="true"
           ondragstart={(e) => onEntryDragStart(e, entry)}
           ondragend={() => onEntryDragEnd(entry)}
-          onmousedown={(e) => e.button === 1 && e.preventDefault()}
+          onmousedown={(e) => sweep.start(e, p, displayed)}
           onauxclick={(e) => {
-            // Middle click enables or disables the scene, like its checkbox. (Mousedown is
-            // cancelled above so Linux doesn't paste or start autoscrolling.)
-            if (e.button !== 1) return;
-            e.preventDefault();
-            run(api.stackSetEnabled(entry.id, !entry.enabled));
+            // The sweep (lib/enableSweep.svelte.ts) already enabled or disabled the scene on
+            // release; the middle click itself does nothing more.
+            if (e.button === 1) e.preventDefault();
           }}
           onclickcapture={(e) => {
-            // Ctrl-click does the same as a middle click, for touchpads and mice without one.
-            // Caught before the name button sees it, so it doesn't also expand the entry.
-            if (!e.ctrlKey && !e.metaKey) return;
+            // Ctrl-click is the sweep for touchpads and mice without a middle button. Caught
+            // before the name button sees it, so it doesn't also expand the entry.
+            if (!e.ctrlKey && !e.metaKey && !sweep.justEnded) return;
             e.preventDefault();
             e.stopPropagation();
-            run(api.stackSetEnabled(entry.id, !entry.enabled));
           }}
         >
           <span class="handle" title="Drag to reorder, or out of the tapestry to remove"><GripVertical size={18} /></span>
           <input
             type="checkbox"
-            checked={entry.enabled}
+            checked={shownEnabled}
             onchange={(e) => run(api.stackSetEnabled(entry.id, e.currentTarget.checked))}
-            title="Enable / disable (or middle-click or Ctrl-click the scene)"
+            title="Enable / disable (or middle-click or Ctrl-click the scene, and drag over others to do the same to them)"
           />
           <Capital name={scene?.name ?? "?"} live={live} />
           <button class="text" title={meta(entry, scene)} onclick={() => toggleExpanded(entry.id)}>
@@ -591,6 +599,11 @@
   }
   .entry.disabled {
     opacity: 0.5;
+  }
+  /* Covered by a middle-click drag: shows the state it will get on release. */
+  .entry.swept {
+    outline: 2px dashed var(--accent);
+    outline-offset: 1px;
   }
   .row {
     display: flex;

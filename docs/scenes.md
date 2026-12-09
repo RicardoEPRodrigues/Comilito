@@ -156,6 +156,7 @@ The stack is the focus, and it's driven mainly by drag and drop.
 | Remove a sound from a scene | Expand the entry in the stack and press ✕ next to the sound (it stays in the library) |
 | Reorder | drag an entry within the stack |
 | Enable / disable | the checkbox on the entry, or middle-click or Ctrl-click the entry |
+| Enable / disable several | middle-click (or Ctrl-click) an entry and drag up or down: every entry covered becomes the opposite of the first one's state (a disabled first entry turns them all on). Applied on release, with one fade ([0073](decisions/0073-sweeping-to-enable-scenes.md)) |
 | Remove | × on the entry, or drag it out of the stack |
 | Remove the top scene | **Backspace** (can be changed in Preferences › Behaviour › Shortcuts) |
 | Add on top | right-click a scene → *Add on top* |

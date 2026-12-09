@@ -11,6 +11,7 @@
   import Capital from "./Capital.svelte";
   import SceneContents from "./SceneContents.svelte";
   import { openMenu, type MenuItem } from "./ContextMenu.svelte";
+  import { EnableSweep } from "../lib/enableSweep.svelte";
 
   const snapshot = $derived(ui.snapshot!);
   const project = $derived(snapshot.project!);
@@ -21,6 +22,8 @@
 
   /** Where a drop would insert (stack index, 0 = bottom), or null when nothing is dragged here. */
   let dropIndex = $state<number | null>(null);
+  /** Middle-click or Ctrl-click, and drag, to enable or disable several entries. */
+  const sweep = new EnableSweep();
 
   $effect(() => {
     if (!ui.drag) dropIndex = null;
@@ -56,6 +59,11 @@
   }
 
   function startDrag(e: DragEvent, entry: StackEntry) {
+    // A Ctrl-drag enables or disables entries; it doesn't move one.
+    if (sweep.active) {
+      e.preventDefault();
+      return;
+    }
     ui.drag = { kind: "entry", id: entry.id };
     e.dataTransfer?.setData("text/plain", entry.id);
     if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
@@ -84,42 +92,42 @@
     {@const scene = sceneById(entry.scene)}
     {@const music = musicState(entry, scene)}
     {@const live = entry.id === topEnabled}
+    {@const shownEnabled = sweep.shown(entry, p)}
     <!-- Mouse-only extras (drag, middle-click, right-click menu); the checkbox and ✕ inside are
          the keyboard way to do the same. -->
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
       class="entry"
-      class:disabled={!entry.enabled}
+      class:disabled={!shownEnabled}
+      class:swept={sweep.covers(p)}
+      data-sweep-pos={p}
       class:live
       class:drop-above={dropIndex === n - p}
       class:drop-below={p === n - 1 && dropIndex === 0}
       role="listitem"
       draggable="true"
-      title="Drag to reorder · middle-click or Ctrl-click to enable or disable"
+      title="Drag to reorder · middle-click or Ctrl-click to enable or disable, and drag over others to do the same to them"
       ondragstart={(e) => startDrag(e, entry)}
       ondragend={() => (ui.drag = null)}
       ondragover={(e) => overEntry(e, p)}
       oncontextmenu={(e) => openMenu(e, menuFor(entry), scene?.name)}
-      onmousedown={(e) => e.button === 1 && e.preventDefault()}
+      onmousedown={(e) => sweep.start(e, p, displayed)}
       onauxclick={(e) => {
-        // Middle click enables or disables, as in the full Tapestry.
-        if (e.button !== 1) return;
-        e.preventDefault();
-        run(api.stackSetEnabled(entry.id, !entry.enabled));
+        // The sweep already enabled or disabled the scene on release, as in the full Tapestry.
+        if (e.button === 1) e.preventDefault();
       }}
       onclickcapture={(e) => {
-        // Ctrl-click does the same as a middle click, for touchpads and mice without one.
-        // Caught before the buttons inside see it, so it doesn't also remove the scene.
-        if (!e.ctrlKey && !e.metaKey) return;
+        // Ctrl-click is the sweep for touchpads and mice without a middle button. Caught before
+        // the buttons inside see it, so it doesn't also remove the scene.
+        if (!e.ctrlKey && !e.metaKey && !sweep.justEnded) return;
         e.preventDefault();
         e.stopPropagation();
-        run(api.stackSetEnabled(entry.id, !entry.enabled));
       }}
     >
       <span class="handle"><GripVertical size={14} /></span>
       <input
         type="checkbox"
-        checked={entry.enabled}
+        checked={shownEnabled}
         onchange={(e) => run(api.stackSetEnabled(entry.id, e.currentTarget.checked))}
         title="Enable / disable"
       />
@@ -184,6 +192,11 @@
   }
   .entry.disabled {
     opacity: 0.55;
+  }
+  /* Covered by a middle-click drag: shows the state it will get on release. */
+  .entry.swept {
+    outline: 2px dashed var(--accent);
+    outline-offset: -1px;
   }
   .entry.drop-above {
     box-shadow: 0 -3px 0 var(--accent);

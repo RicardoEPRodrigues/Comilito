@@ -209,8 +209,9 @@ export const api = {
     invoke<void>("stack_insert", { sceneId, index, mode }),
   stackMove: (entryId: string, index: number) => invoke<void>("stack_move", { entryId, index }),
   stackRemove: (entryId: string) => invoke<void>("stack_remove", { entryId }),
-  stackSetEnabled: (entryId: string, enabled: boolean) =>
-    invoke<void>("stack_set_enabled", { entryId, enabled }),
+  /** One entry, or several at once (a middle-click drag): one change, one fade. */
+  stackSetEnabled: (entryIds: string | string[], enabled: boolean) =>
+    invoke<void>("stack_set_enabled", { entryIds: typeof entryIds === "string" ? [entryIds] : entryIds, enabled }),
   stackSwitch: (sceneId: string) => invoke<void>("stack_switch", { sceneId }),
   stackClear: () => invoke<void>("stack_clear"),
   sceneHotkey: (sceneId: string) => invoke<void>("scene_hotkey", { sceneId }),
