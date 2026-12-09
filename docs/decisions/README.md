@@ -75,6 +75,7 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0067](0067-double-click-adds-to-the-top-scene.md) | Double-click adds a sound to the top scene; on/off changes don't count as unsaved | Accepted | 2026-12-02 |
 | [0068](0068-library-folders-like-a-file-manager.md) | Library folders show their own contents, like a file manager | Accepted | 2026-12-02 |
 | [0069](0069-mini-player-on-wayland.md) | On Wayland the mini player can't stay on top, and resizes by hiding the window | Accepted (amends 0049) | 2026-12-09 |
+| [0070](0070-release-builds-on-github-actions.md) | Build and publish release packages on GitHub Actions, from tags on main | Proposed | 2026-12-09 |
 | [0053](0053-nvidia-decoders-in-the-appimage.md) | Carry NVIDIA's GStreamer decoders in the AppImage | Accepted | 2026-11-19 |
 
 ## Template

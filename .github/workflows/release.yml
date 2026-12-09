@@ -1,0 +1,140 @@
+# Builds the release packages and publishes them on the version's GitHub release (decision 0070):
+# the AppImage on Linux and the MSI on Windows, from a version tag (v1.1.0) on main.
+#
+# The release itself is still made with `npm run release -- v1.1.0` (version, CHANGELOG, commit,
+# tag); pushing it (`git push origin HEAD v1.1.0`) starts this. Both packages are built first and
+# published together, so the newest release never lacks one OS's file.
+#
+# It uses the same scripts as a release by hand: `npm run package` builds each package (on
+# Linux in the Ubuntu 22.04 container of scripts/package, decision 0046), and
+# `npm run publish-release` uploads them with their version-free names and the CHANGELOG notes.
+#
+# Run it by hand (Actions › Release › Run workflow) to build a released tag again, for example
+# after a failed run; with "publish" unticked it only builds, and the packages stay on the run's
+# page as artifacts (for a test that changes no release).
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The version tag to build, e.g. v1.1.0"
+        required: true
+      publish:
+        description: "Publish the packages on the GitHub release (untick to only build them)"
+        type: boolean
+        default: true
+
+# Creating a release and uploading its files.
+permissions:
+  contents: write
+
+env:
+  # The pushed tag, or the one asked for when run by hand.
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+# One run per tag at a time; a second one waits rather than racing the first to the release.
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          # The whole history, to see whether the tag is on main.
+          fetch-depth: 0
+      - name: The tag is on main
+        run: |
+          commit=$(git rev-parse "refs/tags/$TAG^{commit}")
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo "::error::$TAG ($commit) isn't on main. Push main first (git push origin HEAD $TAG), then run this workflow again for $TAG."
+            exit 1
+          fi
+      - name: The tag is the app's version
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::$TAG doesn't match the version in tauri.conf.json ($version). Make releases with npm run release -- $TAG."
+            exit 1
+          fi
+
+  linux:
+    name: AppImage
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # In Docker, so the AppImage runs on Ubuntu 22.04 and newer, as when built by hand.
+      # package.mjs only needs Node itself here; npm ci runs inside the container.
+      - name: Build the AppImage
+        run: npm run package -- --docker
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appimage
+          path: src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+
+  windows:
+    name: MSI installer
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # Rust (stable, through rustup) is already on GitHub's Windows runners; Tauri fetches WiX,
+      # which makes the MSI, the first time it needs it.
+      - run: npm ci
+      - name: Build the MSI
+        run: npm run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: msi
+          path: src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error
+
+  publish:
+    name: Publish on the GitHub release
+    needs: [linux, windows]
+    if: github.event_name == 'push' || inputs.publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          # publish-release.mjs checks the local tag against GitHub's, so the tags are needed.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Where the builds leave them, which is where publish-release.mjs looks.
+      - uses: actions/download-artifact@v4
+        with:
+          name: appimage
+          path: src-tauri/target/release/bundle/appimage
+      - uses: actions/download-artifact@v4
+        with:
+          name: msi
+          path: src-tauri/target/release/bundle/msi
+      # Creates the release with the CHANGELOG section as notes (or adds to it, replacing files
+      # of the same name). gh is on the runner and logs in with the workflow's token.
+      - name: Publish
+        run: npm run publish-release -- "$TAG"
+        env:
+          GH_TOKEN: ${{ github.token }}

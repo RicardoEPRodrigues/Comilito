@@ -2,14 +2,34 @@
 
 A release is a version number, a git tag and a page on GitHub's releases with the packages:
 the **AppImage** (built on Linux) and the **MSI** installer (built on Windows). The website's
-buttons download the newest release's files. Two scripts do the work
+buttons download the newest release's files
 ([decisions 0061](decisions/0061-flatpak-builds-and-releases.md),
-[0063](decisions/0063-flatpak-on-github-releases.md), [0064](decisions/0064-drop-flatpak-for-now.md)):
+[0063](decisions/0063-flatpak-on-github-releases.md), [0064](decisions/0064-drop-flatpak-for-now.md),
+[0070](decisions/0070-release-builds-on-github-actions.md)):
 
-1. `npm run release -- v1.1.0`: sets the version, builds this computer's package, commits and
-   tags. Run it on one OS, then on the other for the same tag.
-2. `npm run publish-release -- v1.1.0`: after pushing, uploads this computer's package to the
-   GitHub release. Run it on both OSes.
+1. `npm run release -- v1.1.0` on one computer: sets the version, builds this computer's
+   package (as a check), commits and tags.
+2. `git push origin HEAD v1.1.0`: the tag, on main, starts the **Release** workflow on GitHub
+   Actions (`.github/workflows/release.yml`). It builds the AppImage and the MSI on GitHub's
+   machines and, once both have built, publishes them together on the GitHub release.
+
+Without GitHub Actions, the packages can still be built and published by hand on both OSes:
+run `npm run release -- v1.1.0` on the other OS too (it builds its package for the existing tag),
+then `npm run publish-release -- v1.1.0` on both ([below](#publishing-a-release)).
+
+## The Release workflow
+
+- It only builds a tag that's on main and matches the version in `tauri.conf.json`; push main
+  with the tag (`git push origin HEAD v1.1.0`). A tag pushed before main fails the first job;
+  push main, then run the workflow again by hand.
+- It builds with the same scripts as by hand: `npm run package -- --docker` on Linux (Ubuntu
+  22.04 container) and `npm run package` on Windows. Then `npm run publish-release` uploads both.
+  If either build fails, nothing is published.
+- **Run by hand** (Actions › Release › Run workflow) with a tag: builds it again and publishes,
+  replacing the release's files of the same name. Untick "publish" to only build: the packages
+  are then on the run's page as artifacts, and no release changes. A safe way to test it.
+- The workflow asks for the right to write releases itself (`permissions: contents: write`), so
+  no repository setting needs changing.
 
 The Flatpak isn't part of releases for now; `--flatpak` on both commands brings it back
 ([flatpak.md](flatpak.md#releases-with-the-flatpak)).
