@@ -9,6 +9,8 @@ version number and date.
 
 ## Unreleased
 
+## [1.0.1] - 2026-12-09
+
 ### Added
 
 - **Library workspace:** folders with subfolders fold and unfold, and *Expand all* / *Collapse
