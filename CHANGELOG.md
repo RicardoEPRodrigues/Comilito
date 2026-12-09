@@ -9,6 +9,8 @@ version number and date.
 
 ## Unreleased
 
+## [1.1.1] - 2026-12-09
+
 ### Added
 
 - **Volumes:** scroll over a volume slider to turn it up or down: 5% per wheel notch, 1% with
