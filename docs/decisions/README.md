@@ -55,7 +55,7 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0046](0046-packaging-linux-in-a-container.md) | Package Linux builds as an AppImage, in an Ubuntu 22.04 container | Accepted (Flatpak: 0059) | 2026-11-16 |
 | [0047](0047-no-nvidia-video-decoding.md) | Decode videos without NVIDIA's hardware decoders on Linux | Superseded by 0054 | 2026-11-16 |
 | [0048](0048-interface-scale.md) | Scale the interface with the webview's zoom | Accepted | 2026-11-18 |
-| [0049](0049-mini-player.md) | A mini player in the main window, also used by narrow windows | Accepted (Wayland: 0069) | 2026-11-19 |
+| [0049](0049-mini-player.md) | A mini player in the main window, also used by narrow windows | Accepted (Wayland: 0069; resizable drawer: 0078) | 2026-11-19 |
 | [0050](0050-accent-following-themes.md) | Theme colours that follow the accent; Birch replaces Hearth | Accepted | 2026-11-19 |
 | [0051](0051-gpu-video-encoding.md) | Convert videos on the GPU; ffmpeg from BtbN's release builds | Accepted (keyframes in 0055) | 2026-11-19 |
 | [0052](0052-gpu-video-decoding-preference.md) | A preference to decode videos on NVIDIA GPUs (Linux) | Accepted (AppImage in 0053, default in 0054) | 2026-11-19 |
@@ -83,6 +83,7 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0075](0075-scenes-edited-in-place.md) | Scenes are edited in place, in the Tapestry and on one shared page | Accepted | 2026-12-10 |
 | [0076](0076-no-ambience-roles.md) | Ambience layers have no roles: a scene with ambience ducks all the ambience below | Accepted | 2026-12-10 |
 | [0077](0077-effect-hotkeys.md) | Effects and video effects have hotkeys, set on the effect, working while it's on the pad | Accepted | 2026-12-10 |
+| [0078](0078-resizable-mini-scenes-drawer.md) | The mini player's Scenes / Presets drawer can be resized | Accepted (amends 0049) | 2026-12-10 |
 | [0053](0053-nvidia-decoders-in-the-appimage.md) | Carry NVIDIA's GStreamer decoders in the AppImage | Accepted | 2026-11-19 |
 
 ## Template

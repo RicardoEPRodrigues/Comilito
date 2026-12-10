@@ -131,6 +131,8 @@ export const ui = $state({
   miniTab: remembered<"tapestry" | "effects">("miniTab", "tapestry"),
   /** The mini player's Scenes / Presets drawer (its tab is `leftTab`, shared with the full layout). */
   miniDrawerOpen: remembered<boolean>("miniDrawerOpen", true),
+  /** Its height in px once resized (dragging its top edge); null = half the room. */
+  miniDrawerHeight: remembered<number | null>("miniDrawerHeight", null),
   /** Scene / preset group headings the user folded away. */
   collapsed: remembered<string[]>("collapsed", []),
   // Components keep a reference to this object (`const lib = ui.library`), so change its

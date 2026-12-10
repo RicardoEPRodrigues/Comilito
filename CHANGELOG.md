@@ -15,6 +15,8 @@ version number and date.
   Library (right-click a pad button → *Edit in the Library*). While the effect is on the pad,
   its key plays it, like clicking its button; pad buttons show their key. Every hotkey field
   (scenes and effects) warns when its key is already used.
+- **Mini player:** drag the top edge of the Scenes / Presets drawer to resize it; double-click
+  it to go back to half and half. The size is remembered.
 
 ### Changed
 
@@ -34,6 +36,10 @@ version number and date.
   that level to 100% to keep the layers below at full volume. A scene without ambience ducks
   nothing, unless its *Duck ambience* switch is on. Background and Supporting layers in existing
   projects are now ducked like the others.
+
+### Fixed
+
+- **Mini player:** a long tapestry scrolls, instead of squashing its scenes to fit.
 
 ## [1.1.2] - 2026-12-09
 

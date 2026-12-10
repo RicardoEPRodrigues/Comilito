@@ -171,6 +171,9 @@
     border-color: var(--accent);
   }
   .entry {
+    /* Keep its height and let the list scroll. A flex item may shrink below its content when
+       it hides its overflow (as this does, for the live bar), which squashed the entries. */
+    flex: none;
     position: relative;
     display: flex;
     align-items: center;

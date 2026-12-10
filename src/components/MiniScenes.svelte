@@ -45,6 +45,38 @@
     if (searching && !ui.miniDrawerOpen) toggleOpen();
   }
 
+  // Resizing: drag the drawer's top edge, as with the Library drawer in the full window. Its
+  // height stays between a header and one row, and leaving the tapestry above some room.
+  const MIN_HEIGHT = 90;
+  const TAPESTRY_ROOM = 80;
+  // `$state`, because the grip's class depends on it.
+  let resizing = $state<{ startY: number; startHeight: number; max: number } | null>(null);
+
+  function resizeStart(e: PointerEvent) {
+    if (e.button !== 0) return;
+    const drawer = (e.currentTarget as HTMLElement).parentElement!;
+    const room = drawer.parentElement!.getBoundingClientRect().height;
+    resizing = { startY: e.clientY, startHeight: drawer.getBoundingClientRect().height, max: room - TAPESTRY_ROOM };
+    // Pointer capture keeps the moves coming to the grip even when the pointer leaves it.
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    e.preventDefault();
+  }
+  function resizeMove(e: PointerEvent) {
+    if (!resizing) return;
+    // Dragging up (smaller clientY) makes the drawer taller.
+    const height = resizing.startHeight + (resizing.startY - e.clientY);
+    ui.miniDrawerHeight = Math.round(Math.max(MIN_HEIGHT, Math.min(resizing.max, height)));
+  }
+  function resizeEnd() {
+    if (!resizing) return;
+    resizing = null;
+    remember("miniDrawerHeight", ui.miniDrawerHeight);
+  }
+  function resetHeight() {
+    ui.miniDrawerHeight = null;
+    remember("miniDrawerHeight", null);
+  }
+
   function startDrag(e: DragEvent, kind: "scene" | "preset", id: string) {
     ui.drag = { kind, id };
     e.dataTransfer?.setData("text/plain", id);
@@ -84,7 +116,26 @@
   </button>
 {/snippet}
 
-<section class="drawer" class:open={ui.miniDrawerOpen}>
+<section
+  class="drawer"
+  class:open={ui.miniDrawerOpen}
+  style:flex-basis={ui.miniDrawerOpen && ui.miniDrawerHeight ? `${ui.miniDrawerHeight}px` : null}
+>
+  {#if ui.miniDrawerOpen}
+    <div
+      class="resize"
+      class:active={resizing !== null}
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label="Resize the scenes and presets"
+      title="Drag to resize · double-click for the default size"
+      onpointerdown={resizeStart}
+      onpointermove={resizeMove}
+      onpointerup={resizeEnd}
+      onpointercancel={resizeEnd}
+      ondblclick={resetHeight}
+    ></div>
+  {/if}
   <div class="head">
     <button class="icon fold" title={ui.miniDrawerOpen ? "Hide scenes and presets" : "Show scenes and presets"} onclick={toggleOpen}>
       {#if ui.miniDrawerOpen}<ChevronDown size={16} />{:else}<ChevronUp size={16} />{/if}
@@ -134,10 +185,28 @@
     color: var(--side-text);
     border-top: 1px solid var(--side-muted);
     min-height: 0;
+    position: relative;
   }
-  /* Open, it takes up to half the room; the tapestry above keeps the rest. */
+  /* Open, it takes half the room (or the height it was dragged to, set as its flex-basis);
+     it gives way first when the window gets shorter, and the tapestry above keeps some room. */
   .drawer.open {
     flex: 0 1 50%;
+    max-height: calc(100% - 5rem);
+  }
+  /* The grip along its top edge. */
+  .resize {
+    position: absolute;
+    top: -4px;
+    left: 0;
+    right: 0;
+    height: 8px;
+    cursor: ns-resize;
+    z-index: 5;
+    touch-action: none;
+  }
+  .resize:hover,
+  .resize.active {
+    background: linear-gradient(transparent 3px, var(--accent) 3px, var(--accent) 5px, transparent 5px);
   }
   .head {
     display: flex;
@@ -199,6 +268,7 @@
     font-size: 0.8rem;
   }
   .row {
+    flex: none;
     width: 100%;
     display: flex;
     align-items: center;
