@@ -9,7 +9,7 @@
   fades), in one of three categories: Music, Ambience, Effects.
 - **Scenes** are saved mixes that say what plays together:
   - **Music:** an optional playlist (one or more tracks, optional shuffle).
-  - **Ambience:** an optional set of layers, each with its own volume and role in this scene.
+  - **Ambience:** an optional set of layers, each with its own volume in this scene.
   - **Effects:** the sounds shown on the quick-access pad for this scene.
 
 The same sound can appear in many scenes at different volumes. A scene may contain only music,
@@ -50,9 +50,8 @@ scene would, so nothing plays (useful for a tense silence). Music in scenes abov
 
 A scene with **`mutesBelow`** set (*Mute*, under *Below* at the bottom of an expanded scene)
 silences the music and ambience of every enabled scene below it while it's enabled, whatever
-their roles and its own `duckLevel` ([0072](decisions/0072-scenes-that-mute-everything-below.md)).
-It covers *Silence the music of the scenes below* and *Duck all the ambience below* with a duck
-level of 0, in one switch. Its own music and ambience play, and scenes above it play and duck
+its own `duckLevel` ([0072](decisions/0072-scenes-that-mute-everything-below.md)).
+It covers *Silence music* and ducking the ambience below with a duck level of 0, in one switch. Its own music and ambience play, and scenes above it play and duck
 it as usual. The effects pad still lists the effects of the scenes below, and their video still
 shows (a scene's *Hide the video of the scenes below* switch does that).
 
@@ -73,20 +72,16 @@ scene above that ducks the layer:
 
 Each scene uses its own `duckLevel`, so a scene with `duckLevel` 0.5 above one with 0.3 gives 40% × 0.3 × 0.5 = 6%.
 
-**Roles** let a layer escape ducking. Each ambience layer has a role: `foreground` (the
-default for new layers), `background` or `supporting` ([0029](decisions/0029-every-layer-has-a-role.md)).
-For each enabled scene above a layer with role R:
+Which scenes above duck a layer ([0076](decisions/0076-no-ambience-roles.md)):
 
 | Scene above… | Effect |
 |---|---|
-| has a layer with role R | ducked (that role is taken over) |
-| has **Duck all the ambience below** on (`ducksAll`) | ducked, whatever the role |
-| has **Mute everything below** on (`mutesBelow`) | silent, whatever the role and duck level |
-| otherwise | not ducked by this scene |
+| has ambience of its own | ducked to its duck level |
+| has no ambience, with **Duck ambience** on (`ducksAll`) | ducked to its duck level |
+| has **Mute** on (`mutesBelow`) | silent, whatever the duck level |
+| has no ambience (music only, say) | not ducked by this scene |
 
-So a scene with no ambience (music only, say) ducks nothing below it, unless it has
-*Duck all the ambience below* switched on ([0031](decisions/0031-scenes-that-duck-all-ambience.md)). The role is set in the
-role picker next to each layer of an expanded scene (in the tapestry or on the scene page).
+To keep a layer playing at full volume under a scene, set that scene's duck level to 100%.
 
 ### Volumes
 
@@ -121,11 +116,11 @@ volume (after its own ducking) is used. This also covers the same scene added tw
 |---|---|---|
 | 🎵 Travelling theme (Music) | ▶ playing | ⏸ paused |
 | 🎵 Battle drums (Combat) | — | ▶ fades in |
-| 🌲 Birds (Forest, background, 80%) | 80% | 80%: Combat has no background layer |
-| 🌲 Wind (Forest, background, 50%) | 50% | 50% |
-| 🌲 Stream (Forest, foreground, 40%) | 40% | 12% (ducked to 30%: Combat has a foreground layer) |
-| ⚔️ Battle clash (Combat, foreground, 80%) | — | 80% |
-| ⚔️ Goblin chatter (Combat, supporting, 60%) | — | 60% |
+| 🌲 Birds (Forest, 80%) | 80% | 24% (ducked to 30%: Combat has ambience) |
+| 🌲 Wind (Forest, 50%) | 50% | 15% |
+| 🌲 Stream (Forest, 40%) | 40% | 12% |
+| ⚔️ Battle clash (Combat, 80%) | — | 80% |
+| ⚔️ Goblin chatter (Combat, 60%) | — | 60% |
 
 Disabling or removing Combat restores the left column.
 
@@ -208,14 +203,14 @@ or preset load it's the top scene's.
 - **Library** (left): presets and scenes, grouped (for example "Wilderness", "Session 3").
 - **Stack** (centre): top of the stack at the top. `⠿` is the drag handle. Clicking an entry
   expands it to show and edit the whole scene ([0075](decisions/0075-scenes-edited-in-place.md)):
-  - sections **Music**, **Ambience** (each layer's role, *effective* volume and a live slider),
+  - sections **Music**, **Ambience** (each layer's *effective* volume and a live slider),
     **Ambience video** and **Effects** (with the video effects). A section folds to one line
     saying what plays; it's open by default when it has 4 items or fewer (Ambience always), and
     opens by itself when something is added to it.
   - music tracks and videos are numbered chips in playlist order, the playing one filled; drag
     to reorder. Shuffle and the video timing sit on the section's heading.
-  - a footer: Transition, Hotkey, Group, then *Below*: Mute, Duck all, the duck level, and
-    *Silence music* / *Hide video* when the scene has none of its own.
+  - a footer: Transition, Hotkey, Group, then *Below*: Mute, the duck level, and
+    *Duck ambience* / *Silence music* / *Hide video* when the scene has none of its own.
   - every change applies at once. A scene that isn't in the stack is edited on its **scene
     page** (Edit in the Scenes list, a new scene, a preset), which shows the same sections.
 - **Effects pad** (right): buttons for the enabled scenes' effects.
@@ -247,9 +242,9 @@ or preset load it's the top scene's.
     "hotkey": "2",
     "music": null,
     "ambience": [
-      { "sound": "snd-birds",  "volume": 0.8, "role": "background" },
-      { "sound": "snd-wind",   "volume": 0.5, "role": "background" },
-      { "sound": "snd-stream", "volume": 0.4, "role": "foreground" }
+      { "sound": "snd-birds",  "volume": 0.8 },
+      { "sound": "snd-wind",   "volume": 0.5 },
+      { "sound": "snd-stream", "volume": 0.4 }
     ],
     "effects": ["snd-twig"],
     "duckLevel": 0.3,
@@ -262,8 +257,8 @@ or preset load it's the top scene's.
     "hotkey": "F1",
     "music": { "tracks": ["snd-battle-drums"], "shuffle": false },
     "ambience": [
-      { "sound": "snd-clash",   "volume": 0.8, "role": "foreground" },
-      { "sound": "snd-goblins", "volume": 0.6, "role": "supporting" }
+      { "sound": "snd-clash",   "volume": 0.8 },
+      { "sound": "snd-goblins", "volume": 0.6 }
     ],
     "effects": ["snd-screech", "snd-sword", "snd-arrow"],
     "duckLevel": 0.3,
@@ -291,15 +286,16 @@ or preset load it's the top scene's.
 - `music`: `null` when the scene has no music, which leaves lower music playing.
 - `blocksMusic`: optional, only written when `true`. For a scene without music: silence the music
   of the scenes below while this scene is enabled.
-- `ducksAll`: optional, only written when `true`. Duck every ambience layer below, whatever its
-  role ([0031](decisions/0031-scenes-that-duck-all-ambience.md)).
+- `ducksAll`: optional, only written when `true`. For a scene without ambience: duck the ambience
+  below anyway, as a scene with ambience always does ([0031](decisions/0031-scenes-that-duck-all-ambience.md),
+  [0076](decisions/0076-no-ambience-roles.md)).
 - `mutesBelow`: optional, only written when `true`. Silence the music and ambience of every scene
-  below, whatever the roles and duck level ([0072](decisions/0072-scenes-that-mute-everything-below.md)).
+  below, whatever the duck level ([0072](decisions/0072-scenes-that-mute-everything-below.md)).
 - `duckLevel`: the volume this scene leaves the ambience below it at (0.3 = 30%; 1 = no ducking; 0 = silence).
   Optional: if missing, the project default is used (see [preferences.md](preferences.md)).
 - `volumes`: optional, `{ "music": 0.3, "ambience": 0.9, "effects": 1.0 }`. The category volumes
   while this is the top-most enabled scene. If missing, the project's `categories` volumes are used.
-- `role`: one of `foreground`, `background`, `supporting`. Always written; a layer without one
-  (files from before [0029](decisions/0029-every-layer-has-a-role.md)) loads as `foreground`.
+- Layers in files from before [0076](decisions/0076-no-ambience-roles.md) also have a `role`
+  (`foreground`, `background` or `supporting`); it's ignored.
 - `stack`: ordered **bottom to top**. Each entry has its own `id`, so a scene can appear twice.
   It's saved automatically (debounced) whenever it changes.

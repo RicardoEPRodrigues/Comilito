@@ -408,9 +408,9 @@ pub struct Scene {
     pub blocks_music: bool,
     #[serde(default)]
     pub ambience: Vec<Layer>,
-    /// Duck every ambience layer below while enabled, whatever its role, instead of only the
-    /// roles this scene has layers for. Lets a scene with no ambience (music only, say) still
-    /// turn the ambience below down. Only written when true.
+    /// For a scene without ambience: duck the ambience below while enabled anyway (a scene
+    /// with ambience always does). Lets a music-only scene, say, turn the ambience below
+    /// down. Only written when true.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ducks_all: bool,
     /// Mute the music and ambience of every scene below while enabled: covers
@@ -473,21 +473,9 @@ pub struct Layer {
     /// Volume in this scene. If missing, the sound's own volume is used.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub volume: Option<f32>,
-    /// Always written. Files from before roles were required (decision 0029) may leave it
-    /// out; `#[serde(default)]` then fills in `Role::default()`, which is Foreground.
-    #[serde(default)]
-    pub role: Role,
-}
-
-/// Lets an ambience layer escape ducking; see "Ambience and ducking" in docs/scenes.md.
-/// `#[derive(Default)]` plus `#[default]` on a variant says which one `Role::default()` gives.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Role {
-    #[default]
-    Foreground,
-    Background,
-    Supporting,
+    // Files from before decision 0076 also have a `role` ("foreground", "background" or
+    // "supporting"). It no longer means anything: serde skips fields a struct doesn't have
+    // (unless the struct asks it not to, with `deny_unknown_fields`), so they still load.
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1011,8 +999,8 @@ mod tests {
 
         let project: Project = serde_json::from_str(json).expect("example should parse");
 
-        assert_eq!(project.scenes[0].ambience[0].role, Role::Background);
-        assert_eq!(project.scenes[0].ambience[1].role, Role::Foreground, "older files without a role");
+        assert_eq!(project.scenes[0].ambience.len(), 2, "layers with and without the old `role` load");
+        assert_eq!(project.scenes[0].ambience[0].volume, Some(0.8));
         assert!(project.stack.is_empty(), "missing `stack` becomes empty");
         assert_eq!(project.backups.keep, 1, "missing `backups` uses defaults");
 
@@ -1155,7 +1143,6 @@ mod tests {
             ambience: vec![Layer {
                 sound: "gone".into(),
                 volume: None,
-                role: Role::Foreground,
             }],
             effects: vec!["gone".into()],
             duck_level: None,

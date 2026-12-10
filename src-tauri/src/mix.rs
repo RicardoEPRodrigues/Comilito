@@ -99,11 +99,9 @@ pub fn target_mix(project: &Project) -> TargetMix {
             // that mutes everything below counts as a duck level of 0, whatever its own.
             let ducking: f32 = scenes_above
                 .iter()
-                // Only scenes that have a layer with the same role take it over, or that duck
-                // everything below (`ducks_all`, `mutes_below`).
-                .filter(|(_, above)| {
-                    above.mutes_below || above.ducks_all || above.ambience.iter().any(|l| l.role == layer.role)
-                })
+                // A scene with ambience of its own ducks all the ambience below it (decision
+                // 0076); one without ducks only if asked to (`ducks_all`) or if it mutes.
+                .filter(|(_, above)| above.mutes_below || above.ducks_all || !above.ambience.is_empty())
                 .map(|(_, above)| if above.mutes_below { 0.0 } else { project.scene_duck_level(above) })
                 .product();
 
@@ -154,15 +152,14 @@ pub fn target_mix(project: &Project) -> TargetMix {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::project::{Layer, Playlist, ProjectDefaults, Role, StackEntry};
+    use crate::project::{Layer, Playlist, ProjectDefaults, StackEntry};
 
     // Small builders so each test reads like the tables in docs/scenes.md.
 
-    fn layer(sound: &str, volume: f32, role: Role) -> Layer {
+    fn layer(sound: &str, volume: f32) -> Layer {
         Layer {
             sound: sound.into(),
             volume: Some(volume),
-            role,
         }
     }
 
@@ -203,9 +200,9 @@ mod tests {
                 "forest",
                 &[],
                 vec![
-                    layer("birds", 0.8, Role::Background),
-                    layer("wind", 0.5, Role::Background),
-                    layer("stream", 0.4, Role::Foreground),
+                    layer("birds", 0.8),
+                    layer("wind", 0.5),
+                    layer("stream", 0.4),
                 ],
                 &["twig"],
             ),
@@ -213,8 +210,8 @@ mod tests {
                 "combat",
                 &["drums"],
                 vec![
-                    layer("clash", 0.8, Role::Foreground),
-                    layer("goblins", 0.6, Role::Supporting),
+                    layer("clash", 0.8),
+                    layer("goblins", 0.6),
                 ],
                 &["screech", "twig"],
             ),
@@ -338,10 +335,9 @@ mod tests {
 
         // Combat's music covers the travelling music.
         assert_eq!(mix.music_entry.as_deref(), Some("e2"));
-        // Combat has no background layer, so background layers aren't ducked.
-        assert!(approx(mix.ambience["birds"], 0.8));
-        assert!(approx(mix.ambience["wind"], 0.5));
-        // Combat has a foreground layer, so it takes over the stream's role: ducked to 30%.
+        // Combat has ambience, so every forest layer below is ducked to 30%.
+        assert!(approx(mix.ambience["birds"], 0.8 * 0.3));
+        assert!(approx(mix.ambience["wind"], 0.5 * 0.3));
         assert!(approx(mix.ambience["stream"], 0.4 * 0.3));
         assert!(approx(mix.ambience["clash"], 0.8));
         assert!(approx(mix.ambience["goblins"], 0.6));
@@ -381,8 +377,8 @@ mod tests {
     fn ducking_multiplies_and_uses_each_scenes_own_level() {
         let mut p = example_project();
         // Two more scenes above the forest: one at the default 0.3, one at 0.5.
-        p.scenes.push(scene("rain", &[], vec![layer("drops", 1.0, Role::Foreground)], &[]));
-        let mut quiet = scene("quiet", &[], vec![layer("hush", 0.2, Role::Foreground)], &[]);
+        p.scenes.push(scene("rain", &[], vec![layer("drops", 1.0)], &[]));
+        let mut quiet = scene("quiet", &[], vec![layer("hush", 0.2)], &[]);
         quiet.duck_level = Some(0.5);
         p.scenes.push(quiet);
 
@@ -393,26 +389,11 @@ mod tests {
         assert!(approx(mix.ambience["drops"], 1.0 * 0.5));
     }
 
-    #[test]
-    fn a_role_is_ducked_only_when_a_scene_above_takes_it_over() {
-        let mut p = example_project();
-        p.scenes.push(scene(
-            "storm",
-            &[],
-            vec![layer("thunder", 1.0, Role::Background)],
-            &[],
-        ));
-        set_stack(&mut p, &[("forest", true), ("storm", true)]);
-        let mix = target_mix(&p);
-
-        assert!(approx(mix.ambience["birds"], 0.8 * 0.3));
-        assert!(approx(mix.ambience["thunder"], 1.0));
-    }
 
     #[test]
     fn a_scene_without_ambience_ducks_nothing() {
         let mut p = example_project();
-        // Travelling music on top of the forest: no layer takes over any role.
+        // Travelling music on top of the forest: no ambience of its own, so nothing is ducked.
         set_stack(&mut p, &[("forest", true), ("music", true)]);
         let mix = target_mix(&p);
 
@@ -421,7 +402,7 @@ mod tests {
     }
 
     #[test]
-    fn a_scene_that_ducks_all_ducks_every_role() {
+    fn a_scene_without_ambience_that_ducks_all_ducks_the_ambience_below() {
         let mut p = example_project();
         p.scenes[0].ducks_all = true; // travelling music, which has no ambience
         set_stack(&mut p, &[("forest", true), ("music", true)]);
@@ -434,9 +415,8 @@ mod tests {
     #[test]
     fn a_scene_that_mutes_below_silences_music_and_ambience_only() {
         let mut p = example_project();
-        // A rain scene with one background layer, which mutes what's below whatever its
-        // duck level says.
-        let mut rain = scene("rain", &[], vec![layer("drops", 1.0, Role::Background)], &["thunder"]);
+        // A rain scene with one layer, which mutes what's below whatever its duck level says.
+        let mut rain = scene("rain", &[], vec![layer("drops", 1.0)], &["thunder"]);
         rain.mutes_below = true;
         rain.duck_level = Some(0.8);
         p.scenes.push(rain);
@@ -444,7 +424,7 @@ mod tests {
         set_stack(&mut p, &[("music", true), ("forest", true), ("rain", true)]);
         let mix = target_mix(&p);
         assert_eq!(mix.music_entry, None);
-        // Every role below is silent, not just the background ones.
+        // Every layer below is silent, not just ducked to its level.
         assert!(approx(mix.ambience["stream"], 0.0));
         assert!(approx(mix.ambience["birds"], 0.0));
         assert!(approx(mix.ambience["drops"], 1.0));
@@ -455,7 +435,7 @@ mod tests {
         set_stack(&mut p, &[("music", true), ("rain", true), ("combat", true)]);
         let mix = target_mix(&p);
         assert_eq!(mix.music_entry.as_deref(), Some("e2"));
-        assert!(approx(mix.ambience["drops"], 1.0));
+        assert!(approx(mix.ambience["drops"], 1.0 * 0.3));
 
         // A muting scene's own music plays.
         p.scenes.last_mut().unwrap().music = Some(Playlist {

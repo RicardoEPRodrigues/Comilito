@@ -5,10 +5,10 @@
   //
   //   ▸ ♪ MUSIC 8   ▶ Tavern fiddle · next: Drinking song        [shuffle]
   //   ▾ ≋ AMBIENCE 7
-  //       Crowd murmur   [Foreground]  ━━━━━━○──  70%  ✕
+  //       Crowd murmur   ━━━━━━○──  70%  ✕
   //   ▸ ⛰ AMBIENCE VIDEO 4   ▶ Tavern interior · every 10 min
   //   ▸ ⚡ EFFECTS 19   Door creak, Bar fight, …
-  //   TRANSITION 3 s  HOTKEY 3  GROUP Barovia │ BELOW [mute] [duck all] to 30%
+  //   TRANSITION 3 s  HOTKEY 3  GROUP Barovia │ BELOW [mute] to 30%
   //
   // A section folds to one line that says what matters (sceneSections.svelte.ts remembers which
   // are open). Music and videos have no volume, so they're chips that wrap, not rows.
@@ -18,7 +18,7 @@
   import { fold } from "../lib/motion";
   import { isOpen, setOpen, type Section } from "../lib/sceneSections.svelte";
   import { formatDuration, percent, project, run, sceneById, soundById, ui } from "../lib/store.svelte";
-  import { ROLES, roleLabel, type Role, type Scene, type VideoKind } from "../lib/types";
+  import type { Scene, VideoKind } from "../lib/types";
   import { isImage, kindOf, videoById, videoEnabled } from "../lib/video";
   import { wheelStep } from "../lib/wheel";
 
@@ -307,17 +307,6 @@
               {@const effective = entry ? (entry.enabled ? (snapshot.mix.layerVolumes[entry.id]?.[i] ?? 0) : 0) : base}
               <div class="layer">
                 <span class="sname" title={sound?.name}>{sound?.name ?? "?"}</span>
-                <span class="role">
-                  <select
-                    class="tag"
-                    value={layer.role}
-                    title="Role: only a scene above with a layer in the same role ducks this one"
-                    aria-label="Role in this scene"
-                    onchange={(e) => run(api.setLayerRole(sceneId, i, e.currentTarget.value as Role))}
-                  >
-                    {#each ROLES as r (r)}<option value={r}>{roleLabel(r)}</option>{/each}
-                  </select>
-                </span>
                 <span class="bars" title={entry ? "Gold: volume in this scene · colour: what's heard after ducking" : "Volume in this scene"}>
                   <span class="base" style:width="{base * 100}%"></span>
                   <span class="eff" style:width="{effective * 100}%"></span>
@@ -494,21 +483,25 @@
           edit((s) => (s.mutesBelow = on || undefined));
         }} />Mute
       </label>
-      <label
-        class="switch mini"
-        class:covered={scene.mutesBelow}
-        title={scene.mutesBelow ? "Covered by Mute" : `Duck all the ambience below, whatever its role${scene.ambience.length === 0 ? " (this scene has none of its own)" : ""}`}
-      >
-        <input
-          type="checkbox"
-          checked={(scene.ducksAll || scene.mutesBelow) ?? false}
-          disabled={scene.mutesBelow}
-          onchange={(e) => {
-            const on = e.currentTarget.checked;
-            edit((s) => (s.ducksAll = on || undefined));
-          }}
-        />Duck all
-      </label>
+      <!-- A scene with ambience always ducks the ambience below (decision 0076); one without
+           can be asked to. -->
+      {#if !scene.ambience.length}
+        <label
+          class="switch mini"
+          class:covered={scene.mutesBelow}
+          title={scene.mutesBelow ? "Covered by Mute" : "Duck the ambience below, though this scene has none of its own"}
+        >
+          <input
+            type="checkbox"
+            checked={(scene.ducksAll || scene.mutesBelow) ?? false}
+            disabled={scene.mutesBelow}
+            onchange={(e) => {
+              const on = e.currentTarget.checked;
+              edit((s) => (s.ducksAll = on || undefined));
+            }}
+          />Duck ambience
+        </label>
+      {/if}
       <label class="setting" class:covered={scene.mutesBelow} title={`The volume this scene leaves the ambience below at (the project default is ${percent(p.defaults.duckLevel)})`}>
         to
         <input
@@ -705,10 +698,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .role {
-    flex: none;
-    width: 7rem;
-  }
   .tag {
     font-size: 0.6rem;
     font-weight: 600;
@@ -870,9 +859,6 @@
   }
 
   @container (max-width: 560px) {
-    .role {
-      width: 5.5rem;
-    }
     .body {
       padding-left: 0.4rem;
     }

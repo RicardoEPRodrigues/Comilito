@@ -8,7 +8,7 @@
 use std::path::Path;
 
 use crate::{
-    project::{Category, Layer, Playlist, PresetEntry, Project, Role, Scene, Sound, StackEntry, StackPreset, new_id},
+    project::{Category, Layer, Playlist, PresetEntry, Project, Scene, Sound, StackEntry, StackPreset, new_id},
     storage,
 };
 
@@ -69,23 +69,21 @@ pub fn fill_sample_project(dir: &Path, sample_dir: &Path, project: &mut Project)
         shuffle: None,
     });
 
-    // Rain as a foreground layer: a scene above with its own foreground layer ducks it.
+    // Rain: a scene above with ambience of its own ducks it.
     let mut rainy = scene("Rainy night", "2");
     rainy.ambience = vec![Layer {
         sound: rain.clone(),
         volume: Some(0.8),
-        role: Role::Foreground,
     }];
     rainy.effects = vec![bell.clone()];
 
-    // The drummer takes over the foreground, so the rain below drops to the duck level,
+    // The drummer is ambience, so the rain below drops to the duck level,
     // and the nocturne below pauses: a battle shouldn't have a piano under it.
     let mut combat = scene("Combat", "3");
     combat.blocks_music = true;
     combat.ambience = vec![Layer {
         sound: drummer.clone(),
         volume: Some(0.9),
-        role: Role::Foreground,
     }];
     combat.effects = vec![bell.clone()];
     combat.transition_ms = Some(1500);

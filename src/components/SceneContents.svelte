@@ -19,7 +19,7 @@
     const tracks = scene.music?.tracks.length ?? 0;
     if (tracks) list.push({ shelf: "music", count: tracks, title: plural(tracks, "music track") });
     if (scene.ambience.length) {
-      const below = scene.mutesBelow ? " · mutes all ambience below" : scene.ducksAll ? " · ducks all ambience below" : "";
+      const below = scene.mutesBelow ? " · mutes all ambience below" : "";
       const title = plural(scene.ambience.length, "ambience layer") + below;
       list.push({ shelf: "ambience", count: scene.ambience.length, title });
     }

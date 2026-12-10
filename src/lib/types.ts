@@ -4,7 +4,6 @@
 // If you change a Rust struct, change it here too.
 
 export type Category = "music" | "ambience" | "effects";
-export type Role = "foreground" | "background" | "supporting";
 export type Transport = "stopped" | "playing" | "paused";
 export type StackStatus = "empty" | "saved" | "modified" | "unsaved";
 
@@ -14,8 +13,6 @@ export const CATEGORIES: { id: Category; label: string }[] = [
   { id: "effects", label: "Effects" },
 ];
 
-export const ROLES: Role[] = ["foreground", "background", "supporting"];
-export const roleLabel = (r: Role) => r[0].toUpperCase() + r.slice(1);
 
 export interface PerCategory<T> {
   music: T;
@@ -159,8 +156,6 @@ export interface Playlist {
 export interface Layer {
   sound: string;
   volume?: number;
-  /** Always set; older files without one load as "foreground" (decision 0029). */
-  role: Role;
 }
 
 export interface Scene {
@@ -171,7 +166,7 @@ export interface Scene {
   music: Playlist | null;
   /** For a scene without music: silence the music of the scenes below. */
   blocksMusic?: boolean;
-  /** Duck all the ambience below, whatever its role (decision 0031). */
+  /** For a scene without ambience: duck the ambience below anyway (decisions 0031, 0076). */
   ducksAll?: boolean;
   /** Mute the music and ambience of every scene below (covers the two switches above). */
   mutesBelow?: boolean;

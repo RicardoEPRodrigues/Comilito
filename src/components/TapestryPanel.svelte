@@ -162,11 +162,10 @@
     // A muting scene says so in its status instead.
     if (scene.mutesBelow || entry.id === displayed[displayed.length - 1]?.id) return null;
     const duck = scene.duckLevel ?? project.defaults.duckLevel;
-    // A scene only ducks the roles it has layers for, unless it ducks everything.
+    // A scene with ambience ducks all the ambience below; one without only if asked to.
     const ducks = scene.ducksAll || scene.ambience.length > 0;
     if (!ducks || duck >= 1) return null;
-    const what = scene.ducksAll ? "all the ambience below" : "the ambience below";
-    return { label: percent(duck), title: `Ducks ${what} to ${percent(duck)}` };
+    return { label: percent(duck), title: `Ducks the ambience below to ${percent(duck)}` };
   }
 
   /** The whole summary in words: the tooltip (the entry shows icons, SceneContents.svelte). */
@@ -185,12 +184,12 @@
       if (videos) parts.push(`${videos} video${videos === 1 ? "" : "s"}`);
     }
     const duck = scene.duckLevel ?? project.defaults.duckLevel;
-    // A scene only ducks the roles it has layers for, unless it ducks everything.
+    // A scene with ambience ducks all the ambience below; one without only if asked to.
     const ducks = scene.ducksAll || scene.ambience.length > 0;
     const bottom = entry.id === displayed[displayed.length - 1]?.id;
     if (scene.mutesBelow && !bottom) parts.push("mutes the music and ambience below");
     else if (ducks && duck < 1 && !bottom) {
-      parts.push(`${scene.ducksAll ? "ducks all ambience below" : "ducks below"} to ${percent(duck)}`);
+      parts.push(`ducks the ambience below to ${percent(duck)}`);
     }
     return parts.join(" · ") || "No sounds yet";
   }

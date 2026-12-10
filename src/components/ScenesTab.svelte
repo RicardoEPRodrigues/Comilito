@@ -38,7 +38,7 @@
     if (s.ambience.length) parts.push(`${s.ambience.length} layer${s.ambience.length === 1 ? "" : "s"}`);
     if (s.effects.length) parts.push(`${s.effects.length} effect${s.effects.length === 1 ? "" : "s"}`);
     if (s.mutesBelow) parts.push("Mutes everything below");
-    else if (s.ducksAll) parts.push("Ducks all ambience");
+    else if (s.ducksAll && !s.ambience.length) parts.push("Ducks the ambience below");
     return parts.join(" · ") || "Empty";
   }
 

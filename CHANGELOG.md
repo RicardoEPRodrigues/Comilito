@@ -16,12 +16,17 @@ version number and date.
   sections that fold to one line saying what plays (short ones start open). Music tracks and
   videos are numbered chips: drag them to reorder, the ✕ shows on hover, the playing one is
   filled. Shuffle and the video timing sit on the section's heading. Transition, hotkey, group
-  and what the scene does to the scenes below (Mute, Duck all, Silence music, Hide video) are
+  and what the scene does to the scenes below (Mute, Duck ambience, Silence music, Hide video) are
   in a line at the bottom. Rename a scene from its entry's menu.
 - **Scenes:** the scene page (Edit in the Scenes list, a new scene) shows the same sections, and
   changes apply at once: no more Save and Discard. The *+ Add …* menus are gone: drag sounds and
   videos in, or double-click them in the Library, which adds them to the scene whose page is
   open (otherwise to the top scene of the Tapestry, as before).
+- **Ambience:** layers no longer have a role (Foreground, Background, Supporting). A scene with
+  ambience of its own now ducks all the ambience of the scenes below it to its duck level; set
+  that level to 100% to keep the layers below at full volume. A scene without ambience ducks
+  nothing, unless its *Duck ambience* switch is on. Background and Supporting layers in existing
+  projects are now ducked like the others.
 
 ## [1.1.2] - 2026-12-09
 

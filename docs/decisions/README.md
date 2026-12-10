@@ -35,9 +35,9 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0026](0026-backups-in-app-data.md) | Keep backups in the app's data folder, not the projects folder | Accepted (folder name: 0058) | 2026-11-13 |
 | [0027](0027-theme-editor-files.md) | The theme editor can add a woodcut, font files and licences | Accepted | 2026-11-13 |
 | [0028](0028-scene-volumes.md) | Each scene has its own music, ambience and effects volumes | Accepted | 2026-11-14 |
-| [0029](0029-every-layer-has-a-role.md) | Every ambience layer has a role (Foreground by default) | Accepted (ducking everything: 0031) | 2026-11-14 |
+| [0029](0029-every-layer-has-a-role.md) | Every ambience layer has a role (Foreground by default) | Superseded by 0076 | 2026-11-14 |
 | [0030](0030-os-media-controls.md) | Register with the OS as a media player | Accepted | 2026-11-14 |
-| [0031](0031-scenes-that-duck-all-ambience.md) | A scene can duck all the ambience below | Accepted | 2026-11-14 |
+| [0031](0031-scenes-that-duck-all-ambience.md) | A scene can duck all the ambience below | Accepted (only for scenes without ambience: 0076) | 2026-11-14 |
 | [0032](0032-choosing-the-audio-output.md) | Choosing the audio output | Accepted | 2026-11-14 |
 | [0033](0033-resuming-downloads-and-quit-warning.md) | Resuming downloads after a restart, and warning when quitting while busy | Accepted | 2026-11-14 |
 | [0034](0034-dropping-files-on-a-library-folder.md) | Dropping files on a Library folder imports them there | Accepted | 2026-11-15 |
@@ -81,6 +81,7 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0073](0073-sweeping-to-enable-scenes.md) | Middle-click drag enables or disables several scenes, applied on release | Accepted | 2026-12-09 |
 | [0074](0074-images-as-videos.md) | Images show in the video window directly, as library videos | Accepted | 2026-12-09 |
 | [0075](0075-scenes-edited-in-place.md) | Scenes are edited in place, in the Tapestry and on one shared page | Accepted | 2026-12-10 |
+| [0076](0076-no-ambience-roles.md) | Ambience layers have no roles: a scene with ambience ducks all the ambience below | Accepted | 2026-12-10 |
 | [0053](0053-nvidia-decoders-in-the-appimage.md) | Carry NVIDIA's GStreamer decoders in the AppImage | Accepted | 2026-11-19 |
 
 ## Template
