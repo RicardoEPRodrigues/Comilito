@@ -5,12 +5,16 @@
   // `compact` is the mini player's Effects tab (decision 0049): its tab names it, and video
   // effects are left to the full window.
   import { fitText } from "../lib/fit";
-  import { Film, Image as ImageIcon, Zap } from "@lucide/svelte";
+  import { Film, Image as ImageIcon, Pencil, Zap } from "@lucide/svelte";
+  import { openVideoInLibrary } from "../lib/actions";
+  import { openMenu } from "./ContextMenu.svelte";
   import { isImage, videoById, videoEnabled } from "../lib/video";
   import { api } from "../lib/api";
-  import { run, sceneById, soundById, ui } from "../lib/store.svelte";
+  import { openSoundInLibrary, run, sceneById, soundById, ui } from "../lib/store.svelte";
 
   let { compact = false }: { compact?: boolean } = $props();
+  /** A key as shown on its button: letters in capitals, like a keyboard's keys. */
+  const keyLabel = (key: string) => (key.length === 1 ? key.toUpperCase() : key);
 
   const snapshot = $derived(ui.snapshot!);
   const playing = $derived(new Set(snapshot.playback.playingEffects));
@@ -42,9 +46,10 @@
             class:active={playing.has(id)}
             disabled={missing.has(id)}
             onclick={() => run(api.toggleEffect(id))}
-            title={playing.has(id) ? "Click to stop" : "Play"}
+            oncontextmenu={(e) => openMenu(e, [{ label: "Edit in the Library (hotkey…)", icon: Pencil, action: () => openSoundInLibrary(id) }], sound.name)}
+            title={(playing.has(id) ? "Click to stop" : "Play") + (sound.hotkey ? ` · key ${keyLabel(sound.hotkey)}` : "")}
           >
-            <Zap size={13} />
+            <span class="top"><Zap size={13} />{#if sound.hotkey}<kbd>{keyLabel(sound.hotkey)}</kbd>{/if}</span>
             <span>{sound.name}</span>
           </button>
         {/if}
@@ -61,8 +66,14 @@
           {@const video = videoById(id)}
           {#if video}
             {@const on = snapshot.videoEffect === id}
-            <button class:active={on} disabled={missing.has(id)} onclick={() => run(api.playVideoEffect(id))} title={on ? "Click to stop it" : "Play it in the video window"}>
-              {#if isImage(video)}<ImageIcon size={13} />{:else}<Film size={13} />{/if}
+            <button
+              class:active={on}
+              disabled={missing.has(id)}
+              onclick={() => run(api.playVideoEffect(id))}
+              oncontextmenu={(e) => openMenu(e, [{ label: "Edit in the Library (hotkey…)", icon: Pencil, action: () => openVideoInLibrary(id) }], video.name)}
+              title={(on ? "Click to stop it" : "Play it in the video window") + (video.hotkey ? ` · key ${keyLabel(video.hotkey)}` : "")}
+            >
+              <span class="top">{#if isImage(video)}<ImageIcon size={13} />{:else}<Film size={13} />{/if}{#if video.hotkey}<kbd>{keyLabel(video.hotkey)}</kbd>{/if}</span>
               <span>{video.name}</span>
             </button>
           {/if}
@@ -161,5 +172,16 @@
   }
   .pad button.active :global(svg) {
     color: var(--accent-text);
+  }
+  /* The icon, and the effect's hotkey at the other end (decision 0077). */
+  .pad button .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .pad button.active kbd {
+    color: var(--accent-text);
+    border-color: var(--accent-text);
   }
 </style>

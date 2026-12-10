@@ -105,6 +105,12 @@ On each scene (added 2026-11-14, still version 2):
 - `file.loudness.durationMs`: the length, measured with the loudness. Files measured before
   this existed are measured again in the background.
 
+On each sound and video (added 2026-12-10, still version 2):
+
+- `hotkey`: optional, only written when set. For an effect or a video effect, the key that plays
+  it while it's on the pad ([0077](decisions/0077-effect-hotkeys.md)), a `KeyboardEvent.key`
+  such as `"q"` or `"F2"`. Older versions of the app ignore it.
+
 On each scene (added 2026-12-09, still version 2):
 
 - `mutesBelow`: optional, only written when `true`: the music and ambience of the scenes below

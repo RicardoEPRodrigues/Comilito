@@ -110,6 +110,7 @@ pub fn new_video(name: String, file: FileInfo, kind: VideoKind) -> Video {
         info: None,
         tags: Vec::new(),
         favourite: false,
+        hotkey: None,
         seamless_loop: false,
         pan_zoom: true,
         effect_seconds: None,
@@ -271,6 +272,7 @@ pub fn update_videos(videos: Vec<Video>, app: AppHandle, state: AppStateRef) -> 
         video.seamless_loop = edited.seamless_loop;
         video.pan_zoom = edited.pan_zoom;
         video.effect_seconds = edited.effect_seconds.filter(|s| *s > 0.0);
+        video.hotkey = crate::commands::clean_hotkey(edited.hotkey);
         let mut tags: Vec<String> = edited
             .tags
             .iter()
@@ -311,6 +313,7 @@ pub fn duplicate_video(id: String, app: AppHandle, state: AppStateRef) -> Result
     let mut copy = video.clone();
     copy.id = crate::project::new_id("vid");
     copy.name = format!("{} (copy)", video.name);
+    copy.hotkey = None;
     copy.file = file;
     copy.last_used = None;
     let copy_id = copy.id.clone();

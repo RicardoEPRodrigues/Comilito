@@ -222,6 +222,10 @@ pub struct Sound {
     /// Free-form labels for searching ("forest", "combat"), without the `#`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
+    /// For an effect: the key that plays it while it's on the effects pad, like clicking its
+    /// button (decision 0077). A `KeyboardEvent.key` ("q", "F2").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hotkey: Option<String>,
     /// `skip_serializing_if = "std::ops::Not::not"` means "don't write it when false".
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub favourite: bool,
@@ -264,6 +268,9 @@ pub struct Video {
     /// For an image used as a video effect: how long it shows (seconds). `None`: 5 seconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effect_seconds: Option<f32>,
+    /// For a video effect: the key that plays it while it's on the pad (decision 0077).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hotkey: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<Source>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -901,6 +908,7 @@ impl Sound {
             normalize: None,
             tags: Vec::new(),
             favourite: false,
+            hotkey: None,
             source: None,
             last_used: None,
         }
@@ -944,6 +952,21 @@ pub fn new_id(prefix: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_effect_hotkey_is_saved_only_when_set() {
+        // Decision 0077: an optional field, so files without it load and older apps ignore it.
+        let json = r#"{
+            "id": "snd-bell", "category": "effects", "name": "Bell", "hotkey": "q",
+            "file": { "path": "audio/effects/bell.ogg", "size": 10, "modified": "2026-12-10T10:00:00Z" }
+        }"#;
+        let mut sound: Sound = serde_json::from_str(json).expect("a sound with a hotkey parses");
+        assert_eq!(sound.hotkey.as_deref(), Some("q"));
+        assert!(serde_json::to_string(&sound).unwrap().contains("\"hotkey\":\"q\""));
+
+        sound.hotkey = None;
+        assert!(!serde_json::to_string(&sound).unwrap().contains("hotkey"), "not written when unset");
+    }
 
     #[test]
     fn removing_a_video_from_a_scene_empties_its_playlist_and_pad() {
@@ -1031,6 +1054,7 @@ mod tests {
             normalize: None,
             tags: Vec::new(),
             favourite: false,
+            hotkey: None,
             source: None,
             last_used: None,
         });
@@ -1061,6 +1085,7 @@ mod tests {
             normalize: None,
             tags: Vec::new(),
             favourite: false,
+            hotkey: None,
             source: None,
             last_used: None,
         }

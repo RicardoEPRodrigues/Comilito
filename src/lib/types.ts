@@ -70,6 +70,8 @@ export interface Sound {
   /** Loudness normalization; missing follows the project's switch for the category. */
   normalize?: boolean;
   tags?: string[];
+  /** For an effect (or a video effect): the key that plays it while it's on the pad (decision 0077). */
+  hotkey?: string;
   favourite?: boolean;
   source?: Source;
   lastUsed?: string;
@@ -111,6 +113,8 @@ export interface Video {
   /** Measured in the background with ffprobe; missing until then. */
   info?: VideoInfo;
   tags?: string[];
+  /** For an effect (or a video effect): the key that plays it while it's on the pad (decision 0077). */
+  hotkey?: string;
   favourite?: boolean;
   /** Its end runs straight into its start: loop without a fade. Missing: crossfade. */
   seamlessLoop?: boolean;

@@ -504,7 +504,7 @@
               <span>Restart the interface (if something gets stuck)</span>
               <KeyInput value={draft.shortcuts.restartInterface} onchange={(k) => (draft!.shortcuts.restartInterface = k)} />
             </div>
-            <p class="muted small">Space (pause), Esc (stop all) and / (search) are fixed. A scene hotkey on the same key is ignored.</p>
+            <p class="muted small">Space (pause), Esc (stop all) and / (search) are fixed. A scene or effect hotkey on the same key is ignored.</p>
           </section>
         {:else if page === "appearance"}
           <AppearancePage bind:appearance={draft.appearance} />

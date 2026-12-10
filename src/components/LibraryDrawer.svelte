@@ -27,7 +27,7 @@
   } from "@lucide/svelte";
   import type { Component } from "svelte";
   import { api } from "../lib/api";
-  import { addSoundFiles, addToTargetScene, foldersOf } from "../lib/actions";
+  import { addSoundFiles, addToTargetScene, foldersOf, openVideoInLibrary } from "../lib/actions";
   import { addVideoFiles, findVideos, folderOfVideo, isImage, kindOf, shelfOfKind, VIDEO_SHELVES, videoById, videoEnabled } from "../lib/video";
   import { mediaUrl, videoSource } from "../lib/videoSource";
   import { findSounds, topTags, type Filter } from "../lib/library";
@@ -114,13 +114,6 @@
     ui.drag = { kind: "video", id };
     e.dataTransfer?.setData("text/plain", id);
     if (e.dataTransfer) e.dataTransfer.effectAllowed = "copyMove";
-  }
-  function openVideo(id: string) {
-    const video = videoById(id);
-    ui.libraryTab = "videos";
-    remember("libraryTab", "videos");
-    Object.assign(ui.library, { smart: "all", category: shelfOfKind(video?.kind), folder: null, search: "", selected: [id], cropping: false });
-    showView("library");
   }
   const quickResults = $derived(search.trim() ? findSounds(project, snapshot.missing, { filter: "all", search }).slice(0, 8) : []);
   /** The closed drawer's quick search finds videos too. */
@@ -311,7 +304,7 @@
           <SoundRow sound={s} detail={`${CATEGORIES.find((c) => c.id === s.category)?.label}${folderOf(s) ? ` › ${folderOf(s)}` : ""}`} />
         {/each}
         {#each quickVideos as v (v.id)}
-          <div class="video-row quick-video" role="listitem" draggable="true" ondragstart={(e) => videoDragStart(e, v.id)} ondragend={() => (ui.drag = null)} ondblclick={() => addToTargetScene("video", v.id)} oncontextmenu={(e) => openMenu(e, [{ label: "Edit in the Library", icon: Pencil, action: () => openVideo(v.id) }], v.name)}>
+          <div class="video-row quick-video" role="listitem" draggable="true" ondragstart={(e) => videoDragStart(e, v.id)} ondragend={() => (ui.drag = null)} ondblclick={() => addToTargetScene("video", v.id)} oncontextmenu={(e) => openMenu(e, [{ label: "Edit in the Library", icon: Pencil, action: () => openVideoInLibrary(v.id) }], v.name)}>
             <Film size={14} /><span class="vname">{v.name}</span>
             <span class="muted small">{kindOf(v) === "effect" ? "Video effect" : "Ambience video"}</span>
           </div>
@@ -333,7 +326,7 @@
             ondragstart={(e) => videoDragStart(e, v.id)}
             ondragend={() => (ui.drag = null)}
             ondblclick={() => addToTargetScene("video", v.id)}
-            oncontextmenu={(e) => openMenu(e, [{ label: "Edit in the Library", icon: Pencil, action: () => openVideo(v.id) }], v.name)}
+            oncontextmenu={(e) => openMenu(e, [{ label: "Edit in the Library", icon: Pencil, action: () => openVideoInLibrary(v.id) }], v.name)}
           >
             <span class="vthumb"
               >{#if snapshot.missing.includes(v.id)}{:else if isImage(v)}<img src={mediaUrl(v)} alt="" loading="lazy" />{:else}<video

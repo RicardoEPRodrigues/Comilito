@@ -12,14 +12,16 @@ import {
   openSoundInLibrary,
   presetById,
   project,
+  remember,
   run,
   sceneById,
   scenesUsing,
+  showView,
   soundById,
   ui,
 } from "./store.svelte";
 import type { Category, Shelf } from "./types";
-import { isVideoShelf, kindOfShelf, moveVideos, videoById } from "./video";
+import { isVideoShelf, kindOfShelf, moveVideos, shelfOfKind, videoById } from "./video";
 
 export const AUDIO_EXTENSIONS = ["mp3", "ogg", "oga", "flac", "wav", "m4a", "aac"];
 const COMILITO_FILTER = [{ name: "Comilito project", extensions: ["comilito"] }];
@@ -59,6 +61,15 @@ export async function insertScene(sceneId: string, index: number) {
 
 export function addSceneOnTop(sceneId: string) {
   return insertScene(sceneId, project()?.stack.length ?? 0);
+}
+
+/** Opens a video's page in the Library's Videos tab. */
+export function openVideoInLibrary(id: string) {
+  const video = videoById(id);
+  ui.libraryTab = "videos";
+  remember("libraryTab", "videos");
+  Object.assign(ui.library, { smart: "all", category: shelfOfKind(video?.kind), folder: null, search: "", selected: [id], cropping: false });
+  showView("library");
 }
 
 /**

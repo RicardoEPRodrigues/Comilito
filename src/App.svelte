@@ -13,9 +13,11 @@
     run,
     savePrefs,
     setMiniPlayer,
+    soundById,
     ui,
     updateNotice,
   } from "./lib/store.svelte";
+  import { videoById, videoEnabled } from "./lib/video";
   import { activeTheme, applyTheme, loadThemeFiles } from "./lib/themes";
   import { applyScale, stepScale } from "./lib/scale";
   import ProjectPicker from "./components/ProjectPicker.svelte";
@@ -185,7 +187,7 @@
     return !!shortcut && !e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === shortcut.toLowerCase();
   }
 
-  /** Global shortcuts: Space, Esc, /, the configurable ones and scene hotkeys (docs/scenes.md "Controls"). */
+  /** Global shortcuts: Space, Esc, /, the configurable ones, scene hotkeys and effect hotkeys (docs/scenes.md "Controls"). */
   function onKeydown(e: KeyboardEvent) {
     const target = e.target as HTMLElement;
     const typing = !!target.closest("input, textarea, select, [contenteditable]");
@@ -228,10 +230,26 @@
       const top = p.stack[p.stack.length - 1];
       if (top) run(api.stackRemove(top.id));
     } else if (!e.ctrlKey && !e.altKey && !e.metaKey) {
-      const scene = p.scenes.find((s) => s.hotkey && s.hotkey.toLowerCase() === e.key.toLowerCase());
+      const key = e.key.toLowerCase();
+      const scene = p.scenes.find((s) => s.hotkey?.toLowerCase() === key);
       if (scene) {
         e.preventDefault();
         run(api.sceneHotkey(scene.id));
+        return;
+      }
+      // An effect's key works only while it's on the pad (decision 0077), and does what
+      // clicking its button does. `mix.effects` is what the pad shows.
+      const mix = ui.snapshot?.mix;
+      const effect = mix?.effects.find((id) => soundById(id)?.hotkey?.toLowerCase() === key);
+      if (effect) {
+        e.preventDefault();
+        run(api.toggleEffect(effect));
+        return;
+      }
+      const videoEffect = videoEnabled() ? mix?.videoEffects.find((id) => videoById(id)?.hotkey?.toLowerCase() === key) : undefined;
+      if (videoEffect) {
+        e.preventDefault();
+        run(api.playVideoEffect(videoEffect));
       }
     }
   }

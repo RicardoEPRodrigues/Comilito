@@ -682,6 +682,7 @@ mod tests {
             }),
             tags: vec!["castle".into()],
             favourite: false,
+            hotkey: None,
             seamless_loop: true,
             pan_zoom: true,
             effect_seconds: None,

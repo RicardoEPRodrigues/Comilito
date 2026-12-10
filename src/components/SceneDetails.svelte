@@ -15,6 +15,7 @@
   import type { Snippet } from "svelte";
   import { AudioLines, ChevronDown, ChevronRight, ChevronsDown, Film, Music, Pause, Play, X, Zap } from "@lucide/svelte";
   import { api } from "../lib/api";
+  import { hotkeyUsers } from "../lib/hotkeys";
   import { fold } from "../lib/motion";
   import { isOpen, setOpen, type Section } from "../lib/sceneSections.svelte";
   import { formatDuration, percent, project, run, sceneById, soundById, ui } from "../lib/store.svelte";
@@ -204,9 +205,8 @@
     const key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
     edit((s) => (s.hotkey = key));
   }
-  const hotkeyTakenBy = $derived(
-    scene?.hotkey ? p.scenes.find((s) => s.id !== sceneId && s.hotkey?.toLowerCase() === scene.hotkey!.toLowerCase()) : undefined,
-  );
+  /** Scenes, effects and Preferences shortcuts on the same key (decision 0077). */
+  const hotkeyTakenBy = $derived(hotkeyUsers(scene?.hotkey, sceneId));
   /** A number field that falls back to the project default when emptied. */
   function numberOr(e: Event & { currentTarget: HTMLInputElement }): number | undefined {
     const v = e.currentTarget.valueAsNumber;
@@ -457,7 +457,7 @@
       <label class="setting" title="Press a key: in the tapestry it turns the scene on or off, otherwise adds it on top. Backspace clears it.">
         <span class="caps">Hotkey</span>
         <input class="key" readonly value={scene.hotkey ?? ""} placeholder="none" onkeydown={captureHotkey} />
-        {#if hotkeyTakenBy}<span class="warn">also {hotkeyTakenBy.name}</span>{/if}
+        {#if hotkeyTakenBy.length}<span class="warn" title={`Also used by ${hotkeyTakenBy.join(", ")}`}>also {hotkeyTakenBy.join(", ")}</span>{/if}
       </label>
       <label class="setting" title="Scenes with the same group are listed together">
         <span class="caps">Group</span>

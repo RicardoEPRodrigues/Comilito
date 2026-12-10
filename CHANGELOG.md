@@ -9,6 +9,13 @@ version number and date.
 
 ## Unreleased
 
+### Added
+
+- **Effects:** hotkeys for sound effects and video effects. Set one in the effect's page in the
+  Library (right-click a pad button → *Edit in the Library*). While the effect is on the pad,
+  its key plays it, like clicking its button; pad buttons show their key. Every hotkey field
+  (scenes and effects) warns when its key is already used.
+
 ### Changed
 
 - **Tapestry:** an expanded scene now shows and edits all of it, so the scene editor is no

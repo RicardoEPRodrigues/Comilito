@@ -160,6 +160,7 @@ The stack is the focus, and it's driven mainly by drag and drop.
 | Switch stack | right-click a scene → *Switch stack to this scene* (the stack becomes just this scene) |
 | Replace with preset | right-click a preset → *Replace stack* |
 | Scene hotkey | not in the stack → added on top; in the stack → toggles enabled/disabled |
+| Effect hotkey | set on the effect (sound editor) or video effect (its page in the Library); right-click a pad button → *Edit in the Library*. While the effect is on the pad, its key does what clicking its button does; otherwise nothing. Pad buttons show their key. A key used twice: Preferences shortcut first, then a scene, then an effect ([0077](decisions/0077-effect-hotkeys.md)) |
 | Pause / resume | **Space** pauses everything (positions kept); Space again resumes |
 | Stop all | **Esc** fades everything out and resets positions; the stack is kept |
 | Change a volume | drag its slider, or scroll over it: 5% per wheel notch, 1% with Shift. Works on the mixer bar, the mini player, a scene's layers (in the stack and on the scene page), and the Volume fields of the sound editor |

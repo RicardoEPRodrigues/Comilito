@@ -82,6 +82,7 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0074](0074-images-as-videos.md) | Images show in the video window directly, as library videos | Accepted | 2026-12-09 |
 | [0075](0075-scenes-edited-in-place.md) | Scenes are edited in place, in the Tapestry and on one shared page | Accepted | 2026-12-10 |
 | [0076](0076-no-ambience-roles.md) | Ambience layers have no roles: a scene with ambience ducks all the ambience below | Accepted | 2026-12-10 |
+| [0077](0077-effect-hotkeys.md) | Effects and video effects have hotkeys, set on the effect, working while it's on the pad | Accepted | 2026-12-10 |
 | [0053](0053-nvidia-decoders-in-the-appimage.md) | Carry NVIDIA's GStreamer decoders in the AppImage | Accepted | 2026-11-19 |
 
 ## Template

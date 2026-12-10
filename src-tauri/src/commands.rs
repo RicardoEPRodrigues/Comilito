@@ -678,6 +678,7 @@ pub fn update_sounds(sounds: Vec<Sound>, app: AppHandle, state: AppStateRef) -> 
         existing.fade_out_ms = sound.fade_out_ms;
         existing.normalize = sound.normalize;
         existing.favourite = sound.favourite;
+        existing.hotkey = clean_hotkey(sound.hotkey);
         // Tags are stored without `#`, trimmed, lower-case and without duplicates.
         let mut tags: Vec<String> = sound
             .tags
@@ -691,6 +692,11 @@ pub fn update_sounds(sounds: Vec<Sound>, app: AppHandle, state: AppStateRef) -> 
     let problems = s.levels_changed();
     emit_state(&app, &s, problems);
     Ok(())
+}
+
+/// A hotkey as stored: `None` for an empty one (a cleared field sends "").
+pub fn clean_hotkey(key: Option<String>) -> Option<String> {
+    key.filter(|k| !k.trim().is_empty())
 }
 
 /// Duplicates a sound: its file is copied beside the original as "<name> (copy)" and the copy
@@ -722,6 +728,8 @@ pub fn duplicate_sound(id: String, app: AppHandle, state: AppStateRef) -> Result
     let mut copy = sound.clone();
     copy.id = new_id("snd");
     copy.name = format!("{} (copy)", sound.name);
+    // A key plays one effect: the copy starts without one, like a duplicated scene.
+    copy.hotkey = None;
     copy.file = file;
     copy.last_used = None;
     let copy_id = copy.id.clone();

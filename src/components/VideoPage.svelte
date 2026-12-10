@@ -24,6 +24,8 @@
     videoById,
   } from "../lib/video";
   import { mediaUrl, videoSource } from "../lib/videoSource";
+  import { hotkeyUsers } from "../lib/hotkeys";
+  import KeyInput from "./KeyInput.svelte";
   import TimeInput from "./TimeInput.svelte";
   import VideoPlayerBar from "./VideoPlayerBar.svelte";
 
@@ -232,6 +234,15 @@
           </div>
         </div>
       </div>
+      {#if kindOf(video) === "effect"}
+        {@const taken = hotkeyUsers(video.hotkey, id)}
+        <div class="hotkey-row">
+          <span class="caps">Hotkey</span>
+          <KeyInput value={video.hotkey ?? ""} onchange={(k) => save({ hotkey: k || undefined })} />
+          {#if taken.length}<span class="warn small">Also used by {taken.join(", ")}</span>{/if}
+          <span class="muted small">Plays it while it's on the video effects pad, like clicking its button.</span>
+        </div>
+      {/if}
       {#if image}
         <label class="switch loop">
           <input type="checkbox" checked={video.panZoom ?? true} onchange={(e) => save({ panZoom: e.currentTarget.checked ? undefined : false })} />
@@ -329,6 +340,17 @@
 {/if}
 
 <style>
+  /* The effect's hotkey (decision 0077). */
+  .hotkey-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.8rem;
+    margin-top: 0.8rem;
+  }
+  .hotkey-row .warn {
+    color: var(--warn);
+  }
   .trim-bar {
     display: flex;
     align-items: center;

@@ -26,7 +26,9 @@
   import { askText, focusOn, folderOf, formatBytes, formatDuration, run, scenesUsing, soundById, ui } from "../lib/store.svelte";
   import { CATEGORIES, type Category, type Sound } from "../lib/types";
   import { confirmLeave, fingerprint } from "../lib/unsaved";
+  import { hotkeyUsers } from "../lib/hotkeys";
   import Capital from "./Capital.svelte";
+  import KeyInput from "./KeyInput.svelte";
   import OverrideField from "./OverrideField.svelte";
   import Waveform from "./Waveform.svelte";
   import { followPreview, wheelView, type View } from "../lib/wave";
@@ -45,6 +47,7 @@
     normalize: s.normalize,
     tags: [...(s.tags ?? [])],
     favourite: s.favourite ?? false,
+    hotkey: s.hotkey,
   });
   let draft = $state(editable(original));
   let saved = $state(fingerprint(editable(original)));
@@ -260,6 +263,15 @@
         </div>
       </div>
     </div>
+    {#if sound.category === "effects"}
+      {@const taken = hotkeyUsers(draft.hotkey, id)}
+      <div class="hotkey-row">
+        <span class="caps">Hotkey</span>
+        <KeyInput value={draft.hotkey ?? ""} onchange={(k) => (draft.hotkey = k || undefined)} />
+        {#if taken.length}<span class="warn small">Also used by {taken.join(", ")}</span>{/if}
+        <span class="muted small">Plays it while it's on the effects pad, like clicking its button.</span>
+      </div>
+    {/if}
   </section>
 
   <section>
@@ -342,6 +354,17 @@
 </div>
 
 <style>
+  /* The effect's hotkey (decision 0077). */
+  .hotkey-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.8rem;
+    margin-top: 0.8rem;
+  }
+  .hotkey-row .warn {
+    color: var(--warn);
+  }
   .editor {
     flex: 1;
     overflow: auto;
