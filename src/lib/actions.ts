@@ -62,16 +62,18 @@ export function addSceneOnTop(sceneId: string) {
 }
 
 /**
- * Adds a sound or a video to the top-most enabled scene of the tapestry (the one whose music
- * plays), as if it had been dropped there: the quick way to add one mid-session, by
- * double-clicking it (decision 0067).
+ * Adds a sound or a video to a scene, as if it had been dropped there: what double-clicking
+ * one in the Library does (decision 0067). It goes to the scene open in the editor page, if
+ * there is one (decision 0075); otherwise to the top-most enabled scene of the tapestry (the
+ * one whose music plays), the quick way to add one mid-session.
  */
-export async function addToTopScene(kind: "sound" | "video", id: string) {
+export async function addToTargetScene(kind: "sound" | "video", id: string) {
   const name = kind === "sound" ? soundById(id)?.name : videoById(id)?.name;
   if (name === undefined) return;
   // The stack is stored bottom to top, so the top-most enabled entry is the last one.
   const top = [...(project()?.stack ?? [])].reverse().find((e) => e.enabled);
-  const scene = top ? sceneById(top.scene) : undefined;
+  const target = ui.focus?.kind === "scene" ? ui.focus.id : top?.scene;
+  const scene = target ? sceneById(target) : undefined;
   if (!scene) {
     notify(`Turn on a scene in the tapestry first: double-clicking a ${kind} adds it to the top one.`);
     return;

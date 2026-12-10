@@ -4,7 +4,7 @@
   // it; ★ marks it a favourite; right-click → Edit in the Library opens it there.
   import { Copy, FolderOpen, Pencil, Play, Square, Star, Trash2, TriangleAlert } from "@lucide/svelte";
   import { api } from "../lib/api";
-  import { addToTopScene, duplicateSound, removeSound } from "../lib/actions";
+  import { addToTargetScene, duplicateSound, removeSound } from "../lib/actions";
   import { soundDragStart } from "../lib/library";
   import { durationOf, formatDuration, openSoundInLibrary, run, ui } from "../lib/store.svelte";
   import type { Sound } from "../lib/types";
@@ -43,7 +43,7 @@
   title="Drag onto a scene · double-click to add it to the top scene of the tapestry"
   ondblclick={(e) => {
     // Not when it's the ▶ or ★ button being clicked twice.
-    if (!(e.target as HTMLElement).closest("button")) addToTopScene("sound", sound.id);
+    if (!(e.target as HTMLElement).closest("button")) addToTargetScene("sound", sound.id);
   }}
   oncontextmenu={(e) => openMenu(e, menu(), sound.name)}
 >

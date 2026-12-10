@@ -9,6 +9,20 @@ version number and date.
 
 ## Unreleased
 
+### Changed
+
+- **Tapestry:** an expanded scene now shows and edits all of it, so the scene editor is no
+  longer needed for a scene in the Tapestry. Music, Ambience, Ambience video and Effects are
+  sections that fold to one line saying what plays (short ones start open). Music tracks and
+  videos are numbered chips: drag them to reorder, the ✕ shows on hover, the playing one is
+  filled. Shuffle and the video timing sit on the section's heading. Transition, hotkey, group
+  and what the scene does to the scenes below (Mute, Duck all, Silence music, Hide video) are
+  in a line at the bottom. Rename a scene from its entry's menu.
+- **Scenes:** the scene page (Edit in the Scenes list, a new scene) shows the same sections, and
+  changes apply at once: no more Save and Discard. The *+ Add …* menus are gone: drag sounds and
+  videos in, or double-click them in the Library, which adds them to the scene whose page is
+  open (otherwise to the top scene of the Tapestry, as before).
+
 ## [1.1.2] - 2026-12-09
 
 ### Added

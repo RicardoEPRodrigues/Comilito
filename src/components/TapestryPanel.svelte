@@ -9,7 +9,6 @@
   // The stack is stored bottom to top, so displayed position `p` (0 = top) of `n` entries is
   // stack index `n - 1 - p`. "Insert above displayed item p" means stack index `n - p`.
   import { fold } from "../lib/motion";
-  import { wheelStep } from "../lib/wheel";
   import {
     BookmarkPlus,
     ChevronDown,
@@ -24,21 +23,21 @@
     Pencil,
     Plus,
     Save,
+    TextCursorInput,
     Undo2,
     VolumeX,
     X,
-    AudioLines,
-    Zap,
     Film,
   } from "@lucide/svelte";
   import { videoEnabled } from "../lib/video";
   import { api } from "../lib/api";
   import { clearTapestry, insertScene, revertToOrigin, saveTapestryAsPreset, updateOriginPreset } from "../lib/actions";
-  import { focusOn, percent, presetById, project as currentProject, run, sceneById, soundById, ui } from "../lib/store.svelte";
+  import { askText, focusOn, percent, presetById, project as currentProject, run, sceneById, soundById, ui } from "../lib/store.svelte";
   import { videoById } from "../lib/video";
-  import { ROLES, roleLabel, type Role, type Scene, type StackEntry } from "../lib/types";
+  import type { Scene, StackEntry } from "../lib/types";
   import Capital from "./Capital.svelte";
   import SceneContents from "./SceneContents.svelte";
+  import SceneDetails from "./SceneDetails.svelte";
   import { openMenu, type MenuItem } from "./ContextMenu.svelte";
   import Watermark from "./Watermark.svelte";
   import { EnableSweep } from "../lib/enableSweep.svelte";
@@ -196,9 +195,18 @@
     return parts.join(" · ") || "No sounds yet";
   }
 
+  async function renameScene(scene: Scene) {
+    const name = await askText("Rename scene", "Name", scene.name);
+    // Read the scene again after the question: it may have changed while it was open.
+    const current = sceneById(scene.id);
+    if (!name || !current || name === current.name) return;
+    await run(api.updateScene({ ...$state.snapshot(current), name }));
+  }
+
   function entryMenu(entry: StackEntry, scene: Scene | undefined): MenuItem[] {
     return [
-      { label: "Edit scene", icon: Pencil, action: () => scene && focusOn({ kind: "scene", id: scene.id }) },
+      { label: "Rename…", icon: TextCursorInput, action: () => scene && renameScene(scene) },
+      { label: "Open in the editor", icon: Pencil, action: () => scene && focusOn({ kind: "scene", id: scene.id }) },
       { label: entry.enabled ? "Disable" : "Enable", action: () => run(api.stackSetEnabled(entry.id, !entry.enabled)) },
       "separator",
       { label: "Remove from tapestry", icon: X, danger: true, action: () => run(api.stackRemove(entry.id)) },
@@ -226,13 +234,6 @@
     else updateOriginPreset();
   }
 </script>
-
-<!-- In an expanded entry, a ✕ that takes a sound or video out of the scene (it stays in the library). -->
-{#snippet removeButton(sceneId: string, soundId: string)}
-  <button class="icon small remove" title="Remove from this scene" onclick={() => run(api.removeSoundFromScene(sceneId, soundId))}>
-    <X size={13} />
-  </button>
-{/snippet}
 
 <svelte:window ondragover={onWindowDragOver} onkeydown={onKeydown} />
 
@@ -386,89 +387,7 @@
 
         {#if expanded.has(entry.id) && scene}
           <div class="details" transition:fold>
-            {#each scene.music?.tracks ?? [] as trackId (trackId)}
-              {@const playing = snapshot.mix.musicEntry === entry.id && snapshot.playback.musicSound === trackId}
-              <div class="sound" class:playing>
-                <Music size={14} />
-                <span class="sname">{soundById(trackId)?.name ?? "?"}</span>
-                <span class="role"></span>
-                <span class="bar-space">{playing ? "playing" : ""}</span>
-                {@render removeButton(scene.id, trackId)}
-              </div>
-            {/each}
-            {#each scene.ambience as layer, i (i)}
-              {@const sound = soundById(layer.sound)}
-              {@const base = layer.volume ?? sound?.volume ?? project.defaults.soundVolume}
-              {@const effective = entry.enabled ? (layerVolumes[i] ?? 0) : 0}
-              <div class="sound">
-                <AudioLines size={14} />
-                <span class="sname">{sound?.name ?? "?"}</span>
-                <span class="role">
-                  <select
-                    class="tag"
-                    value={layer.role}
-                    title="Role: only a scene above with a layer in the same role ducks this one"
-                    aria-label="Role in this scene"
-                    onchange={(e) => run(api.setLayerRole(scene.id, i, e.currentTarget.value as Role))}
-                  >
-                    {#each ROLES as r (r)}<option value={r}>{roleLabel(r)}</option>{/each}
-                  </select>
-                </span>
-                <span class="bars" title="Gold: volume in this scene · colour: what's heard after ducking">
-                  <span class="base" style:width="{base * 100}%"></span>
-                  <span class="eff" style:width="{effective * 100}%"></span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={Math.round(base * 100)}
-                    use:wheelStep
-                    oninput={(e) => run(api.setLayerVolume(scene.id, i, e.currentTarget.valueAsNumber / 100))}
-                    aria-label="Volume in this scene"
-                  />
-                </span>
-                <span class="vol">{entry.enabled ? percent(effective) : "—"}</span>
-                {#if entry.enabled && effective < base - 0.005}
-                  <!-- The same icon as the entry's ducking, with the level it came down from on hover. -->
-                  <span class="note" title={`Ducked from ${percent(base)} by a scene above`}><ChevronsDown size={14} /></span>
-                {/if}
-                {@render removeButton(scene.id, layer.sound)}
-              </div>
-            {/each}
-            {#each scene.effects as effectId (effectId)}
-              <div class="sound">
-                <Zap size={14} />
-                <span class="sname">{soundById(effectId)?.name ?? "?"}</span>
-                <span class="role"></span>
-                <span class="bar-space">on the effects pad</span>
-                {@render removeButton(scene.id, effectId)}
-              </div>
-            {/each}
-            {#if videoEnabled()}
-              {#each scene.video?.videos ?? [] as videoId (videoId)}
-                {@const playing = snapshot.mix.video?.entryId === entry.id && ui.videoStatus?.videoId === videoId}
-                <div class="sound" class:playing>
-                  <Film size={14} />
-                  <span class="sname">{videoById(videoId)?.name ?? "?"}</span>
-                  <span class="role"></span>
-                  <span class="bar-space">{playing ? "showing" : ""}</span>
-                  {@render removeButton(scene.id, videoId)}
-                </div>
-              {/each}
-              {#each scene.videoEffects ?? [] as videoId (videoId)}
-                <div class="sound">
-                  <Zap size={14} />
-                  <span class="sname">{videoById(videoId)?.name ?? "?"}</span>
-                  <span class="role"></span>
-                  <span class="bar-space">on the video effects pad</span>
-                  {@render removeButton(scene.id, videoId)}
-                </div>
-              {/each}
-            {/if}
-            {#if !scene.music?.tracks.length && scene.ambience.length === 0 && scene.effects.length === 0 && !scene.video?.videos.length && !scene.videoEffects?.length}
-              <span class="muted">This scene has no sounds yet. Drag some here from the Library.</span>
-            {/if}
-            <button class="edit" onclick={() => focusOn({ kind: "scene", id: scene.id })}><Pencil size={13} />Edit scene</button>
+            <SceneDetails sceneId={scene.id} entryId={entry.id} />
           </div>
         {/if}
       </div>
@@ -691,108 +610,6 @@
     flex-direction: column;
     gap: 0.55rem;
   }
-  .sound {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    color: var(--muted);
-    font-size: 0.85rem;
-  }
-  .sound.playing .sname {
-    color: var(--accent);
-    font-weight: 600;
-  }
-  /* Every row's ✕ sits at the right end. Without this it followed the row's content, and
-     ambience rows (with their percentage and "ducked from") put it further right than others. */
-  .sound .remove {
-    margin-left: auto;
-    flex: none;
-  }
-  .sname {
-    flex: 0 1 11rem;
-    min-width: 4rem;
-    color: var(--text);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .role {
-    flex: none;
-    width: 7rem;
-  }
-  .tag {
-    font-size: 0.6rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    border: 1px solid var(--rule);
-    border-radius: 999px;
-    padding: 0.1rem 0.5rem;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    max-width: 100%;
-    /* No native arrow: it's drawn as the same pill the role used to be shown in. */
-    appearance: none;
-    -webkit-appearance: none;
-    text-align: center;
-  }
-  .tag:hover {
-    border-color: var(--accent);
-  }
-  .bars,
-  .bar-space {
-    flex: 0 1 12rem;
-    min-width: 4rem;
-    font-size: 0.75rem;
-  }
-  .bars {
-    position: relative;
-    height: 6px;
-    background: var(--track);
-    border-radius: 3px;
-  }
-  .bars .base,
-  .bars .eff {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    border-radius: 3px;
-  }
-  .bars .base {
-    background: var(--gold);
-  }
-  .bars .eff {
-    background: var(--accent);
-  }
-  .bars input {
-    position: absolute;
-    inset: -8px 0;
-    width: 100%;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .vol {
-    flex: none;
-    width: 2.6rem;
-    color: var(--text);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .note {
-    display: inline-flex;
-    flex: none;
-    color: var(--accent);
-  }
-  .small {
-    padding: 0.15rem;
-  }
-  .edit {
-    align-self: flex-start;
-    margin-top: 0.2rem;
-    padding: 0.3rem 0.65rem;
-  }
   /* A narrow panel (a narrow window, before it turns into the mini player): less padding, no
      capitals, and the status pills show only their icon, so the scene's name keeps its room. */
   /* (A container query can't restyle the container itself, so its padding goes by the window.) */
@@ -820,9 +637,6 @@
     }
     .details {
       padding-left: 1rem;
-    }
-    .role {
-      width: 5.5rem;
     }
   }
 </style>

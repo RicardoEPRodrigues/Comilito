@@ -43,12 +43,12 @@ out and **pauses**, and resumes where it left off when it's uncovered. This incl
 covering it is disabled. Music is never ducked.
 
 A scene without music normally lets the music below play through. With **`blocksMusic`** set
-("Silence the music of the scenes below" in the editor), it covers the music below like a music
+(*Silence music*, under *Below* at the bottom of an expanded scene), it covers the music below like a music
 scene would, so nothing plays (useful for a tense silence). Music in scenes above it still plays.
 
 ### Muting everything below
 
-A scene with **`mutesBelow`** set ("Mute everything below", at the top of the scene editor)
+A scene with **`mutesBelow`** set (*Mute*, under *Below* at the bottom of an expanded scene)
 silences the music and ambience of every enabled scene below it while it's enabled, whatever
 their roles and its own `duckLevel` ([0072](decisions/0072-scenes-that-mute-everything-below.md)).
 It covers *Silence the music of the scenes below* and *Duck all the ambience below* with a duck
@@ -86,7 +86,7 @@ For each enabled scene above a layer with role R:
 
 So a scene with no ambience (music only, say) ducks nothing below it, unless it has
 *Duck all the ambience below* switched on ([0031](decisions/0031-scenes-that-duck-all-ambience.md)). The role is set in the
-scene editor, or from the role picker next to each layer in an expanded tapestry entry.
+role picker next to each layer of an expanded scene (in the tapestry or on the scene page).
 
 ### Volumes
 
@@ -150,10 +150,12 @@ The stack is the focus, and it's driven mainly by drag and drop.
 |---|---|
 | Add a scene | drag it from the list into the stack, at any position (top, bottom, between two scenes) |
 | Add a sound to a scene | drag it from the Sounds tab onto the scene in the stack (music joins the playlist, ambience becomes a layer, effects go on the pad) |
-| Add a sound or video to the top scene | double-click it in the Library drawer (or its quick search): it goes to the top-most enabled scene of the stack |
+| Add a sound or video to the top scene | double-click it in the Library drawer (or its quick search): it goes to the top-most enabled scene of the stack, or to the scene open on the scene page ([0075](decisions/0075-scenes-edited-in-place.md)) |
 | Scene groups | ⋯ on a group heading (or right-click it): new scene in the group, rename, ungroup. A scene's ⋯ menu has *Move to group*; or drag a scene onto a group's heading or one of its scenes (onto an ungrouped scene to leave its group) |
 | Import audio files | drop them onto the window from the file manager; after choosing a category and folder, copies go into the project |
-| Remove a sound from a scene | Expand the entry in the stack and press ✕ next to the sound (it stays in the library) |
+| Remove a sound from a scene | expand the entry in the stack and press ✕ next to the layer, or on the track, video or effect chip (it shows on hover); the sound stays in the library |
+| Reorder a playlist or the effects | expand the entry and drag the chips |
+| Rename a scene | right-click its entry → *Rename…*, or its name on the scene page |
 | Reorder | drag an entry within the stack |
 | Enable / disable | the checkbox on the entry, or middle-click or Ctrl-click the entry |
 | Enable / disable several | middle-click (or Ctrl-click) an entry and drag up or down: every entry covered becomes the opposite of the first one's state (a disabled first entry turns them all on). Applied on release, with one fade ([0073](decisions/0073-sweeping-to-enable-scenes.md)) |
@@ -165,7 +167,7 @@ The stack is the focus, and it's driven mainly by drag and drop.
 | Scene hotkey | not in the stack → added on top; in the stack → toggles enabled/disabled |
 | Pause / resume | **Space** pauses everything (positions kept); Space again resumes |
 | Stop all | **Esc** fades everything out and resets positions; the stack is kept |
-| Change a volume | drag its slider, or scroll over it: 5% per wheel notch, 1% with Shift. Works on the mixer bar, the mini player, a scene's layers in the stack, and the Volume fields of the sound and scene editors |
+| Change a volume | drag its slider, or scroll over it: 5% per wheel notch, 1% with Shift. Works on the mixer bar, the mini player, a scene's layers (in the stack and on the scene page), and the Volume fields of the sound editor |
 
 **Duplicates:** adding a scene that's already in the stack asks:
 *"Forest is already in the stack. Move it here / Add a duplicate / Cancel."*
@@ -205,13 +207,24 @@ or preset load it's the top scene's.
 
 - **Library** (left): presets and scenes, grouped (for example "Wilderness", "Session 3").
 - **Stack** (centre): top of the stack at the top. `⠿` is the drag handle. Clicking an entry
-  expands it to show its sounds with their *effective* volume and a live slider for each.
+  expands it to show and edit the whole scene ([0075](decisions/0075-scenes-edited-in-place.md)):
+  - sections **Music**, **Ambience** (each layer's role, *effective* volume and a live slider),
+    **Ambience video** and **Effects** (with the video effects). A section folds to one line
+    saying what plays; it's open by default when it has 4 items or fewer (Ambience always), and
+    opens by itself when something is added to it.
+  - music tracks and videos are numbered chips in playlist order, the playing one filled; drag
+    to reorder. Shuffle and the video timing sit on the section's heading.
+  - a footer: Transition, Hotkey, Group, then *Below*: Mute, Duck all, the duck level, and
+    *Silence music* / *Hide video* when the scene has none of its own.
+  - every change applies at once. A scene that isn't in the stack is edited on its **scene
+    page** (Edit in the Scenes list, a new scene, a preset), which shows the same sections.
 - **Effects pad** (right): buttons for the enabled scenes' effects.
 - **Mixer bar** (bottom): play/pause, the project's master volume, and the top scene's Music,
   Ambience and Effects volumes (labelled with its name; with no enabled scene, the project's).
 - **No Play / Edit mode:** everything is always editable ([0021](decisions/0021-no-play-edit-mode.md)).
 - **Live sliders** in an expanded stack entry change that layer's volume in its scene directly
-  (and are saved), so there's no separate "save current mix to scene" step.
+  (and are saved), so there's no separate "save current mix to scene" step. The same goes for
+  everything else in an expanded entry and on the scene page.
 
 ## Data (draft, in `comilito.json`)
 

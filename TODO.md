@@ -13,7 +13,6 @@
 - Hotkeys for SFX
 - have a library/library drawer like experience for scenes and presets.
 - Allow video effects to play audio. If they do, then there should be options to duck the music or to mute all audio while that is playing.
-- review the look of an active scene when its drop down is toggled.
 
 ### v1.3.0
 
