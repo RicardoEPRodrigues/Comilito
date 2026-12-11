@@ -9,6 +9,8 @@ version number and date.
 
 ## Unreleased
 
+## [1.2.0] - 2026-12-11
+
 ### Added
 
 - **Effects:** hotkeys for sound effects and video effects. Set one in the effect's page in the
