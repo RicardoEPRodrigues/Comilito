@@ -16,7 +16,6 @@
 ### v1.3.0
 
 - Add sound post-effects to make sounds appear as if they are in a certain environment. Echo for caves, reverb for churches, etc.
-- Touch inputs on desktop
 
 ### v1.4.0
 

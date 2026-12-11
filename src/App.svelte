@@ -18,6 +18,7 @@
     updateNotice,
   } from "./lib/store.svelte";
   import { videoById, videoEnabled } from "./lib/video";
+  import { installTouchDrag } from "./lib/touchDrag";
   import { activeTheme, applyTheme, loadThemeFiles } from "./lib/themes";
   import { applyScale, stepScale } from "./lib/scale";
   import ProjectPicker from "./components/ProjectPicker.svelte";
@@ -47,7 +48,12 @@
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => systemScheme++;
     media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
+    // Drag and drop with a finger, for every draggable in the app (decision 0079).
+    const stopTouchDrag = installTouchDrag();
+    return () => {
+      media.removeEventListener("change", onChange);
+      stopTouchDrag();
+    };
   });
 
   /** Counts theme-file loads, so only the latest one is used. A plain variable (not $state):

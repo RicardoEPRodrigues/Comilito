@@ -15,6 +15,10 @@ version number and date.
   Library (right-click a pad button → *Edit in the Library*). While the effect is on the pad,
   its key plays it, like clicking its button; pad buttons show their key. Every hotkey field
   (scenes and effects) warns when its key is already used.
+- **Touch screens:** drag and drop with a finger. Hold a scene, preset, Tapestry entry, sound,
+  video or chip until it lifts, then drag it: reorder the Tapestry, drop sounds and videos onto
+  scenes, and so on. A quick swipe still scrolls, and holding without moving opens the item's
+  menu.
 - **Mini player:** drag the top edge of the Scenes / Presets drawer to resize it; double-click
   it to go back to half and half. The size is remembered.
 
