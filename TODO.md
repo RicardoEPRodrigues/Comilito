@@ -4,25 +4,21 @@
 
 ## Feature
 
-### v1.1.0
+### v1.2.0 - The UI update
 
-- In-app auto updates (needs test on Windows).
+- have a library page/library drawer like experience for scenes and presets. (implement in 1.2.1)
 
-### v1.2.0
+### v1.3.0 - The Audio update
 
-- have a library/library drawer like experience for scenes and presets.
 - Allow video effects to play audio. If they do, then there should be options to duck the music or to mute all audio while that is playing.
-
-### v1.3.0
-
 - Add sound post-effects to make sounds appear as if they are in a certain environment. Echo for caves, reverb for churches, etc.
 
-### v1.4.0
+### v1.4.0 - The usability update
 
 - Expand the sample project.
 - Create a first time experience.
 
-### v1.5.0
+### v1.5.0 - The plugin update
 
 - Add ability to have plugins. Ideas:
   * twitch integration;
