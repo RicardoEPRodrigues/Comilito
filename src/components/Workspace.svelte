@@ -15,7 +15,7 @@
   import { videoEnabled } from "../lib/video";
   import { api } from "../lib/api";
   import { exportProject, relinkFromFolder } from "../lib/actions";
-  import { askText, confirmAction, run, setGrimoireShare, setMiniPlayer, showView, ui, type GrimoireMode } from "../lib/store.svelte";
+  import { askText, confirmAction, run, setEffectsWidth, setGrimoireShare, setMiniPlayer, showView, ui, type GrimoireMode } from "../lib/store.svelte";
   import ContextBar from "./ContextBar.svelte";
   import EffectsPad from "./EffectsPad.svelte";
   import Grimoire from "./Grimoire.svelte";
@@ -71,19 +71,43 @@
 
   const share = $derived(ui.grimoireShare);
   const custom = $derived(dragWidth !== null || share !== null);
-  const showEffects = $derived(!custom || mainWidth - grimoireWidth >= EFFECTS_ROOM);
-  // The Effects column is between 13 and 17rem; 15rem is near enough to decide on.
-  const centreWidth = $derived(mainWidth - grimoireWidth - (showEffects ? 240 : 0));
+  // ---- The Effects column's width (decision 0083) ----
+  // Its left edge is a divider too. It can't squeeze the Tapestry under LIST_BELOW, and a
+  // width remembered from a bigger window shrinks to fit a smaller one.
+  const EFFECTS_MIN = 160;
+  /** The Effects column's width in px while its divider is dragged. */
+  let effectsDrag = $state<number | null>(null);
+  const effectsMax = $derived(Math.max(EFFECTS_MIN, mainWidth - grimoireWidth - LIST_BELOW));
+  const effectsPx = $derived.by(() => {
+    const w = effectsDrag ?? ui.effectsWidth;
+    return w === null ? null : Math.round(Math.max(EFFECTS_MIN, Math.min(effectsMax, w)));
+  });
+  // The default Effects column is between 13 and 17rem; 15rem is near enough to decide on.
+  const effectsRoom = $derived(effectsPx ?? 240);
+  const showEffects = $derived(!custom || mainWidth - grimoireWidth >= EFFECTS_ROOM - 240 + effectsRoom);
+  const centreWidth = $derived(mainWidth - grimoireWidth - (showEffects ? effectsRoom : 0));
   const mode = $derived<GrimoireMode>(grimoireWidth < SPLIT_AT ? "default" : centreWidth < LIST_BELOW ? "wide" : "half");
   $effect(() => {
     ui.grimoireMode = mode;
   });
 
-  const columns = $derived.by(() => {
-    if (!custom) return null; // the stylesheet's default columns
+  /** The Grimoire's column; undefined: the stylesheet's default. */
+  const grimoireColumn = $derived.by(() => {
+    if (!custom) return undefined;
     const px = dragWidth ?? Math.max(200, Math.min(mainWidth - TAPESTRY_MIN, share! * mainWidth));
-    return `${Math.round(px)}px 0 1fr${showEffects ? " minmax(13rem, 17rem)" : ""}`;
+    return `${Math.round(px)}px`;
   });
+
+  function effectsDividerMove(e: PointerEvent) {
+    const el = e.currentTarget as HTMLElement;
+    if (!el.hasPointerCapture(e.pointerId)) return;
+    effectsDrag = el.parentElement!.getBoundingClientRect().right - e.clientX;
+  }
+  function effectsDividerUp() {
+    if (effectsDrag === null) return;
+    setEffectsWidth(effectsPx);
+    effectsDrag = null;
+  }
 
   function dividerDown(e: PointerEvent) {
     if (e.button !== 0) return;
@@ -210,7 +234,12 @@
       <LibraryWorkspace />
     </main>
   {:else}
-    <main bind:clientWidth={mainWidth} class:dragging={dragWidth !== null} style:grid-template-columns={columns}>
+    <main
+      bind:clientWidth={mainWidth}
+      class:dragging={dragWidth !== null || effectsDrag !== null}
+      style:--grimoire-column={grimoireColumn}
+      style:--effects-column={!showEffects ? "0px" : effectsPx !== null ? `${effectsPx}px` : undefined}
+    >
       <div class="grimoire-slot" bind:clientWidth={grimoireWidth}><Grimoire split={mode !== "default"} /></div>
       <div
         class="divider"
@@ -233,13 +262,26 @@
           <TapestryPanel compact={mode === "wide"} />
         {/if}
       </section>
-      {#if !showEffects}
-        <!-- No room for the Effects column beside a wide Grimoire; it's back when narrowed. -->
-      {:else if ui.focus?.kind === "preset" || (ui.focus?.kind === "scene" && ui.focus.from)}
-        <PresetOutline />
-      {:else}
-        <EffectsPad />
+      {#if showEffects}
+        <div
+          class="divider"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize the Effects"
+          title="Drag to resize the Effects · double-click for their default width"
+          onpointerdown={dividerDown}
+          onpointermove={effectsDividerMove}
+          onpointerup={effectsDividerUp}
+          onpointercancel={effectsDividerUp}
+          ondblclick={() => setEffectsWidth(null)}
+        ></div>
+        {#if ui.focus?.kind === "preset" || (ui.focus?.kind === "scene" && ui.focus.from)}
+          <PresetOutline />
+        {:else}
+          <EffectsPad />
+        {/if}
       {/if}
+      <!-- Without room for the Effects column beside a wide Grimoire, it's back when narrowed. -->
     </main>
     <LibraryDrawer />
   {/if}
@@ -331,13 +373,16 @@
     flex: 1;
     min-height: 0;
     display: grid;
-    /* Grimoire, divider (no width of its own), centre, Effects. */
-    grid-template-columns: minmax(15rem, 19rem) 0 1fr minmax(13rem, 17rem);
+    /* Grimoire, divider, centre, divider, Effects; the dividers have no width of their own.
+       A dragged width replaces a side column's default through its variable. */
+    grid-template-columns:
+      var(--grimoire-column, minmax(15rem, 19rem)) 0 1fr 0
+      var(--effects-column, minmax(13rem, 17rem));
   }
   /* Under 1100 px the side columns take their narrow size, leaving the Tapestry the room. */
   @media (max-width: 1100px) {
     main {
-      grid-template-columns: 14rem 0 1fr 12rem;
+      grid-template-columns: var(--grimoire-column, 14rem) 0 1fr 0 var(--effects-column, 12rem);
     }
   }
   .grimoire-slot {

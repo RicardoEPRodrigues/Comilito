@@ -23,6 +23,9 @@ version number and date.
 - **Grimoire:** drag its edge to any width, or toggle between its default width and half the
   window with the button at its top (or F6). Wide enough, it shows folders and cards; the
   Effects pad hides when there's no room for it, and a narrow Tapestry becomes a simple list.
+- **Effects:** drag the Effects column's edge to any width (double-click: the default). Its
+  buttons are smaller (icon, name and hotkey on one line) and take one column, full width, and
+  two, three or four as the column gets wider.
 - **Mini player:** the Grimoire in its drawer has the same filter menu as in the full window.
 - **Scenes:** the decorated capitals are tinted by their letter, in muted colours mixed into the
   theme's gold, so a long list of scenes is easier to scan.

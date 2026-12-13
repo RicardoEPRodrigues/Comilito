@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Right panel: buttons for the effects of every enabled scene, top scene first.
+  // Right panel: buttons for the effects of every enabled scene, top scene first. Its width is
+  // dragged at its left edge (Workspace.svelte), and the buttons take one to four columns.
   // Clicking an effect plays it; clicking it again while it plays stops it. Below them, the
   // video effects (decision 0035), which share the column.
   // `compact` is the mini player's Effects tab (decision 0049): its tab names it, and video
@@ -49,8 +50,9 @@
             oncontextmenu={(e) => openMenu(e, [{ label: "Edit in the Library (hotkey…)", icon: Pencil, action: () => openSoundInLibrary(id) }], sound.name)}
             title={(playing.has(id) ? "Click to stop" : "Play") + (sound.hotkey ? ` · key ${keyLabel(sound.hotkey)}` : "")}
           >
-            <span class="top"><Zap size={13} />{#if sound.hotkey}<kbd>{keyLabel(sound.hotkey)}</kbd>{/if}</span>
-            <span>{sound.name}</span>
+            <Zap size={13} />
+            <span class="name">{sound.name}</span>
+            {#if sound.hotkey}<kbd>{keyLabel(sound.hotkey)}</kbd>{/if}
           </button>
         {/if}
       {/each}
@@ -73,8 +75,9 @@
               oncontextmenu={(e) => openMenu(e, [{ label: "Edit in the Library (hotkey…)", icon: Pencil, action: () => openVideoInLibrary(id) }], video.name)}
               title={(on ? "Click to stop it" : "Play it in the video window") + (video.hotkey ? ` · key ${keyLabel(video.hotkey)}` : "")}
             >
-              <span class="top">{#if isImage(video)}<ImageIcon size={13} />{:else}<Film size={13} />{/if}{#if video.hotkey}<kbd>{keyLabel(video.hotkey)}</kbd>{/if}</span>
-              <span>{video.name}</span>
+              {#if isImage(video)}<ImageIcon size={13} />{:else}<Film size={13} />{/if}
+              <span class="name">{video.name}</span>
+              {#if video.hotkey}<kbd>{keyLabel(video.hotkey)}</kbd>{/if}
             </button>
           {/if}
         {/each}
@@ -132,17 +135,21 @@
     font-size: 0.85rem;
     line-height: 1.45;
   }
+  /* As many columns as fit at 8.5rem each, from one (each button full width, in a narrow
+     column) up to four (decision 0083): the % term stops a fifth column. */
   .pad {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(6.8rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(8.5rem, calc((100% - 3 * 0.55rem) / 4)), 1fr));
     gap: 0.55rem;
   }
+  /* One line: the icon, the name (wrapping when long), the hotkey at the end (decision 0077). */
   .pad button {
-    min-height: 4.4rem;
-    padding: 0.6rem;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: space-between;
+    min-height: 2.6rem;
+    padding: 0.45rem 0.6rem;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.45rem;
     background: var(--surface);
     border-color: var(--rule);
     text-transform: none;
@@ -158,12 +165,17 @@
     min-width: 0;
     overflow: hidden;
   }
-  .pad button span {
-    max-width: 100%;
+  .pad button .name {
+    flex: 1;
+    min-width: 0;
     overflow-wrap: anywhere;
   }
   .pad button :global(svg) {
+    flex: none;
     color: var(--accent);
+  }
+  .pad button kbd {
+    flex: none;
   }
   .pad button.active {
     background: var(--accent);
@@ -172,13 +184,6 @@
   }
   .pad button.active :global(svg) {
     color: var(--accent-text);
-  }
-  /* The icon, and the effect's hotkey at the other end (decision 0077). */
-  .pad button .top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
   }
   .pad button.active kbd {
     color: var(--accent-text);

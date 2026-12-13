@@ -88,6 +88,7 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0080](0080-the-grimoire.md) | The Grimoire: one tree of folders for scenes and presets, at any width | Accepted (supersedes the Presets tab of 0017) | 2026-12-13 |
 | [0081](0081-filter-menu-everywhere.md) | One filter menu next to every search | Accepted (amends 0017, 0018, 0049) | 2026-12-13 |
 | [0082](0082-capitals-tinted-by-letter.md) | Decorated capitals tinted by their letter | Accepted | 2026-12-13 |
+| [0083](0083-resizable-effects-column.md) | A resizable Effects column, with one to four columns of buttons | Accepted (amends 0080) | 2026-12-13 |
 | [0053](0053-nvidia-decoders-in-the-appimage.md) | Carry NVIDIA's GStreamer decoders in the AppImage | Accepted | 2026-11-19 |
 
 ## Template

@@ -96,6 +96,10 @@ project-wide ([0028](decisions/0028-scene-volumes.md)).
 Shows the effects of every enabled scene in the stack, top scene first. Clicking an effect plays
 it; clicking it again while it's still playing stops it (with its fade-out).
 
+Drag the column's left edge to any width (double-click it for the default); the width is
+remembered. The buttons take one column at the default width, each full width, and two, three
+or four as the column gets wider ([0083](decisions/0083-resizable-effects-column.md)).
+
 ### Video
 
 Scenes can have videos ([0035](decisions/0035-video.md), [video.md](video.md)). The same rule
@@ -270,7 +274,8 @@ or preset load it's the top scene's.
     *Duck ambience* / *Silence music* / *Hide video* when the scene has none of its own.
   - every change applies at once. A scene that isn't in the stack is edited on its **scene
     page** (Edit in the Grimoire, a new scene, a preset), which shows the same sections.
-- **Effects pad** (right): buttons for the enabled scenes' effects.
+- **Effects pad** (right): buttons for the enabled scenes' effects, in a column whose width can
+  be dragged.
 - **Mixer bar** (bottom): play/pause, the project's master volume, and the top scene's Music,
   Ambience and Effects volumes (labelled with its name; with no enabled scene, the project's).
 - **No Play / Edit mode:** everything is always editable ([0021](decisions/0021-no-play-edit-mode.md)).

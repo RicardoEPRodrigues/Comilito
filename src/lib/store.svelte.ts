@@ -126,6 +126,8 @@ export const ui = $state({
   /** The Grimoire's width as a share of the window's (0.5 = half), once dragged; null = the
    *  default column. Any width works: the layout adapts to it. */
   grimoireShare: remembered<number | null>("grimoireShare", null),
+  /** The Effects column's width in px, dragged at its edge (decision 0083); null: the default. */
+  effectsWidth: remembered<number | null>("effectsWidth", null),
   /** What that width makes of the layout; set by Workspace.svelte. */
   grimoireMode: "default" as GrimoireMode,
   // Same as `library`: change its fields, never replace the object.
@@ -329,6 +331,11 @@ export async function setMiniOnTop(onTop: boolean) {
 export function setGrimoireShare(share: number | null) {
   ui.grimoireShare = share;
   remember("grimoireShare", share);
+}
+
+export function setEffectsWidth(width: number | null) {
+  ui.effectsWidth = width;
+  remember("effectsWidth", width);
 }
 
 /** The width toggle (and its shortcut): any wider width goes back to the default, and the
