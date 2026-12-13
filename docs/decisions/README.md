@@ -86,6 +86,8 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0078](0078-resizable-mini-scenes-drawer.md) | The mini player's Scenes / Presets drawer can be resized | Accepted (amends 0049) | 2026-12-10 |
 | [0079](0079-touch-drag-and-drop.md) | Touch drag and drop: hold, then drag, sent as HTML5 drag events | Accepted (amends 0014) | 2026-12-11 |
 | [0080](0080-the-grimoire.md) | The Grimoire: one tree of folders for scenes and presets, at any width | Accepted (supersedes the Presets tab of 0017) | 2026-12-13 |
+| [0081](0081-filter-menu-everywhere.md) | One filter menu next to every search | Accepted (amends 0017, 0018, 0049) | 2026-12-13 |
+| [0082](0082-capitals-tinted-by-letter.md) | Decorated capitals tinted by their letter | Accepted | 2026-12-13 |
 | [0053](0053-nvidia-decoders-in-the-appimage.md) | Carry NVIDIA's GStreamer decoders in the AppImage | Accepted | 2026-11-19 |
 
 ## Template

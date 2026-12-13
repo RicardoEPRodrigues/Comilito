@@ -1,10 +1,11 @@
 <script lang="ts">
-  // Left column of the Library workspace (decision 0018): smart lists, then each category with
-  // its folders (real subfolders of audio/<category>/). Drop sounds on a folder to move them
+  // Left column of the Library workspace (decision 0018): search with a filter menu (decision
+  // 0081), "All sounds", then each category with its folders (real subfolders of audio/<category>/). Drop sounds on a folder to move them
   // there, or drag a folder onto another (or onto its category) to move it inside. The
   // downloads queue sits at the bottom. With video on, two tabs at the top (decision 0039):
   // Sounds (the three audio categories) and Videos (ambience videos and video effects), each
-  // with its own smart lists.
+  // with its own filters. A filter combines with the selected shelf or folder, and the counts
+  // show what's left in each.
   import { fitText } from "../lib/fit";
   import { SHELF_ICONS } from "../lib/icons";
   import {
@@ -29,16 +30,19 @@
     Star,
     Trash2,
     TriangleAlert,
+    X,
   } from "@lucide/svelte";
   import type { Component } from "svelte";
   import { api } from "../lib/api";
   import { addSoundFiles, dropOnFolder, folderAcceptsDrop, foldersOf, moveFolder, moveTargets, newFolder } from "../lib/actions";
-  import { addVideoFiles, folderOfVideo, isImage, isVideoShelf, kindOf, kindOfShelf, scenesUsingVideo, VIDEO_SHELVES, videoEnabled } from "../lib/video";
+  import { addVideoFiles, folderOfVideo, isVideoShelf, kindOf, kindOfShelf, VIDEO_SHELVES, videoEnabled, videoPassesFilter } from "../lib/video";
   import { fold } from "../lib/motion";
   import { askText, folderOf, remember, run, ui, type SmartList } from "../lib/store.svelte";
   import { CATEGORIES, type Shelf } from "../lib/types";
   import { openMenu, type MenuItem } from "./ContextMenu.svelte";
   import Downloads from "./Downloads.svelte";
+  import FilterButton from "./FilterButton.svelte";
+  import { findSounds, type Filter } from "../lib/library";
 
   const snapshot = $derived(ui.snapshot!);
   const project = $derived(snapshot.project!);
@@ -50,8 +54,8 @@
   /** The shelves of the open tab. */
   const SHELVES = $derived<{ id: Shelf; label: string }[]>(videosTab ? VIDEO_SHELVES : CATEGORIES);
   const shelfLabel = (shelf: Shelf) => [...CATEGORIES, ...VIDEO_SHELVES].find((s) => s.id === shelf)?.label ?? shelf;
-  const SMART = $derived<{ id: SmartList; label: string; icon: Component }[]>([
-    { id: "all", label: videosTab ? "All videos" : "All sounds", icon: videosTab ? Film : Library },
+  const FILTERS = $derived<{ id: SmartList; label: string; icon: Component }[]>([
+    { id: "all", label: "Everything", icon: videosTab ? Film : Library },
     // Images shown as videos (decision 0074).
     ...(videosTab ? [{ id: "images" as const, label: "Only images", icon: ImageIcon }] : []),
     { id: "favourites", label: "Favourites", icon: Star },
@@ -60,6 +64,29 @@
     ...(videosTab ? [{ id: "mayNotPlay" as const, label: "May not play", icon: TriangleAlert }] : []),
     { id: "missing", label: "Missing files", icon: TriangleAlert },
   ]);
+  /** Problems worth a warning: missing files, or videos that may not play. */
+  const warns = (id: SmartList) => (id === "missing" || id === "mayNotPlay") && smartCount(id) > 0;
+  const filterMenu = $derived.by((): MenuItem[] => [
+    ...FILTERS.map(
+      (f): MenuItem => ({
+        label: f.label,
+        icon: f.icon,
+        danger: warns(f.id),
+        checked: lib.smart === f.id,
+        hint: String(smartCount(f.id)),
+        action: () => setFilter(f.id),
+      }),
+    ),
+    ...(lib.smart !== "all" || lib.search
+      ? (["separator", { label: "Show everything", icon: X, action: () => ((lib.search = ""), setFilter("all")) }] as MenuItem[])
+      : []),
+  ]);
+  const problems = $derived(FILTERS.filter((f) => warns(f.id)));
+
+  function setFilter(id: SmartList) {
+    lib.smart = id;
+    lib.cropping = false;
+  }
 
   /** Switching tabs starts from the tab's "All". */
   function setTab(tab: "sounds" | "videos") {
@@ -103,45 +130,31 @@
   }
 
   function videoSmartCount(id: SmartList): number {
-    const v = project.videos ?? [];
-    switch (id) {
-      case "all":
-        return v.length;
-      case "images":
-        return v.filter(isImage).length;
-      case "favourites":
-        return v.filter((x) => x.favourite).length;
-      case "recent":
-        return v.filter((x) => x.lastUsed && Date.parse(x.lastUsed) >= cutoff).length;
-      case "unused":
-        return v.filter((x) => scenesUsingVideo(x.id).length === 0).length;
-      case "mayNotPlay":
-        return v.filter((x) => x.info && !x.info.playsEverywhere).length;
-      case "missing":
-        return v.filter((x) => snapshot.missing.includes(x.id)).length;
-    }
+    return (project.videos ?? []).filter((v) => videoPassesFilter(v, id, missingSet)).length;
   }
+
+  /** What passes the filter, so the counts show what's left in each shelf and folder. */
+  const missingSet = $derived(new Set(snapshot.missing));
+  const passingSounds = $derived(lib.smart === "all" ? project.sounds : findSounds(project, snapshot.missing, { filter: lib.smart as Filter }));
+  const passingVideos = $derived((project.videos ?? []).filter((v) => videoPassesFilter(v, lib.smart, missingSet)));
 
   function countIn(category: Shelf, folder: string | null) {
+    const inFolder = (f: string) => folder === null || f === folder || f.startsWith(`${folder}/`);
     if (isVideoShelf(category)) {
       const kind = kindOfShelf(category);
-      const inFolder = (f: string) => folder === null || f === folder || f.startsWith(`${folder}/`);
-      return (project.videos ?? []).filter((v) => kindOf(v) === kind && inFolder(folderOfVideo(v))).length;
+      return passingVideos.filter((v) => kindOf(v) === kind && inFolder(folderOfVideo(v))).length;
     }
-    return project.sounds.filter(
-      (s) => s.category === category && (folder === null || folderOf(s) === folder || folderOf(s).startsWith(`${folder}/`)),
-    ).length;
+    return passingSounds.filter((s) => s.category === category && inFolder(folderOf(s))).length;
   }
 
-  function selectSmart(id: SmartList) {
-    lib.smart = id;
+  /** "All sounds" (or "All videos"): every shelf, still filtered. */
+  function selectEverything() {
     lib.category = null;
     lib.folder = null;
     lib.cropping = false;
   }
 
   function selectFolder(category: Shelf, folder: string | null) {
-    lib.smart = "all";
     lib.category = category;
     lib.folder = folder;
     lib.cropping = false;
@@ -298,17 +311,25 @@
       <FolderOpen size={15} />
     </button>
   </div>
-  <label class="search">
-    <Search size={14} />
-    <input data-library-search bind:value={lib.search} placeholder="Search name or #tag" />
-  </label>
+  <div class="find">
+    <label class="search">
+      <Search size={14} />
+      <input data-library-search bind:value={lib.search} placeholder="Search name or #tag" />
+    </label>
+    <FilterButton active={lib.smart !== "all"} items={filterMenu} />
+  </div>
 
   <div class="scroll">
     <div class="group">
-      {#each SMART as s (s.id)}
-        {@const selected = lib.category === null && lib.smart === s.id}
-        <button class="node" class:selected class:warn={(s.id === "missing" || s.id === "mayNotPlay") && smartCount(s.id) > 0} onclick={() => selectSmart(s.id)}>
-          <s.icon size={14} /><span class="label">{s.label}</span><span class="n">{smartCount(s.id)}</span>
+      <button class="node strong" class:selected={lib.category === null} onclick={selectEverything}>
+        {#if videosTab}<Film size={14} />{:else}<Library size={14} />{/if}
+        <span class="label">{videosTab ? "All videos" : "All sounds"}</span>
+        <span class="n">{videosTab ? passingVideos.length : passingSounds.length}</span>
+      </button>
+      <!-- Missing files (or videos that may not play) stay visible without opening the menu. -->
+      {#each problems as f (f.id)}
+        <button class="node warn" class:selected={lib.smart === f.id} title="Show only these" onclick={() => setFilter(lib.smart === f.id ? "all" : f.id)}>
+          <f.icon size={14} /><span class="label">{f.label}</span><span class="n">{smartCount(f.id)}</span>
         </button>
       {/each}
     </div>
@@ -447,7 +468,13 @@
     border: 1px solid var(--side-text);
     padding: 0.35rem;
   }
+  .find {
+    display: flex;
+    gap: 0.4rem;
+  }
   .search {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 0.45rem;

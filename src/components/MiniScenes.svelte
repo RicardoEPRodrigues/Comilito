@@ -7,9 +7,10 @@
   // Editing scenes and presets needs the full window, so there are no menus for that here.
   import { ChevronDown, ChevronRight, ChevronUp, Folder, FolderOpen, Layers, Search, X } from "@lucide/svelte";
   import { addSceneOnTop, loadPreset } from "../lib/actions";
-  import { buildTree, filtering, isFolded, toggleFold, type FolderNode } from "../lib/grimoire";
+  import { buildTree, filtering, filterMenu, filterOn, flatten, isFolded, searching as isSearching, toggleFold, type Filter, type FolderNode } from "../lib/grimoire";
   import { project, remember, ui } from "../lib/store.svelte";
   import type { Scene, StackPreset } from "../lib/types";
+  import FilterButton from "./FilterButton.svelte";
   import SceneContents from "./SceneContents.svelte";
 
   const p = $derived(project()!);
@@ -19,10 +20,13 @@
   const enabled = $derived(new Set(p.stack.filter((e) => e.enabled).map((e) => e.scene)));
 
   let searching = $state(false);
-  let query = $state("");
-  const filter = $derived({ search: query, show: "all" as const, only: null, flat: false });
+  /** The mini player's own search and filter, apart from the full window's (decision 0081).
+   *  "Ignore folders" lists the whole Grimoire in one list: there's no open folder here. */
+  const filter = $state<Filter>({ search: "", show: "all", only: null, flat: false });
   const root = $derived(buildTree(p, ui.snapshot?.grimoireFolders ?? [], filter));
-  /** While searching, every folder shows what it has left. */
+  const flat = $derived(filter.flat || isSearching(filter) ? flatten(root) : null);
+  const menu = $derived(filterMenu(filter));
+  /** While filtering, every folder shows what it has left. */
   const open = (path: string) => filtering(filter) || !isFolded(path);
 
   function toggleOpen() {
@@ -32,7 +36,7 @@
 
   function toggleSearch() {
     searching = !searching;
-    if (!searching) query = "";
+    if (!searching) filter.search = "";
     // Searching needs the list to be visible.
     if (searching && !ui.miniDrawerOpen) toggleOpen();
   }
@@ -153,6 +157,7 @@
     </button>
     <button class="title display" onclick={toggleOpen}>Grimoire</button>
     <span class="spacer"></span>
+    {#if ui.miniDrawerOpen}<FilterButton active={filterOn(filter)} items={menu} size={14} />{/if}
     <button class="icon" class:on={searching} title={searching ? "Stop searching" : "Search"} onclick={toggleSearch}>
       {#if searching}<X size={14} />{:else}<Search size={14} />{/if}
     </button>
@@ -160,7 +165,7 @@
   {#if ui.miniDrawerOpen}
     {#if searching}
       <!-- svelte-ignore a11y_autofocus -->
-      <input class="search" type="search" placeholder="Find a scene, preset or sound" bind:value={query} autofocus />
+      <input class="search" type="search" placeholder="Find a scene, preset or sound" bind:value={filter.search} autofocus />
     {/if}
     <div class="list">
       {#if !p.scenes.length && !p.stackPresets.length}
@@ -168,7 +173,12 @@
       {:else if root.count === 0}
         <p class="empty">Nothing matches.</p>
       {/if}
-      {@render level(root, 0)}
+      {#if flat}
+        {#each flat.presets as preset (preset.id)}{@render presetRow(preset)}{/each}
+        {#each flat.scenes as scene (scene.id)}{@render sceneRow(scene)}{/each}
+      {:else}
+        {@render level(root, 0)}
+      {/if}
     </div>
   {/if}
 </section>

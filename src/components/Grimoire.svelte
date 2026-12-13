@@ -10,28 +10,11 @@
   // Its width is dragged at its edge, or toggled between the default and half the window with
   // the button at the top; Workspace.svelte works out what it makes of the window
   // (`ui.grimoireMode`), and `split` says whether there's room for folders and cards.
-  import {
-    BookmarkPlus,
-    Circle,
-    CircleDashed,
-    Film,
-    Folder,
-    FolderPlus,
-    Keyboard,
-    Layers,
-    List,
-    ListFilter,
-    Play,
-    Plus,
-    Search,
-    X,
-  } from "@lucide/svelte";
-  import type { Component } from "svelte";
+  import { BookmarkPlus, FolderPlus, Plus, Search } from "@lucide/svelte";
   import { newGrimoireFolder, newScene, saveTapestryAsPreset } from "../lib/actions";
-  import { buildTree, filtering } from "../lib/grimoire";
+  import { buildTree, filterMenu, filterOn } from "../lib/grimoire";
   import { project, remember, toggleGrimoireWidth, ui } from "../lib/store.svelte";
-  import { videoEnabled } from "../lib/video";
-  import { openMenu, type MenuItem } from "./ContextMenu.svelte";
+  import FilterButton from "./FilterButton.svelte";
   import GrimoireCards from "./GrimoireCards.svelte";
   import GrimoireTree from "./GrimoireTree.svelte";
 
@@ -59,45 +42,7 @@
     return `${n} ${one}${n === 1 ? "" : "s"}`;
   }
 
-  const filterMenu = $derived.by((): MenuItem[] => {
-    const only = (id: NonNullable<typeof g.only>, label: string, icon: Component): MenuItem => ({
-      label,
-      icon,
-      checked: g.only === id,
-      action: () => (g.only = g.only === id ? null : id),
-    });
-    const show = (id: typeof g.show, label: string, icon: Component): MenuItem => ({
-      label,
-      icon,
-      checked: g.show === id,
-      action: () => (g.show = id),
-    });
-    const inFolder = g.folder ? ` (in “${g.folder.slice(g.folder.lastIndexOf("/") + 1)}”)` : "";
-    return [
-      show("all", "Scenes and presets", Folder),
-      show("scenes", "Only scenes", Circle),
-      show("presets", "Only presets", Layers),
-      "separator",
-      // Combines with everything above and below: one list of what's left in the open folder
-      // and the folders inside it.
-      { label: `Ignore folders${inFolder}`, icon: List, checked: g.flat, action: () => (g.flat = !g.flat) },
-      "separator",
-      only("inTapestry", "Scenes in the tapestry", Play),
-      only("inNoPreset", "Scenes in no preset", CircleDashed),
-      ...(videoEnabled() ? [only("withVideo", "Scenes with video", Film)] : []),
-      only("withHotkey", "Scenes with a hotkey", Keyboard),
-      ...(filtering() || g.flat
-        ? (["separator", { label: "Show everything", icon: X, action: clearFilters }] as MenuItem[])
-        : []),
-    ];
-  });
-
-  function clearFilters() {
-    g.show = "all";
-    g.only = null;
-    g.flat = false;
-    g.search = "";
-  }
+  const menu = $derived(filterMenu(g, g.folder));
 </script>
 
 <aside class="grimoire" class:split>
@@ -115,14 +60,7 @@
       <Search size={14} />
       <input type="search" placeholder="Search scenes, presets or sounds" bind:value={g.search} />
     </label>
-    <button
-      class="icon filter"
-      class:on={g.show !== "all" || g.only !== null || g.flat}
-      title="Filter"
-      onclick={(e) => openMenu(e, filterMenu, "Show")}
-    >
-      <ListFilter size={16} />
-    </button>
+    <FilterButton active={filterOn(g)} items={menu} />
   </div>
 
   {#if split}
@@ -230,17 +168,6 @@
     padding: 0.35rem 0;
     color: var(--text);
     outline: none;
-  }
-  .filter {
-    flex: none;
-    border: 1px solid color-mix(in srgb, var(--side-muted) 70%, transparent);
-    color: var(--side-text);
-    padding: 0.3rem;
-  }
-  .filter.on {
-    background: var(--accent) !important;
-    border-color: var(--accent);
-    color: var(--accent-text);
   }
   .columns {
     flex: 1;

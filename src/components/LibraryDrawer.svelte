@@ -3,8 +3,9 @@
   // The Library drawer along the bottom of the Tapestry view (decision 0017).
   //
   // Open: three columns (Music, Ambience, Effects), each grouped by Library folder, with
-  // search, quick filters and tag chips. Closed: a single bar whose search shows results in a
-  // pop-up, so a sound can be found and dragged in mid-session without opening anything.
+  // search and a filter menu (quick filters and the most used tags). Closed: a single bar
+  // whose search shows results in a pop-up, so a sound can be found and dragged in
+  // mid-session without opening anything.
   import {
     AudioLines,
     ChevronDown,
@@ -12,18 +13,22 @@
     ChevronUp,
     ChevronsDownUp,
     ChevronsUpDown,
+    CircleDashed,
     Film,
     FilePlus,
     Folder,
     FolderOpen,
+    Hash,
     History,
     Layers,
+    Library,
     Link,
     Maximize2,
     Pencil,
     Plus,
     Search,
     Star,
+    X,
   } from "@lucide/svelte";
   import type { Component } from "svelte";
   import { api } from "../lib/api";
@@ -35,7 +40,8 @@
   import { folderOf, remember, run, showView, ui } from "../lib/store.svelte";
   import { CATEGORIES, type Category, type Shelf, type Sound, type Video, type VideoKind } from "../lib/types";
   import SoundRow from "./SoundRow.svelte";
-  import { openMenu } from "./ContextMenu.svelte";
+  import { openMenu, type MenuItem } from "./ContextMenu.svelte";
+  import FilterButton from "./FilterButton.svelte";
 
   const snapshot = $derived(ui.snapshot!);
   const project = $derived(snapshot.project!);
@@ -50,14 +56,25 @@
   let draggingQuick = $state(false);
 
   const ICONS = SHELF_ICONS;
-  const FILTERS: { id: Filter; label: string; icon?: Component }[] = [
-    { id: "all", label: "All" },
+  const FILTERS: { id: Filter; label: string; icon: Component }[] = [
+    { id: "all", label: "Everything", icon: Library },
     { id: "favourites", label: "Favourites", icon: Star },
     { id: "recent", label: "Recent", icon: History },
-    { id: "tapestry", label: "In tapestry", icon: Layers },
-    { id: "unused", label: "Unused" },
+    { id: "tapestry", label: "In the tapestry", icon: Layers },
+    { id: "unused", label: "Unused", icon: CircleDashed },
   ];
-  const tags = $derived(topTags(project, 4));
+  const tags = $derived(topTags(project, 6));
+  const tagged = (t: string) => search.trim() === `#${t}`;
+  /** The filter menu (decision 0081): one filter at a time, then the most used tags, which
+   *  search for `#tag` (and combine with the filter). */
+  const filterMenu = $derived.by((): MenuItem[] => [
+    ...FILTERS.map((f): MenuItem => ({ label: f.label, icon: f.icon, checked: filter === f.id, action: () => (filter = f.id) })),
+    ...(tags.length ? (["separator"] as MenuItem[]) : []),
+    ...tags.map((t): MenuItem => ({ label: `#${t}`, icon: Hash, checked: tagged(t), action: () => (search = tagged(t) ? "" : `#${t}`) })),
+    ...(filter !== "all" || search
+      ? (["separator", { label: "Show everything", icon: X, action: () => ((filter = "all"), (search = "")) }] as MenuItem[])
+      : []),
+  ]);
 
   const matches = $derived(findSounds(project, snapshot.missing, { filter, search }));
 
@@ -269,17 +286,7 @@
     {/if}
     {@render searchBox(!ui.drawerOpen)}
     {#if ui.drawerOpen}
-      <div class="filters">
-        {#each FILTERS as f (f.id)}
-          <button class="chip" class:on={filter === f.id} onclick={() => (filter = f.id)}>
-            {#if f.icon}<f.icon size={12} />{/if}{f.label}
-          </button>
-        {/each}
-        {#if tags.length}<span class="sep"></span>{/if}
-        {#each tags as t (t)}
-          <button class="chip" class:on={search.trim() === `#${t}`} onclick={() => (search = search.trim() === `#${t}` ? "" : `#${t}`)}>#{t}</button>
-        {/each}
-      </div>
+      <FilterButton active={filter !== "all" || tags.some(tagged)} items={filterMenu} heading="Show" />
     {:else}
       <span class="hint">Drag a result onto a scene or the tapestry</span>
     {/if}
@@ -518,17 +525,6 @@
     background: transparent;
     padding: 0.4rem 0;
     outline: none;
-  }
-  .filters {
-    display: flex;
-    gap: 0.35rem;
-    align-items: center;
-    overflow: hidden;
-  }
-  .sep {
-    width: 1px;
-    height: 1.1rem;
-    background: var(--rule);
   }
   .hint {
     font-size: 0.75rem;

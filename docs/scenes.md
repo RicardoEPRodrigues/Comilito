@@ -180,6 +180,14 @@ The toggle shows which of the three it is. Opening a scene or a preset to edit i
 Tapestry is a list widens the Tapestry to half the window.
 The width and the open folder are remembered.
 
+The mini player's drawer has the same tree, search and filter menu, with a filter of its own
+([0081](decisions/0081-filter-menu-everywhere.md)); there, *Ignore folders* lists the whole
+Grimoire.
+
+A scene card's decorated capital is tinted by its letter: eight muted hues mixed into the
+theme's gold ([0082](decisions/0082-capitals-tinted-by-letter.md)). Being in the tapestry is
+shown by the name and dot in the accent colour, not by the capital.
+
 ## Controls
 
 The stack is the focus, and it's driven mainly by drag and drop.

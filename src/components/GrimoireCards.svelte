@@ -213,7 +213,7 @@
         onkeydown={(e) => e.key === "Enter" && addSceneOnTop(scene.id)}
         oncontextmenu={(e) => openMenu(e, sceneMenu(scene), scene.name)}
       >
-        <Capital name={scene.name} size={34} live={inTapestry.has(scene.id)} />
+        <Capital name={scene.name} size={34} />
         <span class="text">
           <span class="name" class:live={inTapestry.has(scene.id)}>
             {scene.name}

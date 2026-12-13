@@ -4,16 +4,26 @@
 // what dropping on a folder does.
 import {
   ArrowUpToLine,
+  Circle,
+  CircleDashed,
   Copy,
+  Film,
+  Folder,
   FolderInput,
   FolderPlus,
   FolderUp,
+  Keyboard,
+  Layers,
+  List,
   Pencil,
+  Play,
   Plus,
   Replace,
   TextCursorInput,
   Trash2,
+  X,
 } from "@lucide/svelte";
+import type { Component } from "svelte";
 import type { MenuItem } from "../components/ContextMenu.svelte";
 import {
   addSceneOnTop,
@@ -32,7 +42,7 @@ import {
 import { api } from "./api";
 import { focusOn, run, soundById, ui } from "./store.svelte";
 import type { Project, Scene, StackPreset } from "./types";
-import { videoById } from "./video";
+import { videoById, videoEnabled } from "./video";
 
 export interface FolderNode {
   /** "" for the top level. */
@@ -70,6 +80,51 @@ export function filtering(g: Filter = ui.grimoire): boolean {
 /** A search lists what it finds from the whole Grimoire, in one list. */
 export function searching(g: Filter = ui.grimoire): boolean {
   return g.search.trim() !== "";
+}
+
+/** Whether the filter button shows as on: anything but the search is hiding something. */
+export const filterOn = (g: Filter) => g.show !== "all" || g.only !== null || g.flat;
+
+/** The filter menu, for the Grimoire and the mini player. `folder` names where "Ignore
+ *  folders" lists from (the open folder; empty for the whole Grimoire). */
+export function filterMenu(g: Filter, folder = ""): MenuItem[] {
+  const only = (id: NonNullable<Filter["only"]>, label: string, icon: Component): MenuItem => ({
+    label,
+    icon,
+    checked: g.only === id,
+    action: () => (g.only = g.only === id ? null : id),
+  });
+  const show = (id: Filter["show"], label: string, icon: Component): MenuItem => ({
+    label,
+    icon,
+    checked: g.show === id,
+    action: () => (g.show = id),
+  });
+  const inFolder = folder ? ` (in “${folder.slice(folder.lastIndexOf("/") + 1)}”)` : "";
+  return [
+    show("all", "Scenes and presets", Folder),
+    show("scenes", "Only scenes", Circle),
+    show("presets", "Only presets", Layers),
+    "separator",
+    // Combines with everything above and below: one list of what's left in the open folder
+    // and the folders inside it.
+    { label: `Ignore folders${inFolder}`, icon: List, checked: g.flat, action: () => (g.flat = !g.flat) },
+    "separator",
+    only("inTapestry", "Scenes in the tapestry", Play),
+    only("inNoPreset", "Scenes in no preset", CircleDashed),
+    ...(videoEnabled() ? [only("withVideo", "Scenes with video", Film)] : []),
+    only("withHotkey", "Scenes with a hotkey", Keyboard),
+    ...(filtering(g) || g.flat
+      ? (["separator", { label: "Show everything", icon: X, action: () => clearFilter(g) }] as MenuItem[])
+      : []),
+  ];
+}
+
+export function clearFilter(g: Filter) {
+  g.show = "all";
+  g.only = null;
+  g.flat = false;
+  g.search = "";
 }
 
 /** Whether a scene passes the search and the filter menu. */

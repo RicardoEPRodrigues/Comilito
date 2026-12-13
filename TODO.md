@@ -2,14 +2,11 @@
 
 ## Bugs
 
-- In Windows, scrolling on the main page (not a scroll area), moves the whole page where it shouldn't. There is no actual scroll, it is just the spring effect the native browser adds. (Claude: fixed with `overscroll-behavior: none` on html/body in app.css; needs checking on Windows.)
-
 ## Feature
 
 ### v1.2.0 - The UI update
 
-- Consider colors for scenes based on the capital letter they use.
-- Use new filter in all places.
+- make effects section resizable. make effects full width on smaller sizes and two/three/four collumns on wider sizes.
 
 ### v1.3.0 - The Audio update
 

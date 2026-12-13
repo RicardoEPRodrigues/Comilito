@@ -23,6 +23,9 @@ version number and date.
 - **Grimoire:** drag its edge to any width, or toggle between its default width and half the
   window with the button at its top (or F6). Wide enough, it shows folders and cards; the
   Effects pad hides when there's no room for it, and a narrow Tapestry becomes a simple list.
+- **Mini player:** the Grimoire in its drawer has the same filter menu as in the full window.
+- **Scenes:** the decorated capitals are tinted by their letter, in muted colours mixed into the
+  theme's gold, so a long list of scenes is easier to scan.
 
 ### Fixed
 
@@ -30,6 +33,11 @@ version number and date.
 
 ### Changed
 
+- **Library:** the filters moved into a filter menu next to the search, as in the Grimoire. In
+  the Library drawer it replaces the row of chips (the most used tags are in it too). In the
+  Library workspace the smart lists (Favourites, Recent, Unused, Missing files…) are in it,
+  and **a filter now works inside the selected shelf or folder**, with the counts in the column
+  showing what's left in each.
 - **Presets:** dragging a preset into a preset being edited adds its scenes (presets don't
   nest).
 - Scene and preset groups became Grimoire folders. A scene's *Group* setting is now *Folder*,

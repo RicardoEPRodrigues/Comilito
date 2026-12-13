@@ -56,7 +56,6 @@
   }
 
   function open(f: string) {
-    lib.smart = "all";
     lib.category = shelf;
     lib.folder = f;
     lib.cropping = false;

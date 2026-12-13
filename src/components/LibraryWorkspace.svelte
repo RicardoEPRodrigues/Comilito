@@ -29,13 +29,14 @@
 
   const list = $derived.by(() => {
     const found = findSounds(project, snapshot.missing, {
-      filter: (lib.category ? "all" : lib.smart) as Filter,
+      // The filter combines with the shelf and folder (decision 0081).
+      filter: lib.smart as Filter,
       // The video shelves have their own list (VideoLibrary); sounds are never filtered by them.
       category: lib.category === "music" || lib.category === "ambience" || lib.category === "effects" ? lib.category : null,
       // Like a file manager, a folder (or category) shows only the sounds directly in it, with
-      // its subfolders as rows above them. A search looks through the subfolders too.
+      // its subfolders as rows above them. A search or a filter looks through the subfolders too.
       folder: lib.category ? (lib.folder ?? "") : null,
-      deep: !!lib.search,
+      deep: !!lib.search || lib.smart !== "all",
       search: lib.search,
     });
     if (sort === "size") return [...found].sort((a, b) => b.file.size - a.file.size);
@@ -44,15 +45,16 @@
     return found;
   });
 
+  const FILTER_TITLES = { all: "All sounds", images: "Only images", favourites: "Favourites", recent: "Recent", unused: "Unused", missing: "Missing files", mayNotPlay: "May not play" };
   const title = $derived.by(() => {
     if (lib.category) {
       if (lib.folder) return lib.folder.split("/").pop()!;
       return CATEGORIES.find((c) => c.id === lib.category)?.label ?? "";
     }
-    return { all: "All sounds", images: "Only images", favourites: "Favourites", recent: "Recent", unused: "Unused", missing: "Missing files", mayNotPlay: "May not play" }[lib.smart];
+    return FILTER_TITLES[lib.smart];
   });
   const subtitle = $derived(
-    `${lib.category ? `${CATEGORIES.find((c) => c.id === lib.category)?.label} · ` : ""}${list.length} sound${list.length === 1 ? "" : "s"}${lib.search ? ` matching “${lib.search}”` : ""}`,
+    `${lib.category ? `${CATEGORIES.find((c) => c.id === lib.category)?.label} · ` : ""}${lib.category && lib.smart !== "all" ? `${FILTER_TITLES[lib.smart]} · ` : ""}${list.length} sound${list.length === 1 ? "" : "s"}${lib.search ? ` matching “${lib.search}”` : ""}`,
   );
   const live = $derived(tapestrySoundIds(project));
   const missing = $derived(new Set(snapshot.missing));
@@ -107,7 +109,7 @@
   const listTop = $derived(Math.max(0, scrollTop - foldersHeight));
   const first = $derived(Math.max(0, Math.floor(listTop / ROW) - 6));
   const last = $derived(Math.min(list.length, Math.ceil((listTop + viewport) / ROW) + 6));
-  const showFolders = $derived(!!lib.category && !lib.search);
+  const showFolders = $derived(!!lib.category && !lib.search && lib.smart === "all");
   const visible = $derived(list.slice(first, last));
 
   function meta(s: Sound): string {
@@ -203,7 +205,7 @@
     </div>
     {#if list.length === 0 && !(showFolders && foldersHeight > 0)}
       <p class="empty">
-        {lib.search ? "Nothing matches the search." : lib.smart === "missing" && !lib.category ? "No missing files." : "No sounds here yet. Add files or download from a URL."}
+        {lib.search ? "Nothing matches the search." : lib.smart === "missing" ? "No missing files." : lib.smart !== "all" ? "Nothing here matches the filter." : "No sounds here yet. Add files or download from a URL."}
       </p>
     {/if}
   </div>

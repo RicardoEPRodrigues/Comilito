@@ -3,7 +3,7 @@
 
 import { open } from "@tauri-apps/plugin-dialog";
 import { api } from "./api";
-import { ask, notify, project, run, ui } from "./store.svelte";
+import { ask, notify, project, run, ui, type SmartList } from "./store.svelte";
 import type { Scene, Shelf, Video, VideoKind } from "./types";
 
 /** The two video shelves (decision 0039), in the order the Library shows them. */
@@ -71,6 +71,29 @@ export function findVideos(kind: VideoKind | null, folder: string | null, search
       );
     })
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+const RECENT_MS = 30 * 24 * 3600 * 1000;
+
+/** Does a video pass one of the Library's filters (decision 0081)? `missing` holds the ids of
+ *  files that aren't on disk. */
+export function videoPassesFilter(video: Video, filter: SmartList, missing: Set<string>): boolean {
+  switch (filter) {
+    case "images":
+      return isImage(video);
+    case "favourites":
+      return !!video.favourite;
+    case "recent":
+      return !!video.lastUsed && Date.parse(video.lastUsed) >= Date.now() - RECENT_MS;
+    case "unused":
+      return scenesUsingVideo(video.id).length === 0;
+    case "mayNotPlay":
+      return !!video.info && !video.info.playsEverywhere;
+    case "missing":
+      return missing.has(video.id);
+    default:
+      return true;
+  }
 }
 
 /** Opens the file picker and copies the chosen videos into the project, as `kind`. Returns

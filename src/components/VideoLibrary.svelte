@@ -6,7 +6,7 @@
   import { api } from "../lib/api";
   import { foldersOf } from "../lib/actions";
   import { formatBytes, formatDuration, run, ui } from "../lib/store.svelte";
-  import { addVideoFiles, findVideos, folderOfVideo, isImage, isVideoShelf, kindOf, scenesUsingVideo, VIDEO_SHELVES } from "../lib/video";
+  import { addVideoFiles, findVideos, folderOfVideo, isImage, isVideoShelf, kindOf, VIDEO_SHELVES, videoPassesFilter } from "../lib/video";
   import { mediaUrl, videoSource } from "../lib/videoSource";
   import SubfolderRows from "./SubfolderRows.svelte";
   import VideoPage from "./VideoPage.svelte";
@@ -16,29 +16,17 @@
   const missing = $derived(new Set(snapshot.missing));
   /** The selected shelf, if a video shelf is selected (otherwise a smart list is). */
   const shelf = $derived(isVideoShelf(lib.category) ? VIDEO_SHELVES.find((s) => s.id === lib.category)! : null);
-  const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
   const list = $derived.by(() => {
     // Like a file manager, a folder (or shelf) shows only the videos directly in it, with its
-    // subfolders as rows above them. A search looks through the subfolders too.
-    if (shelf) return findVideos(shelf.kind, lib.folder ?? "", lib.search, !!lib.search);
-    const all = findVideos(null, null, lib.search);
-    switch (lib.smart) {
-      case "images":
-        return all.filter(isImage);
-      case "favourites":
-        return all.filter((v) => v.favourite);
-      case "recent":
-        return all.filter((v) => v.lastUsed && Date.parse(v.lastUsed) >= cutoff).sort((a, b) => (b.lastUsed ?? "").localeCompare(a.lastUsed ?? ""));
-      case "unused":
-        return all.filter((v) => scenesUsingVideo(v.id).length === 0);
-      case "mayNotPlay":
-        return all.filter((v) => v.info && !v.info.playsEverywhere);
-      case "missing":
-        return all.filter((v) => missing.has(v.id));
-      default:
-        return all;
-    }
+    // subfolders as rows above them. A search or a filter looks through the subfolders too.
+    const deep = !!lib.search || lib.smart !== "all";
+    const found = shelf ? findVideos(shelf.kind, lib.folder ?? "", lib.search, deep) : findVideos(null, null, lib.search);
+    const passing = found.filter((v) => videoPassesFilter(v, lib.smart, missing));
+    if (lib.smart === "recent") passing.sort((a, b) => (b.lastUsed ?? "").localeCompare(a.lastUsed ?? ""));
+    return passing;
   });
+  /** Subfolders show as rows above the videos, unless a search or filter lists what's inside them. */
+  const showFolders = $derived(!!shelf && !lib.search && lib.smart === "all");
   /** Whether the shown folder has subfolders (then an empty list isn't "nothing here"). */
   const subfolderCount = $derived(
     shelf ? foldersOf(shelf.id).filter((f) => (f.includes("/") ? f.slice(0, f.lastIndexOf("/")) : null) === lib.folder).length : 0,
@@ -54,8 +42,10 @@
     missing: "Missing files",
   };
   const title = $derived(shelf ? (lib.folder ? lib.folder.split("/").pop()! : shelf.label) : SMART_TITLES[lib.smart]);
-  const counted = $derived(lib.smart === "images" && !shelf ? `${list.length} image${list.length === 1 ? "" : "s"}` : `${list.length} video${list.length === 1 ? "" : "s"}`);
-  const subtitle = $derived(`${shelf ? `${shelf.label} · ` : ""}${counted}${lib.search ? ` matching “${lib.search}”` : ""}`);
+  /** A filter on top of a shelf or folder goes in the subtitle (the title names the folder). */
+  const filtered = $derived(shelf && lib.smart !== "all" ? `${SMART_TITLES[lib.smart]} · ` : "");
+  const counted = $derived(lib.smart === "images" ? `${list.length} image${list.length === 1 ? "" : "s"}` : `${list.length} video${list.length === 1 ? "" : "s"}`);
+  const subtitle = $derived(`${shelf ? `${shelf.label} · ` : ""}${filtered}${counted}${lib.search ? ` matching “${lib.search}”` : ""}`);
 
   /** Adds files to the selected shelf and folder (ambience videos when a smart list is shown). */
   async function addFiles() {
@@ -83,7 +73,7 @@
     </button>
   </div>
   <div class="rows" role="listbox">
-    {#if shelf && !lib.search}<SubfolderRows shelf={shelf.id} folder={lib.folder} />{/if}
+    {#if showFolders && shelf}<SubfolderRows shelf={shelf.id} folder={lib.folder} />{/if}
     {#each list as v (v.id)}
       <div
         class="row"
@@ -118,9 +108,9 @@
         {#if v.favourite}<Star size={13} class="fav" fill="currentColor" />{/if}
       </div>
     {:else}
-      {#if !(shelf && !lib.search && subfolderCount > 0)}<p class="empty">
-        {lib.search ? "Nothing matches the search." : "No videos here yet."}
-        {#if !lib.search}<button class="link" onclick={addFiles}><FilePlus size={12} />Add video files</button>{/if}
+      {#if !(showFolders && subfolderCount > 0)}<p class="empty">
+        {lib.search ? "Nothing matches the search." : lib.smart !== "all" ? "Nothing here matches the filter." : "No videos here yet."}
+        {#if !lib.search && lib.smart === "all"}<button class="link" onclick={addFiles}><FilePlus size={12} />Add video files</button>{/if}
       </p>{/if}
     {/each}
   </div>
