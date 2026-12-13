@@ -86,10 +86,12 @@
             item.action?.();
           }}
         >
+          <!-- An item with an icon keeps it, and shows its check on the right instead. -->
           <span class="ic">
-            {#if item.checked}<Check size={14} />{:else if item.icon}<item.icon size={14} />{/if}
+            {#if item.icon}<item.icon size={14} />{:else if item.checked}<Check size={14} />{/if}
           </span>
           <span class="label">{item.label}</span>
+          {#if item.icon && item.checked}<span class="check"><Check size={14} /></span>{/if}
           {#if item.hint}<span class="hint">{item.hint}</span>{/if}
           {#if item.submenu}<ChevronRight size={14} />{/if}
         </button>
@@ -178,6 +180,10 @@
   .label {
     flex: 1;
     text-align: left;
+  }
+  .check {
+    display: inline-flex;
+    color: var(--accent);
   }
   .hint {
     font-size: 0.7rem;

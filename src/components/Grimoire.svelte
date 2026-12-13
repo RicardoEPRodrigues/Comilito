@@ -10,7 +10,23 @@
   // Its width is dragged at its edge, or toggled between the default and half the window with
   // the button at the top; Workspace.svelte works out what it makes of the window
   // (`ui.grimoireMode`), and `split` says whether there's room for folders and cards.
-  import { BookmarkPlus, FolderPlus, ListFilter, Plus, Search, X } from "@lucide/svelte";
+  import {
+    BookmarkPlus,
+    Circle,
+    CircleDashed,
+    Film,
+    Folder,
+    FolderPlus,
+    Keyboard,
+    Layers,
+    List,
+    ListFilter,
+    Play,
+    Plus,
+    Search,
+    X,
+  } from "@lucide/svelte";
+  import type { Component } from "svelte";
   import { newGrimoireFolder, newScene, saveTapestryAsPreset } from "../lib/actions";
   import { buildTree, filtering } from "../lib/grimoire";
   import { project, remember, toggleGrimoireWidth, ui } from "../lib/store.svelte";
@@ -44,26 +60,32 @@
   }
 
   const filterMenu = $derived.by((): MenuItem[] => {
-    const only = (id: NonNullable<typeof g.only>, label: string): MenuItem => ({
+    const only = (id: NonNullable<typeof g.only>, label: string, icon: Component): MenuItem => ({
       label,
+      icon,
       checked: g.only === id,
       action: () => (g.only = g.only === id ? null : id),
     });
-    const show = (id: typeof g.show, label: string): MenuItem => ({ label, checked: g.show === id, action: () => (g.show = id) });
+    const show = (id: typeof g.show, label: string, icon: Component): MenuItem => ({
+      label,
+      icon,
+      checked: g.show === id,
+      action: () => (g.show = id),
+    });
     const inFolder = g.folder ? ` (in “${g.folder.slice(g.folder.lastIndexOf("/") + 1)}”)` : "";
     return [
-      show("all", "Scenes and presets"),
-      show("scenes", "Only scenes"),
-      show("presets", "Only presets"),
+      show("all", "Scenes and presets", Folder),
+      show("scenes", "Only scenes", Circle),
+      show("presets", "Only presets", Layers),
       "separator",
       // Combines with everything above and below: one list of what's left in the open folder
       // and the folders inside it.
-      { label: `Ignore folders${inFolder}`, checked: g.flat, action: () => (g.flat = !g.flat) },
+      { label: `Ignore folders${inFolder}`, icon: List, checked: g.flat, action: () => (g.flat = !g.flat) },
       "separator",
-      only("inTapestry", "Scenes in the tapestry"),
-      only("inNoPreset", "Scenes in no preset"),
-      ...(videoEnabled() ? [only("withVideo", "Scenes with video")] : []),
-      only("withHotkey", "Scenes with a hotkey"),
+      only("inTapestry", "Scenes in the tapestry", Play),
+      only("inNoPreset", "Scenes in no preset", CircleDashed),
+      ...(videoEnabled() ? [only("withVideo", "Scenes with video", Film)] : []),
+      only("withHotkey", "Scenes with a hotkey", Keyboard),
       ...(filtering() || g.flat
         ? (["separator", { label: "Show everything", icon: X, action: clearFilters }] as MenuItem[])
         : []),

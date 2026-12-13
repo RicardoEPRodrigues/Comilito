@@ -34,7 +34,10 @@
   let { root }: { root: FolderNode } = $props();
 
   const p = $derived(project()!);
-  const inStack = $derived(new Set(p.stack.filter((e) => e.enabled).map((e) => e.scene)));
+  /** Scenes in the tapestry (highlighted), and those of them turned on (a filled dot; turned
+   *  off, an open one). */
+  const inTapestry = $derived(new Set(p.stack.map((e) => e.scene)));
+  const enabled = $derived(new Set(p.stack.filter((e) => e.enabled).map((e) => e.scene)));
   const found = $derived(searching());
   /** One list without folders: search results, or "Ignore folders" for the open folder. */
   const results = $derived(found || ui.grimoire.flat);
@@ -182,7 +185,7 @@
         <span class="card preset" class:editing={editing("preset", preset.id)} class:selected={ui.grimoire.selected === preset.id}>
           <span class="tile" class:loaded><Layers size={16} /></span>
           <span class="text">
-            <span class="name">{preset.name}</span>
+            <span class="name" class:live={loaded}>{preset.name}</span>
             <span class="meta">{results ? `${where(preset.group)} · ` : ""}{sceneNames(preset)}</span>
           </span>
           <button class="icon more" title="Preset options" onclick={(e) => openMenu(e, presetMenu(p, preset), preset.name)}><Ellipsis size={15} /></button>
@@ -210,11 +213,13 @@
         onkeydown={(e) => e.key === "Enter" && addSceneOnTop(scene.id)}
         oncontextmenu={(e) => openMenu(e, sceneMenu(scene), scene.name)}
       >
-        <Capital name={scene.name} size={34} live={inStack.has(scene.id)} />
+        <Capital name={scene.name} size={34} live={inTapestry.has(scene.id)} />
         <span class="text">
-          <span class="name">
+          <span class="name" class:live={inTapestry.has(scene.id)}>
             {scene.name}
-            {#if inStack.has(scene.id)}<i class="dot" title="In the tapestry"></i>{/if}
+            {#if inTapestry.has(scene.id)}
+              <i class="dot" class:off={!enabled.has(scene.id)} title={enabled.has(scene.id) ? "In the tapestry" : "In the tapestry, turned off"}></i>
+            {/if}
           </span>
           {#if results}<span class="meta">{where(scene.group)}</span>{/if}
           <span class="meta"><SceneContents {scene} size={11} /></span>
@@ -369,6 +374,10 @@
     flex-wrap: nowrap;
     gap: 0.4rem;
   }
+  /* In the tapestry, or the loaded preset: the accent colour, what's live. */
+  .name.live {
+    color: var(--accent);
+  }
   .dot {
     display: inline-block;
     width: 0.38rem;
@@ -377,6 +386,10 @@
     border-radius: 50%;
     background: var(--accent);
     vertical-align: middle;
+  }
+  .dot.off {
+    background: none;
+    border: 1px solid var(--accent);
   }
   kbd {
     flex: none;

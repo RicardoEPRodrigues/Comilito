@@ -38,7 +38,10 @@
   let { root, foldersOnly = false }: { root: FolderNode; foldersOnly?: boolean } = $props();
 
   const p = $derived(project()!);
-  const inStack = $derived(new Set(p.stack.filter((e) => e.enabled).map((e) => e.scene)));
+  /** Scenes in the tapestry (highlighted), and those of them turned on (a filled dot; turned
+   *  off, an open one). */
+  const inTapestry = $derived(new Set(p.stack.map((e) => e.scene)));
+  const enabled = $derived(new Set(p.stack.filter((e) => e.enabled).map((e) => e.scene)));
   const open = (path: string) => !isFolded(path);
   /** One list instead of the tree: search results (from the whole Grimoire), or everything in
    *  the open folder and below ("Ignore folders"). Only at the default width; when wider,
@@ -155,6 +158,7 @@
   {@const loaded = p.stackOrigin === preset.id}
   <div
     class="row preset"
+    class:live={loaded}
     class:editing={editing("preset", preset.id)}
     class:selected={ui.grimoire.selected === preset.id}
     style:padding-left="{0.55 + depth * 1.05}rem"
@@ -182,6 +186,7 @@
 {#snippet sceneRow(scene: Scene, depth: number, where: string | null = null)}
   <div
     class="row scene"
+    class:live={inTapestry.has(scene.id)}
     class:target={soundTarget === scene.id}
     class:editing={editing("scene", scene.id)}
     class:selected={ui.grimoire.selected === scene.id}
@@ -201,7 +206,12 @@
     onkeydown={(e) => e.key === "Enter" && addSceneOnTop(scene.id)}
     oncontextmenu={(e) => openMenu(e, sceneMenu(scene), scene.name)}
   >
-    <span class="dot" class:on={inStack.has(scene.id)} title={inStack.has(scene.id) ? "In the tapestry" : ""}></span>
+    <span
+      class="dot"
+      class:in={inTapestry.has(scene.id)}
+      class:on={enabled.has(scene.id)}
+      title={enabled.has(scene.id) ? "In the tapestry" : inTapestry.has(scene.id) ? "In the tapestry, turned off" : ""}
+    ></span>
     <span class="name">{scene.name}{#if where}<span class="where">{where}</span>{/if}</span>
     <span class="contents"><SceneContents {scene} size={11} /></span>
     {#if scene.hotkey}<kbd>{scene.hotkey}</kbd>{/if}
@@ -401,6 +411,10 @@
   .mark.loaded {
     color: var(--accent);
   }
+  /* In the tapestry (a scene) or loaded in it (a preset): the accent colour, what's live. */
+  .row.live .name {
+    color: var(--accent);
+  }
   .dot {
     flex: none;
     width: 0.4rem;
@@ -409,9 +423,11 @@
     border-radius: 50%;
     border: 1px solid var(--side-muted);
   }
+  .dot.in {
+    border-color: var(--accent);
+  }
   .dot.on {
     background: var(--accent);
-    border-color: var(--accent);
   }
   .contents {
     flex: none;

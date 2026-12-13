@@ -13,7 +13,10 @@
   import SceneContents from "./SceneContents.svelte";
 
   const p = $derived(project()!);
-  const inStack = $derived(new Set(p.stack.filter((e) => e.enabled).map((e) => e.scene)));
+  /** Scenes in the tapestry (highlighted), and those of them turned on (a filled dot; turned
+   *  off, an open one). */
+  const inTapestry = $derived(new Set(p.stack.map((e) => e.scene)));
+  const enabled = $derived(new Set(p.stack.filter((e) => e.enabled).map((e) => e.scene)));
 
   let searching = $state(false);
   let query = $state("");
@@ -82,8 +85,8 @@
     ondragend={() => (ui.drag = null)}
     onclick={() => addSceneOnTop(scene.id)}
   >
-    <span class="dot" class:on={inStack.has(scene.id)}></span>
-    <span class="name">{scene.name}</span>
+    <span class="dot" class:in={inTapestry.has(scene.id)} class:on={enabled.has(scene.id)}></span>
+    <span class="name" class:live={inTapestry.has(scene.id)}>{scene.name}</span>
     <span class="contents"><SceneContents {scene} size={11} /></span>
     {#if scene.hotkey}<kbd>{scene.hotkey}</kbd>{/if}
   </button>
@@ -118,8 +121,8 @@
     ondragend={() => (ui.drag = null)}
     onclick={() => loadPreset(preset.id)}
   >
-    <Layers size={13} />
-    <span class="name preset-name">{preset.name}</span>
+    <span class="mark" class:live={p.stackOrigin === preset.id}><Layers size={13} /></span>
+    <span class="name preset-name" class:live={p.stackOrigin === preset.id}>{preset.name}</span>
     {#if p.stackOrigin === preset.id}<span class="loaded">loaded</span>{/if}
   </button>
 {/snippet}
@@ -305,7 +308,14 @@
     background: color-mix(in srgb, var(--side-text) 6%, transparent) !important;
   }
   .row.origin {
-    border-color: var(--side-text);
+    border-color: var(--accent);
+  }
+  /* In the tapestry, or the loaded preset: the accent colour, what's live. */
+  .live {
+    color: var(--accent);
+  }
+  .mark {
+    display: inline-flex;
   }
   .dot {
     flex: none;
@@ -314,9 +324,11 @@
     border-radius: 50%;
     border: 1px solid var(--side-muted);
   }
+  .dot.in {
+    border-color: var(--accent);
+  }
   .dot.on {
-    background: var(--side-text);
-    border-color: var(--side-text);
+    background: var(--accent);
   }
   .name {
     flex: 1;
