@@ -32,6 +32,7 @@ version number and date.
 
 ### Fixed
 
+- **Library:** the count on the selected Sounds or Videos tab is readable again.
 - **Windows:** scrolling past the end of a panel no longer makes the whole window bounce.
 
 ### Changed

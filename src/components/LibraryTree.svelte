@@ -448,8 +448,11 @@
     background: var(--accent);
     color: var(--accent-text);
   }
+  /* The count takes its tab's colour (the general `.n` below is the side panel's muted text,
+     which disappears on the accent of the open tab). */
   .tabs .n {
     font-size: 0.65rem;
+    color: inherit;
     opacity: 0.75;
   }
   .actions {

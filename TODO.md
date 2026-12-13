@@ -4,8 +4,6 @@
 
 ## Feature
 
-### v1.2.0 - The UI update
-
 ### v1.3.0 - The Audio update
 
 - Allow video effects to play audio. If they do, then there should be options to duck the music or to mute all audio while that is playing.
