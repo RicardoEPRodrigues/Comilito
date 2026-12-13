@@ -9,6 +9,8 @@ version number and date.
 
 ## Unreleased
 
+## [1.2.1] - 2026-12-13
+
 ### Added
 
 - **Grimoire:** scenes and presets now live together in one tree, the Grimoire, in place of the
