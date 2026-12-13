@@ -24,6 +24,10 @@ version number and date.
   window with the button at its top (or F6). Wide enough, it shows folders and cards; the
   Effects pad hides when there's no room for it, and a narrow Tapestry becomes a simple list.
 
+### Fixed
+
+- **Windows:** scrolling past the end of a panel no longer makes the whole window bounce.
+
 ### Changed
 
 - **Presets:** dragging a preset into a preset being edited adds its scenes (presets don't

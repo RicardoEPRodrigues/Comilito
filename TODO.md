@@ -2,7 +2,7 @@
 
 ## Bugs
 
-- In Windows, scrolling on the main page (not a scroll area), moves the whole page where it shouldn't. There is no actual scroll, it is just the spring effect the native browser adds.
+- In Windows, scrolling on the main page (not a scroll area), moves the whole page where it shouldn't. There is no actual scroll, it is just the spring effect the native browser adds. (Claude: fixed with `overscroll-behavior: none` on html/body in app.css; needs checking on Windows.)
 
 ## Feature
 
