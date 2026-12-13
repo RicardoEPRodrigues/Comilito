@@ -219,40 +219,40 @@ export async function deletePreset(presetId: string) {
   await run(api.presetDelete(presetId));
 }
 
-export async function newPresetGroup(): Promise<string | null> {
-  const name = await askText("New group", "Name");
-  if (name) await run(api.presetGroupCreate(name));
-  return name;
+// ---- Grimoire folders (decision 0080) ---------------------------------------------------------
+
+/** Asks for a name and creates a folder inside `parent` (null: the top level). Returns its path. */
+export async function newGrimoireFolder(parent: string | null = null): Promise<string | null> {
+  const name = await askText(parent ? `New folder in “${leafOf(parent)}”` : "New folder", "Name");
+  if (!name) return null;
+  return (await run(api.folderCreate(parent, name))) ?? null;
 }
 
-export async function movePresetToNewGroup(presetId: string) {
-  const name = await askText("New group", "Name");
-  if (name) await run(api.presetSetGroup(presetId, name));
+export async function renameGrimoireFolder(path: string) {
+  const name = await askText("Rename folder", "Name", leafOf(path));
+  if (name && name !== leafOf(path)) await run(api.folderRename(path, name));
 }
 
-export async function renamePresetGroup(group: string) {
-  const name = await askText("Rename group", "Name", group);
-  if (name && name !== group) await run(api.presetGroupRename(group, name));
+export async function deleteGrimoireFolder(path: string) {
+  const ok = await confirmAction(
+    `Delete the folder “${leafOf(path)}”?`,
+    "Its scenes, presets and folders are kept: they move up a level.",
+    "Delete folder",
+    true,
+  );
+  if (ok) await run(api.folderDelete(path));
 }
 
-export async function deletePresetGroup(group: string) {
-  const ok = await confirmAction(`Delete the group “${group}”?`, "Its presets are kept, ungrouped.", "Delete group", true);
-  if (ok) await run(api.presetGroupDelete(group));
+/** Asks for a folder name, creates it next to the item's folder, and moves the item there. */
+export async function moveToNewFolder(kind: "scene" | "preset", id: string, parent: string | null) {
+  const path = await newGrimoireFolder(parent);
+  if (!path) return;
+  await run(kind === "scene" ? api.sceneSetGroup(id, path) : api.presetSetGroup(id, path));
 }
 
-export async function renameSceneGroup(group: string) {
-  const name = await askText("Rename group", "Name", group);
-  if (name && name !== group) await run(api.sceneGroupRename(group, name));
-}
-
-export async function ungroupScenes(group: string) {
-  const ok = await confirmAction(`Ungroup “${group}”?`, "Its scenes are kept, without a group.", "Ungroup", false);
-  if (ok) await run(api.sceneGroupUngroup(group));
-}
-
-export async function moveSceneToNewGroup(sceneId: string) {
-  const name = await askText("New group", "Name");
-  if (name) await run(api.sceneSetGroup(sceneId, name));
+/** The last part of a folder path: the name shown for it. */
+export function leafOf(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1);
 }
 
 // ---- Sounds -----------------------------------------------------------------------------------

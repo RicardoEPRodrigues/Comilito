@@ -33,7 +33,7 @@
   const p = $derived(project());
   const origin = $derived(p?.stackOrigin ? presetById(p.stackOrigin) : undefined);
   const canUpdate = $derived(ui.snapshot?.stackStatus === "modified" && !!origin);
-  const groups = $derived(ui.snapshot?.presetGroups ?? []);
+  const folders = $derived(ui.snapshot?.grimoireFolders ?? []);
 
   let choice = $state<"update" | "new">("new");
   let name = $state("");
@@ -139,10 +139,10 @@
               onkeydown={(e) => e.key === "Enter" && save()} />
           </label>
           <label class="field">
-            <span class="caps">Group</span>
-            <input bind:value={group} list="preset-groups" placeholder="Ungrouped" disabled={choice !== "new"} />
-            <datalist id="preset-groups">
-              {#each groups as g (g)}<option value={g}></option>{/each}
+            <span class="caps">Folder</span>
+            <input bind:value={group} list="preset-folders" placeholder="Top level" disabled={choice !== "new"} />
+            <datalist id="preset-folders">
+              {#each folders as f (f)}<option value={f}></option>{/each}
             </datalist>
           </label>
         </div>

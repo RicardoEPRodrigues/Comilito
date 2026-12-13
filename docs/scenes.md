@@ -137,6 +137,49 @@ A **preset** is a saved stack (its entries, order and enabled state) with a name
   reordering scenes still asks.
 - **Dragging a preset** into the stack inserts its scenes at the drop position.
 
+## The Grimoire
+
+The left column ([0080](decisions/0080-the-grimoire.md)): every scene and preset in one tree of
+folders. Each folder lists its folders, then its presets, then its scenes, by name.
+
+```
+  Grimoire  50 scenes · 9 presets               [▌▌]
+  [Search scenes, presets or sounds   ] [filter]
+  ▾ Sessions                                     4
+      ≣ Session 3 · Arrival in Barovia     4 scenes
+  ▾ Barovia                                      8
+      ≣ A quiet night in Barovia           3 scenes
+      ● Castle gate              ♪1 ≋2 ⚡3     [C]
+      ○ Church of Barovia        ♪1 ≋2
+  ▸ Vallaki                                     10
+    ○ Silence                                  [0]
+  [+ New scene] [New preset] [New folder]
+```
+
+- A **scene**: a dot (filled while it's in the tapestry), its name, what it holds, its hotkey.
+  Double-click adds it on top; drag it into the tapestry, or drop sounds and videos on it.
+- A **preset**: a layers icon (in the accent colour while it's loaded), its name in italics and
+  how many scenes it has. Double-click loads it; dragging it into the tapestry inserts its
+  scenes; right-click → *Edit* opens it in the Tapestry's place.
+- A click selects a scene or preset. Clicking a folder opens or folds it and makes it the
+  **open folder**.
+- **New preset** saves the tapestry as a preset. **New scene** and **New folder** put it at the
+  top level, or in the open folder when the Grimoire is wider.
+
+Its **width** is free: drag its edge (double-click it for the default), or use the toggle at
+its top right (or **F6**) to go between the default width and half the window. The window
+adapts to the room:
+
+| Room | Grimoire | Tapestry | Effects |
+|---|---|---|---|
+| Default width | the tree | full | shown |
+| Wider (from 520 px) | folders, and the open folder as cards | full, editable | shown while there's room |
+| So wide the Tapestry is under 440 px | folders and more columns of cards | a list: reorder, on/off, remove; entries don't open | hidden |
+
+The toggle shows which of the three it is. Opening a scene or a preset to edit it while the
+Tapestry is a list widens the Tapestry to half the window.
+The width and the open folder are remembered.
+
 ## Controls
 
 The stack is the focus, and it's driven mainly by drag and drop.
@@ -146,7 +189,9 @@ The stack is the focus, and it's driven mainly by drag and drop.
 | Add a scene | drag it from the list into the stack, at any position (top, bottom, between two scenes) |
 | Add a sound to a scene | drag it from the Sounds tab onto the scene in the stack (music joins the playlist, ambience becomes a layer, effects go on the pad) |
 | Add a sound or video to the top scene | double-click it in the Library drawer (or its quick search): it goes to the top-most enabled scene of the stack, or to the scene open on the scene page ([0075](decisions/0075-scenes-edited-in-place.md)) |
-| Scene groups | ⋯ on a group heading (or right-click it): new scene in the group, rename, ungroup. A scene's ⋯ menu has *Move to group*; or drag a scene onto a group's heading or one of its scenes (onto an ungrouped scene to leave its group) |
+| Folders | scenes and presets share the Grimoire's folders, nested as deep as wanted (see [The Grimoire](#the-grimoire)). ⋯ on a folder (or right-click it): new scene here, new folder inside, rename, move up a level, delete (what's in it moves up a level). A scene's or preset's menu has *Move to folder*; or drag it onto a folder, or onto anything in a folder. Folders can be dragged into other folders, or onto empty space for the top level |
+| Find a scene | type in the Grimoire's search field (names, and the names of the sounds and videos in scenes): one list from the whole Grimoire. The filter button next to it shows only scenes or only presets (in their folders), or scenes in the tapestry, in no preset, with video or with a hotkey; *Ignore folders* turns any of these into one list of what's in the open folder and the folders inside it |
+| Widen the Grimoire | drag its edge to any width, or the toggle at its top right / **F6** (Preferences › Behaviour › Shortcuts) for half the window and back. Double-click the edge for the default width |
 | Import audio files | drop them onto the window from the file manager; after choosing a category and folder, copies go into the project |
 | Remove a sound from a scene | expand the entry in the stack and press ✕ next to the layer, or on the track, video or effect chip (it shows on hover); the sound stays in the library |
 | Reorder a playlist or the effects | expand the entry and drag the chips |
@@ -158,7 +203,8 @@ The stack is the focus, and it's driven mainly by drag and drop.
 | Remove the top scene | **Backspace** (can be changed in Preferences › Behaviour › Shortcuts) |
 | Add on top | right-click a scene → *Add on top* |
 | Switch stack | right-click a scene → *Switch stack to this scene* (the stack becomes just this scene) |
-| Replace with preset | right-click a preset → *Replace stack* |
+| Replace with preset | double-click a preset, or right-click it → *Load* |
+| Edit a preset | right-click it → *Edit*: it opens in the Tapestry's place. Drag scenes into it; a preset dragged into it adds its scenes (presets don't nest) |
 | Scene hotkey | not in the stack → added on top; in the stack → toggles enabled/disabled |
 | Touch screen | hold a scene, preset, entry, sound, video or chip for a moment until it lifts, then drag it as with a mouse. A quick swipe still scrolls; a tap is a click; held and let go without moving opens its menu ([0079](decisions/0079-touch-drag-and-drop.md)) |
 | Effect hotkey | set on the effect (sound editor) or video effect (its page in the Library); right-click a pad button → *Edit in the Library*. While the effect is on the pad, its key does what clicking its button does; otherwise nothing. Pad buttons show their key. A key used twice: Preferences shortcut first, then a scene, then an effect ([0077](decisions/0077-effect-hotkeys.md)) |
@@ -202,7 +248,8 @@ or preset load it's the top scene's.
  ⏯ Space   Master ▮▮▮▮▮▮▯   Music ▮▮▮▮▯   Ambience ▮▮▮▯   Effects ▮▮▮▮▮
 ```
 
-- **Library** (left): presets and scenes, grouped (for example "Wilderness", "Session 3").
+- **Grimoire** (left): presets and scenes in folders (for example "Wilderness", "Session 3"); see
+  [The Grimoire](#the-grimoire).
 - **Stack** (centre): top of the stack at the top. `⠿` is the drag handle. Clicking an entry
   expands it to show and edit the whole scene ([0075](decisions/0075-scenes-edited-in-place.md)):
   - sections **Music**, **Ambience** (each layer's *effective* volume and a live slider),
@@ -214,7 +261,7 @@ or preset load it's the top scene's.
   - a footer: Transition, Hotkey, Group, then *Below*: Mute, the duck level, and
     *Duck ambience* / *Silence music* / *Hide video* when the scene has none of its own.
   - every change applies at once. A scene that isn't in the stack is edited on its **scene
-    page** (Edit in the Scenes list, a new scene, a preset), which shows the same sections.
+    page** (Edit in the Grimoire, a new scene, a preset), which shows the same sections.
 - **Effects pad** (right): buttons for the enabled scenes' effects.
 - **Mixer bar** (bottom): play/pause, the project's master volume, and the top scene's Music,
   Ambience and Effects volumes (labelled with its name; with no enabled scene, the project's).

@@ -16,6 +16,7 @@ export function hotkeyUsers(key: string | undefined, exceptId: string): string[]
   const shortcuts = ui.prefs?.shortcuts;
   if (same(shortcuts?.removeTopScene)) users.push("Remove the top scene (Preferences)");
   if (same(shortcuts?.restartInterface)) users.push("Restart the interface (Preferences)");
+  if (same(shortcuts?.toggleGrimoireWidth)) users.push("Widen or narrow the Grimoire (Preferences)");
   for (const s of p.scenes) if (s.id !== exceptId && same(s.hotkey)) users.push(`scene “${s.name}”`);
   for (const s of p.sounds) if (s.id !== exceptId && s.category === "effects" && same(s.hotkey)) users.push(`effect “${s.name}”`);
   for (const v of p.videos ?? []) if (v.id !== exceptId && kindOf(v) === "effect" && same(v.hotkey)) users.push(`video effect “${v.name}”`);

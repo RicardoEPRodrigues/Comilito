@@ -9,6 +9,28 @@ version number and date.
 
 ## Unreleased
 
+### Added
+
+- **Grimoire:** scenes and presets now live together in one tree, the Grimoire, in place of the
+  Scenes and Presets tabs (in the mini player too). Folders can be nested, and a folder can hold
+  scenes and presets side by side. Presets show with a layers icon and their name in italics.
+  A click selects a scene or preset, a double-click adds the scene on top or loads the preset,
+  and a preset is edited from its menu (Edit).
+- **Grimoire:** a search field (scene and preset names, and the sounds and videos in scenes) and
+  a filter menu: only scenes or only presets, or scenes in the tapestry, in no preset, with
+  video or with a hotkey, kept in their folders. *Ignore folders* lists them all in one list
+  instead, from the open folder and the folders inside it.
+- **Grimoire:** drag its edge to any width, or toggle between its default width and half the
+  window with the button at its top (or F6). Wide enough, it shows folders and cards; the
+  Effects pad hides when there's no room for it, and a narrow Tapestry becomes a simple list.
+
+### Changed
+
+- **Presets:** dragging a preset into a preset being edited adds its scenes (presets don't
+  nest).
+- Scene and preset groups became Grimoire folders. A scene's *Group* setting is now *Folder*,
+  and takes a path such as `Barovia/Village`.
+
 ## [1.2.0] - 2026-12-11
 
 ### Added

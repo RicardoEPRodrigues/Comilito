@@ -42,6 +42,10 @@
   import Watermark from "./Watermark.svelte";
   import { EnableSweep } from "../lib/enableSweep.svelte";
 
+  /** While the Grimoire is wide (decision 0080): a plain list. Entries can be reordered, turned
+   *  on and off and removed, but don't open; editing comes back with more room. */
+  let { compact = false }: { compact?: boolean } = $props();
+
   const snapshot = $derived(ui.snapshot!);
   const project = $derived(snapshot.project!);
   const displayed = $derived([...project.stack].reverse());
@@ -269,7 +273,9 @@
         {/if}
       </div>
       <p class="hint">
-        {#if snapshot.playback.transport === "stopped" && n > 0}
+        {#if compact}
+          Narrow the Grimoire to open and edit the scenes here.
+        {:else if snapshot.playback.transport === "stopped" && n > 0}
           Press <kbd>Space</kbd> to start. Higher scenes play over the ones below.
         {:else}
           Scenes woven together, top over bottom. Drag scenes or sounds here.
@@ -339,7 +345,7 @@
             title="Enable / disable (or middle-click or Ctrl-click the scene, and drag over others to do the same to them)"
           />
           <Capital name={scene?.name ?? "?"} live={live} />
-          <button class="text" title={meta(entry, scene)} onclick={() => toggleExpanded(entry.id)}>
+          <button class="text" title={meta(entry, scene)} onclick={() => !compact && toggleExpanded(entry.id)}>
             <span class="name">{scene?.name ?? "?"}</span>
             {#if !entry.enabled || !scene}
               <span class="meta">{meta(entry, scene)}</span>
@@ -373,9 +379,11 @@
               <span class="status" title="Hides the video of the scenes below"><Film size={11} /><span class="label">Hides video</span></span>
             {/if}
           {/if}
-          <button class="icon" title={expanded.has(entry.id) ? "Collapse" : "Show sounds"} onclick={() => toggleExpanded(entry.id)}>
-            {#if expanded.has(entry.id)}<ChevronUp size={18} />{:else}<ChevronDown size={18} />{/if}
-          </button>
+          {#if !compact}
+            <button class="icon" title={expanded.has(entry.id) ? "Collapse" : "Show sounds"} onclick={() => toggleExpanded(entry.id)}>
+              {#if expanded.has(entry.id)}<ChevronUp size={18} />{:else}<ChevronDown size={18} />{/if}
+            </button>
+          {/if}
           <button class="icon" title="Remove from tapestry" onclick={() => run(api.stackRemove(entry.id))}><X size={18} /></button>
         </div>
 
@@ -384,7 +392,7 @@
           <div class="drop-hint"><Plus size={14} />Release to add “{dragged}” to {scene?.name}</div>
         {/if}
 
-        {#if expanded.has(entry.id) && scene}
+        {#if expanded.has(entry.id) && scene && !compact}
           <div class="details" transition:fold>
             <SceneDetails sceneId={scene.id} entryId={entry.id} />
           </div>

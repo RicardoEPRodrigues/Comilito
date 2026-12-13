@@ -190,9 +190,7 @@ export const api = {
   updateScene: (scene: Scene) => invoke<void>("update_scene", { scene }),
   duplicateScene: (id: string) => invoke<string>("duplicate_scene", { id }),
   deleteScene: (id: string) => invoke<void>("delete_scene", { id }),
-  sceneGroupRename: (from: string, to: string) => invoke<void>("scene_group_rename", { from, to }),
   sceneSetGroup: (sceneId: string, group: string | null) => invoke<void>("scene_set_group", { sceneId, group }),
-  sceneGroupUngroup: (name: string) => invoke<void>("scene_group_ungroup", { name }),
   addSoundToScene: (sceneId: string, soundId: string) =>
     invoke<void>("add_sound_to_scene", { sceneId, soundId }),
   removeSoundFromScene: (sceneId: string, soundId: string) =>
@@ -227,9 +225,11 @@ export const api = {
   presetSetGroup: (presetId: string, group: string | null) =>
     invoke<void>("preset_set_group", { presetId, group }),
   presetDelete: (presetId: string) => invoke<void>("preset_delete", { presetId }),
-  presetGroupCreate: (name: string) => invoke<void>("preset_group_create", { name }),
-  presetGroupRename: (from: string, to: string) => invoke<void>("preset_group_rename", { from, to }),
-  presetGroupDelete: (name: string) => invoke<void>("preset_group_delete", { name }),
+  // Grimoire folders (decision 0080): paths like "Barovia/Village", shared by scenes and presets.
+  folderCreate: (parent: string | null, name: string) => invoke<string>("grimoire_folder_create", { parent, name }),
+  folderRename: (path: string, name: string) => invoke<string>("grimoire_folder_rename", { path, name }),
+  folderMove: (path: string, into: string | null) => invoke<string>("grimoire_folder_move", { path, into }),
+  folderDelete: (path: string) => invoke<void>("grimoire_folder_delete", { path }),
 
   // Tools and downloads
   toolsStatus: () => invoke<ToolsStatus>("tools_status"),

@@ -103,6 +103,7 @@ sound / scene value  →  if not set: project default  →  (always set; copied 
 |---|---|
 | Remove the top scene from the tapestry | Backspace (any key except Space, Esc and /; or none) |
 | Restart the interface (decision 0044) | F5. Works with a dialog open, and in a text field when the key doesn't type anything. In the video window it restarts only that window |
+| Widen or narrow the Grimoire (decision 0080) | F6: from the default width to half the window, and from any wider width back |
 
 ### Appearance
 
@@ -137,7 +138,7 @@ App `preferences.json` (`src-tauri/src/prefs.rs`), with its defaults:
     "askAppMenu": true,
     "checkForUpdates": true
   },
-  "shortcuts": { "removeTopScene": "Backspace", "restartInterface": "F5" },
+  "shortcuts": { "removeTopScene": "Backspace", "restartInterface": "F5", "toggleGrimoireWidth": "F6" },
   "appearance": {
     "mode": "system",
     "theme": "codex",

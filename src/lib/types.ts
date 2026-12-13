@@ -244,7 +244,8 @@ export interface Project {
   /** Bottom to top. */
   stack: StackEntry[];
   stackPresets: StackPreset[];
-  presetGroups?: string[];
+  /** The Grimoire's folders that exist even while empty (decision 0080). */
+  grimoireFolders?: string[];
   stackOrigin?: string;
   defaults: ProjectDefaults;
   backups: BackupSettings;
@@ -330,7 +331,8 @@ export interface Snapshot {
   /** The video effect playing in the video window. */
   videoEffect: string | null;
   stackStatus: StackStatus;
-  presetGroups: string[];
+  /** Every Grimoire folder, as paths ("Barovia/Village"), sorted (decision 0080). */
+  grimoireFolders: string[];
 }
 
 export interface ProjectSummary {
@@ -382,7 +384,7 @@ export interface Preferences {
     checkForUpdates: boolean;
   };
   /** `KeyboardEvent.key` values; "" means the shortcut is off. */
-  shortcuts: { removeTopScene: string; restartInterface: string };
+  shortcuts: { removeTopScene: string; restartInterface: string; toggleGrimoireWidth: string };
   appearance: Appearance;
   video: VideoPrefs;
   newProjectDefaults: {

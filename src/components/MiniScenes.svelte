@@ -1,14 +1,15 @@
 <script lang="ts">
-  // The mini player's drawer of scenes and presets (decision 0049), under its Tapestry.
+  // The mini player's drawer with the Grimoire (decisions 0049 and 0080), under its Tapestry:
+  // the same folders, each holding presets and scenes.
   // Made to be used fast: a single click adds a scene on top of the tapestry, or loads a preset
   // (the full layout needs a double-click, because a click there selects). Both can also be
   // dragged into the tapestry above. The chevron folds the drawer down to its header.
   // Editing scenes and presets needs the full window, so there are no menus for that here.
-  import { ChevronDown, ChevronUp, Layers, Search, X } from "@lucide/svelte";
+  import { ChevronDown, ChevronRight, ChevronUp, Folder, FolderOpen, Layers, Search, X } from "@lucide/svelte";
   import { addSceneOnTop, loadPreset } from "../lib/actions";
+  import { buildTree, filtering, isFolded, toggleFold, type FolderNode } from "../lib/grimoire";
   import { project, remember, ui } from "../lib/store.svelte";
   import type { Scene, StackPreset } from "../lib/types";
-  import GroupHeading from "./GroupHeading.svelte";
   import SceneContents from "./SceneContents.svelte";
 
   const p = $derived(project()!);
@@ -16,22 +17,10 @@
 
   let searching = $state(false);
   let query = $state("");
-  const matches = (name: string) => name.toLowerCase().includes(query.trim().toLowerCase());
-
-  /** Items without a group first, then the groups by name; only those matching the search. */
-  function grouped<T extends { name: string; group?: string | null }>(items: T[]) {
-    const sorted = items.filter((i) => matches(i.name)).sort((a, b) => a.name.localeCompare(b.name));
-    const groups = new Map<string, T[]>();
-    for (const i of sorted) if (i.group) groups.set(i.group, [...(groups.get(i.group) ?? []), i]);
-    return { ungrouped: sorted.filter((i) => !i.group), groups: [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)) };
-  }
-  const scenes = $derived(grouped<Scene>(p.scenes));
-  const presets = $derived(grouped<StackPreset>(p.stackPresets));
-
-  function select(tab: "scenes" | "presets") {
-    ui.leftTab = tab;
-    remember("leftTab", tab);
-  }
+  const filter = $derived({ search: query, show: "all" as const, only: null, flat: false });
+  const root = $derived(buildTree(p, ui.snapshot?.grimoireFolders ?? [], filter));
+  /** While searching, every folder shows what it has left. */
+  const open = (path: string) => filtering(filter) || !isFolded(path);
 
   function toggleOpen() {
     ui.miniDrawerOpen = !ui.miniDrawerOpen;
@@ -100,6 +89,25 @@
   </button>
 {/snippet}
 
+{#snippet folderRow(node: FolderNode, depth: number)}
+  <button class="folder" style:padding-left="{0.2 + depth * 0.9}rem" onclick={() => toggleFold(node.path)} aria-expanded={open(node.path)}>
+    {#if open(node.path)}<ChevronDown size={13} /><FolderOpen size={14} />{:else}<ChevronRight size={13} /><Folder size={14} />{/if}
+    <span class="name">{node.name}</span>
+    <span class="count">{node.count}</span>
+  </button>
+{/snippet}
+
+{#snippet level(node: FolderNode, depth: number)}
+  {#each node.folders as folder (folder.path)}
+    {@render folderRow(folder, depth)}
+    {#if open(folder.path)}
+      <div class="inside" style:margin-left="{0.5 + depth * 0.9}rem">{@render level(folder, depth + 1)}</div>
+    {/if}
+  {/each}
+  {#each node.presets as preset (preset.id)}{@render presetRow(preset)}{/each}
+  {#each node.scenes as scene (scene.id)}{@render sceneRow(scene)}{/each}
+{/snippet}
+
 {#snippet presetRow(preset: StackPreset)}
   <button
     class="row"
@@ -111,7 +119,7 @@
     onclick={() => loadPreset(preset.id)}
   >
     <Layers size={13} />
-    <span class="name">{preset.name}</span>
+    <span class="name preset-name">{preset.name}</span>
     {#if p.stackOrigin === preset.id}<span class="loaded">loaded</span>{/if}
   </button>
 {/snippet}
@@ -127,7 +135,7 @@
       class:active={resizing !== null}
       role="separator"
       aria-orientation="horizontal"
-      aria-label="Resize the scenes and presets"
+      aria-label="Resize the Grimoire"
       title="Drag to resize · double-click for the default size"
       onpointerdown={resizeStart}
       onpointermove={resizeMove}
@@ -137,13 +145,10 @@
     ></div>
   {/if}
   <div class="head">
-    <button class="icon fold" title={ui.miniDrawerOpen ? "Hide scenes and presets" : "Show scenes and presets"} onclick={toggleOpen}>
+    <button class="icon fold" title={ui.miniDrawerOpen ? "Hide the Grimoire" : "Show the Grimoire"} onclick={toggleOpen}>
       {#if ui.miniDrawerOpen}<ChevronDown size={16} />{:else}<ChevronUp size={16} />{/if}
     </button>
-    <div class="tabs" role="tablist">
-      <button role="tab" class:active={ui.leftTab === "scenes"} aria-selected={ui.leftTab === "scenes"} onclick={() => select("scenes")}>Scenes</button>
-      <button role="tab" class:active={ui.leftTab === "presets"} aria-selected={ui.leftTab === "presets"} onclick={() => select("presets")}>Presets</button>
-    </div>
+    <button class="title display" onclick={toggleOpen}>Grimoire</button>
     <span class="spacer"></span>
     <button class="icon" class:on={searching} title={searching ? "Stop searching" : "Search"} onclick={toggleSearch}>
       {#if searching}<X size={14} />{:else}<Search size={14} />{/if}
@@ -152,26 +157,15 @@
   {#if ui.miniDrawerOpen}
     {#if searching}
       <!-- svelte-ignore a11y_autofocus -->
-      <input class="search" type="search" placeholder={ui.leftTab === "scenes" ? "Find a scene" : "Find a preset"} bind:value={query} autofocus />
+      <input class="search" type="search" placeholder="Find a scene, preset or sound" bind:value={query} autofocus />
     {/if}
     <div class="list">
-      {#if ui.leftTab === "scenes"}
-        {#if !p.scenes.length}<p class="empty">No scenes yet. Make them in the full window.</p>{/if}
-        {#each scenes.ungrouped as scene (scene.id)}{@render sceneRow(scene)}{/each}
-        {#each scenes.groups as [group, items] (group)}
-          <GroupHeading id={`scene:${group}`} name={group} count={items.length}>
-            {#each items as scene (scene.id)}{@render sceneRow(scene)}{/each}
-          </GroupHeading>
-        {/each}
-      {:else}
-        {#if !p.stackPresets.length}<p class="empty">No presets yet. Save the tapestry as one in the full window.</p>{/if}
-        {#each presets.ungrouped as preset (preset.id)}{@render presetRow(preset)}{/each}
-        {#each presets.groups as [group, items] (group)}
-          <GroupHeading id={`preset:${group}`} name={group} count={items.length}>
-            {#each items as preset (preset.id)}{@render presetRow(preset)}{/each}
-          </GroupHeading>
-        {/each}
+      {#if !p.scenes.length && !p.stackPresets.length}
+        <p class="empty">No scenes yet. Make them in the full window.</p>
+      {:else if root.count === 0}
+        <p class="empty">Nothing matches.</p>
       {/if}
+      {@render level(root, 0)}
     </div>
   {/if}
 </section>
@@ -227,25 +221,47 @@
   .head .icon.on {
     color: var(--side-text);
   }
-  .tabs {
-    display: flex;
-    gap: 1rem;
-  }
-  .tabs button {
+  .title {
     border: none;
-    border-bottom: 2px solid transparent;
-    border-radius: 0;
-    padding: 0.2rem 0 0.4rem;
-    font-size: 0.62rem;
+    background: none !important;
+    padding: 0.15rem 0 0.35rem;
+    font-size: 1.05rem;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--side-text);
+  }
+  .folder {
+    flex: none;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.4rem;
+    border: none;
+    background: none;
+    color: var(--side-text);
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: left;
+  }
+  .folder:hover {
+    background: color-mix(in srgb, var(--side-text) 6%, transparent) !important;
+  }
+  .count {
+    font-size: 0.7rem;
+    font-weight: 400;
     color: var(--side-muted);
   }
-  .tabs button:hover {
-    background: none !important;
-    color: var(--side-text);
+  .inside {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
   }
-  .tabs button.active {
-    color: var(--side-text);
-    border-bottom-color: var(--side-text);
+  .preset-name {
+    font-style: italic;
   }
   .spacer {
     flex: 1;

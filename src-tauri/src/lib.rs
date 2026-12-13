@@ -7,6 +7,7 @@ mod crop;
 mod desktop;
 mod downloads;
 mod flatpak;
+mod grimoire;
 mod logging;
 mod media_controls;
 mod mini_player;
@@ -428,9 +429,7 @@ pub fn run() {
             commands::create_scene,
             commands::update_scene,
             commands::duplicate_scene,
-            commands::scene_group_rename,
             commands::scene_set_group,
-            commands::scene_group_ungroup,
             commands::delete_scene,
             commands::set_layer_volume,
             commands::add_sound_to_scene,
@@ -451,9 +450,10 @@ pub fn run() {
             commands::preset_duplicate,
             commands::preset_set_group,
             commands::preset_delete,
-            commands::preset_group_create,
-            commands::preset_group_rename,
-            commands::preset_group_delete,
+            commands::grimoire_folder_create,
+            commands::grimoire_folder_rename,
+            commands::grimoire_folder_move,
+            commands::grimoire_folder_delete,
             commands::stack_clear,
             commands::toggle_play,
             commands::stop_all,

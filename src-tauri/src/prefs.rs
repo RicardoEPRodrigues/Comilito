@@ -188,6 +188,8 @@ pub struct Shortcuts {
     pub remove_top_scene: String,
     /// Reloads the interface (both windows), for when it gets stuck (decision 0044).
     pub restart_interface: String,
+    /// Widens the Grimoire to half the window, or back to its default width (decision 0080).
+    pub toggle_grimoire_width: String,
 }
 
 impl Default for Shortcuts {
@@ -195,6 +197,7 @@ impl Default for Shortcuts {
         Self {
             remove_top_scene: "Backspace".into(),
             restart_interface: "F5".into(),
+            toggle_grimoire_width: "F6".into(),
         }
     }
 }

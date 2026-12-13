@@ -4,6 +4,7 @@
   import { listen } from "@tauri-apps/api/event";
   import {
     ask,
+    toggleGrimoireWidth,
     dismissNotice,
     init,
     leaveFocus,
@@ -235,6 +236,9 @@
       e.preventDefault();
       const top = p.stack[p.stack.length - 1];
       if (top) run(api.stackRemove(top.id));
+    } else if (isShortcut(e, ui.prefs?.shortcuts.toggleGrimoireWidth) && ui.view === "tapestry" && !ui.mini.on) {
+      e.preventDefault();
+      toggleGrimoireWidth();
     } else if (!e.ctrlKey && !e.altKey && !e.metaKey) {
       const key = e.key.toLowerCase();
       const scene = p.scenes.find((s) => s.hotkey?.toLowerCase() === key);

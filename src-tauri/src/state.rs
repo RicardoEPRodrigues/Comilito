@@ -227,8 +227,8 @@ pub struct Snapshot {
     pub video_window_open: bool,
     pub video_effect: Option<String>,
     pub stack_status: StackStatus,
-    /// Preset groups in display order (including empty ones).
-    pub preset_groups: Vec<String>,
+    /// The Grimoire's folders, sorted by path (decision 0080).
+    pub grimoire_folders: Vec<String>,
     /// How long the category volumes take to reach `mix.volumes` (see `OpenProject`).
     pub levels_fade_ms: u32,
 }
@@ -478,7 +478,7 @@ impl AppState {
                 video_window_open: self.video_window_open,
                 video_effect: self.video_effect.clone(),
                 stack_status: open.project.stack_status(),
-                preset_groups: open.project.all_preset_groups(),
+                grimoire_folders: open.project.all_grimoire_folders(),
                 levels_fade_ms: open.levels_fade_ms,
             },
             None => Snapshot {
@@ -495,7 +495,7 @@ impl AppState {
                 video_window_open: self.video_window_open,
                 video_effect: None,
                 stack_status: StackStatus::Empty,
-                preset_groups: Vec::new(),
+                grimoire_folders: Vec::new(),
                 levels_fade_ms: 0,
             },
         }

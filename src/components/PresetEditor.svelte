@@ -1,7 +1,8 @@
 <script lang="ts">
   // Edits a preset in place (decision 0017), the way the tapestry itself is edited, without
   // touching the live tapestry: reorder, enable/disable, remove, and drag scenes in from the
-  // Scenes tab. Clicking a scene opens it in the scene editor, with the preset in the
+  // Grimoire. A preset dragged in adds its scenes, not itself: presets don't nest (decision
+  // 0080). Clicking a scene opens it in the scene editor, with the preset in the
   // breadcrumbs. Changes are kept in a draft until Save (in the context bar).
   import { GripVertical, Pencil, Replace, X } from "@lucide/svelte";
   import { api } from "../lib/api";
@@ -20,7 +21,7 @@
   let draft = $state(snap(original));
   let saved = $state(fingerprint(snap(original)));
   const dirty = $derived(fingerprint($state.snapshot(draft)) !== saved);
-  const groups = $derived(ui.snapshot?.presetGroups ?? []);
+  const folders = $derived(ui.snapshot?.grimoireFolders ?? []);
   const p = $derived(project()!);
 
   // Shown top first; stored bottom first like the tapestry.
@@ -54,8 +55,11 @@
     };
   });
 
+  /** Scenes, presets (another one's scenes go in) and this preset's own entries. */
+  const accepts = () => ui.drag?.kind === "scene" || ui.drag?.kind === "presetEntry" || (ui.drag?.kind === "preset" && ui.drag.id !== id);
+
   function dragOverEntry(e: DragEvent, index: number) {
-    if (ui.drag?.kind !== "scene" && ui.drag?.kind !== "presetEntry") return;
+    if (!accepts()) return;
     e.preventDefault();
     e.stopPropagation();
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -71,6 +75,10 @@
     ui.drag = null;
     if (drag?.kind === "scene") {
       draft.stack.splice(index, 0, { scene: drag.id, enabled: true });
+    } else if (drag?.kind === "preset" && drag.id !== id) {
+      // Its scenes, as they are in it (on or off), at the drop position.
+      const other = presetById(drag.id);
+      if (other) draft.stack.splice(index, 0, ...structuredClone($state.snapshot(other.stack)));
     } else if (drag?.kind === "presetEntry") {
       const [moved] = draft.stack.splice(drag.index, 1);
       if (drag.index < index) index--;
@@ -87,7 +95,7 @@
   class="editor"
   role="list"
   ondragover={(e) => {
-    if (ui.drag?.kind !== "scene" && ui.drag?.kind !== "presetEntry") return;
+    if (!accepts()) return;
     e.preventDefault();
     if (dropIndex === null) dropIndex = 0;
   }}
@@ -100,10 +108,10 @@
       <span class="caps muted">Preset · {draft.stack.length} scene{draft.stack.length === 1 ? "" : "s"} · editing doesn't change the live tapestry</span>
     </div>
     <label class="field group">
-      <span class="caps">Group</span>
-      <input bind:value={draft.group} list="preset-groups-edit" placeholder="Ungrouped" />
-      <datalist id="preset-groups-edit">
-        {#each groups as g (g)}<option value={g}></option>{/each}
+      <span class="caps">Folder</span>
+      <input bind:value={draft.group} list="preset-folders-edit" placeholder="Top level" />
+      <datalist id="preset-folders-edit">
+        {#each folders as f (f)}<option value={f}></option>{/each}
       </datalist>
     </label>
     <button class="primary" onclick={() => loadPreset(id)} disabled={dirty} title={dirty ? "Save first" : "Replace the tapestry with this preset"}>
@@ -114,7 +122,7 @@
 
   <div class="entries">
     {#if draft.stack.length === 0}
-      <div class="empty">Drag scenes here from the Scenes tab.</div>
+      <div class="empty">Drag scenes here from the Grimoire (a preset adds its scenes).</div>
     {/if}
     {#each displayed as { entry, index } (index)}
       {@const scene = sceneById(entry.scene)}

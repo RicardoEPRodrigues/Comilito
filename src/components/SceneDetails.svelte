@@ -8,7 +8,7 @@
   //       Crowd murmur   ━━━━━━○──  70%  ✕
   //   ▸ ⛰ AMBIENCE VIDEO 4   ▶ Tavern interior · every 10 min
   //   ▸ ⚡ EFFECTS 19   Door creak, Bar fight, …
-  //   TRANSITION 3 s  HOTKEY 3  GROUP Barovia │ BELOW [mute] to 30%
+  //   TRANSITION 3 s  HOTKEY 3  FOLDER Barovia │ BELOW [mute] to 30%
   //
   // A section folds to one line that says what matters (sceneSections.svelte.ts remembers which
   // are open). Music and videos have no volume, so they're chips that wrap, not rows.
@@ -191,7 +191,7 @@
   }
 
   // ---- Settings ----
-  const groupList = $derived([...new Set(p.scenes.map((s) => s.group).filter(Boolean))] as string[]);
+  const folderList = $derived(ui.snapshot?.grimoireFolders ?? []);
   function captureHotkey(e: KeyboardEvent) {
     if (e.key === "Tab") return;
     e.preventDefault();
@@ -459,8 +459,8 @@
         <input class="key" readonly value={scene.hotkey ?? ""} placeholder="none" onkeydown={captureHotkey} />
         {#if hotkeyTakenBy.length}<span class="warn" title={`Also used by ${hotkeyTakenBy.join(", ")}`}>also {hotkeyTakenBy.join(", ")}</span>{/if}
       </label>
-      <label class="setting" title="Scenes with the same group are listed together">
-        <span class="caps">Group</span>
+      <label class="setting" title="Its folder in the Grimoire: a path such as Barovia/Village">
+        <span class="caps">Folder</span>
         <input
           class="group"
           list="groups-{uid}"
@@ -472,7 +472,7 @@
           }}
         />
         <datalist id="groups-{uid}">
-          {#each groupList as g (g)}<option value={g}></option>{/each}
+          {#each folderList as g (g)}<option value={g}></option>{/each}
         </datalist>
       </label>
       <span class="divider" aria-hidden="true"></span>

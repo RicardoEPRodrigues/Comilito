@@ -2,11 +2,14 @@
 
 ## Bugs
 
+- In Windows, scrolling on the main page (not a scroll area), moves the whole page where it shouldn't. There is no actual scroll, it is just the spring effect the native browser adds.
+
 ## Feature
 
 ### v1.2.0 - The UI update
 
-- have a library page/library drawer like experience for scenes and presets. (implement in 1.2.1)
+- Consider colors for scenes based on the capital letter they use.
+- Use new filter in all places.
 
 ### v1.3.0 - The Audio update
 
@@ -17,6 +20,7 @@
 
 - Expand the sample project.
 - Create a first time experience.
+- Nested presets: let a preset hold another preset. Until then, adding a preset to a preset adds its scenes (scene library design in pencil/comilito.pen).
 
 ### v1.5.0 - The plugin update
 
@@ -31,6 +35,10 @@
 ## Left to do or to check (added by Claude)
 
 ### Documented but not built yet
+
+- Grimoire (decision 0080): folders are sorted by name; ordering them by hand isn't possible.
+- Grimoire: the designs have a "Recent" filter and "Recently used" sort for scenes, which need
+  scenes to remember when they were last used (a new optional field).
 
 
 ### Docs out of date

@@ -20,7 +20,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::{
-    bundle,
+    bundle, grimoire,
     prefs::Preferences,
     project::{
         BackupSettings, Category, Layer, Playlist, PresetEntry, ProjectDefaults, Scene, Shelf, Sound, StackEntry,
@@ -1355,10 +1355,11 @@ pub fn create_scene(
 ) -> Result<String, String> {
     let mut s = lock(&state)?;
     let id = new_id("scn");
+    let group = group.as_deref().and_then(grimoire::normalize);
     s.open_mut()?.project.scenes.push(Scene {
         id: id.clone(),
         name,
-        group: group.filter(|g| !g.trim().is_empty()),
+        group,
         hotkey: None,
         music: None,
         ambience: Vec::new(),
@@ -1390,7 +1391,14 @@ pub fn update_scene(scene: Scene, app: AppHandle, state: AppStateRef) -> Result<
         .find(|sc| sc.id == scene.id)
         .ok_or("that scene no longer exists")?;
     let transition = millis(scene.transition_ms.unwrap_or(open.project.defaults.transition_ms));
+    let mut scene = scene;
+    scene.group = scene.group.as_deref().and_then(grimoire::normalize);
+    // A folder the scene leaves stays in the Grimoire, as when it's moved there.
+    let left = existing.group.clone().filter(|old| scene.group.as_ref() != Some(old));
     *existing = scene;
+    if let Some(old) = left {
+        open.project.remember_grimoire_folder(&old);
+    }
     // Drop references to sounds that don't exist, in case the UI sent a stale id.
     open.project.remove_dangling_references();
     let problems = s.project_changed(transition.min(Duration::from_millis(500)));
@@ -1417,52 +1425,21 @@ pub fn duplicate_scene(id: String, app: AppHandle, state: AppStateRef) -> Result
     Ok(new_scene_id)
 }
 
-/// Scene groups have no list of their own: a group is just the `group` name its scenes share.
-/// So renaming one renames it on every scene in it, and renaming it to an existing group's
-/// name merges the two (unlike preset groups, which can be empty and so are stored).
-#[tauri::command]
-pub fn scene_group_rename(from: String, to: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
-    let to = to.trim().to_string();
-    if to.is_empty() {
-        return Err("the group needs a name".into());
-    }
-    let mut s = lock(&state)?;
-    for scene in &mut s.open_mut()?.project.scenes {
-        if scene.group.as_deref() == Some(from.as_str()) {
-            scene.group = Some(to.clone());
-        }
-    }
-    s.project_changed(Duration::ZERO);
-    emit_state(&app, &s, Vec::new());
-    Ok(())
-}
-
-/// Moves one scene into a group (or out of any group, with `None`).
+/// Moves one scene into a Grimoire folder, a path like "Barovia/Village" (or to the top level,
+/// with `None`). The folder it leaves stays, even if it's now empty.
 #[tauri::command]
 pub fn scene_set_group(scene_id: String, group: Option<String>, app: AppHandle, state: AppStateRef) -> Result<(), String> {
-    let group = group.map(|g| g.trim().to_string()).filter(|g| !g.is_empty());
+    let group = group.as_deref().and_then(grimoire::normalize);
     let mut s = lock(&state)?;
-    let open = s.open_mut()?;
-    let scene = open
-        .project
+    let project = &mut s.open_mut()?.project;
+    let scene = project
         .scenes
         .iter_mut()
         .find(|sc| sc.id == scene_id)
         .ok_or("that scene no longer exists")?;
-    scene.group = group;
-    s.project_changed(Duration::ZERO);
-    emit_state(&app, &s, Vec::new());
-    Ok(())
-}
-
-/// "Ungroup": the group's scenes are kept, without a group.
-#[tauri::command]
-pub fn scene_group_ungroup(name: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
-    let mut s = lock(&state)?;
-    for scene in &mut s.open_mut()?.project.scenes {
-        if scene.group.as_deref() == Some(name.as_str()) {
-            scene.group = None;
-        }
+    let old = std::mem::replace(&mut scene.group, group);
+    if let Some(old) = old {
+        project.remember_grimoire_folder(&old);
     }
     s.project_changed(Duration::ZERO);
     emit_state(&app, &s, Vec::new());
@@ -1790,12 +1767,7 @@ pub fn preset_save(name: String, group: Option<String>, app: AppHandle, state: A
     let mut s = lock(&state)?;
     let project = &mut s.open_mut()?.project;
     let id = new_id("pre");
-    let group = group.map(|g| g.trim().to_string()).filter(|g| !g.is_empty());
-    if let Some(g) = &group
-        && !project.preset_groups.contains(g)
-    {
-        project.preset_groups.push(g.clone());
-    }
+    let group = group.as_deref().and_then(grimoire::normalize);
     let stack = project.stack_as_preset_entries();
     project.stack_presets.push(StackPreset {
         id: id.clone(),
@@ -1945,7 +1917,8 @@ pub fn preset_duplicate(preset_id: String, app: AppHandle, state: AppStateRef) -
     Ok(id)
 }
 
-/// "Move to group": `None` (or an empty name) means Ungrouped.
+/// Moves a preset into a Grimoire folder (`None`, or an empty path: the top level). The
+/// folder it leaves stays, even if it's now empty.
 #[tauri::command]
 pub fn preset_set_group(
     preset_id: String,
@@ -1954,14 +1927,11 @@ pub fn preset_set_group(
     state: AppStateRef,
 ) -> Result<(), String> {
     let mut s = lock(&state)?;
-    let group = group.map(|g| g.trim().to_string()).filter(|g| !g.is_empty());
-    let project = &mut s.open_mut()?.project;
-    if let Some(g) = &group
-        && !project.preset_groups.contains(g)
-    {
-        project.preset_groups.push(g.clone());
+    let group = group.as_deref().and_then(grimoire::normalize);
+    let old = std::mem::replace(&mut preset_mut(&mut s, &preset_id)?.group, group);
+    if let Some(old) = old {
+        s.open_mut()?.project.remember_grimoire_folder(&old);
     }
-    preset_mut(&mut s, &preset_id)?.group = group;
     s.project_changed(Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(())
@@ -1978,62 +1948,53 @@ pub fn preset_delete(preset_id: String, app: AppHandle, state: AppStateRef) -> R
     Ok(())
 }
 
+// ---- Grimoire folders (decision 0080) -------------------------------------------------------
+
+/// Creates a folder inside `parent` (`None`: the top level) and returns its path.
 #[tauri::command]
-pub fn preset_group_create(name: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
-    let name = name.trim().to_string();
-    if name.is_empty() {
-        return Err("the group needs a name".into());
-    }
+pub fn grimoire_folder_create(
+    parent: Option<String>,
+    name: String,
+    app: AppHandle,
+    state: AppStateRef,
+) -> Result<String, String> {
     let mut s = lock(&state)?;
-    let project = &mut s.open_mut()?.project;
-    if project.all_preset_groups().contains(&name) {
-        return Err(format!("there's already a group named \"{name}\""));
-    }
-    project.preset_groups.push(name);
+    let path = s.open_mut()?.project.create_grimoire_folder(parent.as_deref(), &name)?;
     s.project_changed(Duration::ZERO);
     emit_state(&app, &s, Vec::new());
-    Ok(())
+    Ok(path)
 }
 
-/// Renames a preset group (and every preset in it).
+/// Renames a folder in place; what's inside goes with it. Returns the new path.
 #[tauri::command]
-pub fn preset_group_rename(from: String, to: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
-    let to = to.trim().to_string();
-    if to.is_empty() {
-        return Err("the group needs a name".into());
-    }
+pub fn grimoire_folder_rename(path: String, name: String, app: AppHandle, state: AppStateRef) -> Result<String, String> {
     let mut s = lock(&state)?;
-    let project = &mut s.open_mut()?.project;
-    if to != from && project.all_preset_groups().contains(&to) {
-        return Err(format!("there's already a group named \"{to}\""));
-    }
-    project.preset_groups = project.all_preset_groups();
-    for g in &mut project.preset_groups {
-        if *g == from {
-            *g = to.clone();
-        }
-    }
-    for preset in &mut project.stack_presets {
-        if preset.group.as_deref() == Some(from.as_str()) {
-            preset.group = Some(to.clone());
-        }
-    }
+    let new_path = s.open_mut()?.project.rename_grimoire_folder(&path, &name)?;
     s.project_changed(Duration::ZERO);
     emit_state(&app, &s, Vec::new());
-    Ok(())
+    Ok(new_path)
 }
 
-/// Deletes a preset group. Its presets are kept, ungrouped.
+/// Moves a folder into another one (`None`: the top level). Returns the new path.
 #[tauri::command]
-pub fn preset_group_delete(name: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
+pub fn grimoire_folder_move(
+    path: String,
+    into: Option<String>,
+    app: AppHandle,
+    state: AppStateRef,
+) -> Result<String, String> {
     let mut s = lock(&state)?;
-    let project = &mut s.open_mut()?.project;
-    project.preset_groups.retain(|g| *g != name);
-    for preset in &mut project.stack_presets {
-        if preset.group.as_deref() == Some(name.as_str()) {
-            preset.group = None;
-        }
-    }
+    let new_path = s.open_mut()?.project.move_grimoire_folder(&path, into.as_deref())?;
+    s.project_changed(Duration::ZERO);
+    emit_state(&app, &s, Vec::new());
+    Ok(new_path)
+}
+
+/// Deletes a folder, not what's in it: its scenes, presets and folders move up a level.
+#[tauri::command]
+pub fn grimoire_folder_delete(path: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
+    let mut s = lock(&state)?;
+    s.open_mut()?.project.delete_grimoire_folder(&path);
     s.project_changed(Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(())

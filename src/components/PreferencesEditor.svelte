@@ -504,6 +504,10 @@
               <span>Restart the interface (if something gets stuck)</span>
               <KeyInput value={draft.shortcuts.restartInterface} onchange={(k) => (draft!.shortcuts.restartInterface = k)} />
             </div>
+            <div class="row">
+              <span>Widen the Grimoire to half the window, or back to its default width</span>
+              <KeyInput value={draft.shortcuts.toggleGrimoireWidth} onchange={(k) => (draft!.shortcuts.toggleGrimoireWidth = k)} />
+            </div>
             <p class="muted small">Space (pause), Esc (stop all) and / (search) are fixed. A scene or effect hotkey on the same key is ignored.</p>
           </section>
         {:else if page === "appearance"}

@@ -3,7 +3,8 @@
   //
   //   header
   //   context bar (breadcrumbs, while editing something or in the Library)
-  //   Scenes/Presets | Tapestry or an in-place editor | Effects     ← "tapestry" view
+  //   Grimoire | Tapestry or an in-place editor | Effects            ← "tapestry" view
+  //   (wider Grimoire, decision 0080: Grimoire | Tapestry, no Effects)
   //   …or the full-screen Library workspace                        ← "library" view
   //   Library drawer (tapestry view only)
   //   mixer bar
@@ -14,10 +15,10 @@
   import { videoEnabled } from "../lib/video";
   import { api } from "../lib/api";
   import { exportProject, relinkFromFolder } from "../lib/actions";
-  import { askText, confirmAction, run, setMiniPlayer, showView, ui } from "../lib/store.svelte";
+  import { askText, confirmAction, run, setGrimoireShare, setMiniPlayer, showView, ui, type GrimoireMode } from "../lib/store.svelte";
   import ContextBar from "./ContextBar.svelte";
   import EffectsPad from "./EffectsPad.svelte";
-  import LeftPanel from "./LeftPanel.svelte";
+  import Grimoire from "./Grimoire.svelte";
   import LibraryDrawer from "./LibraryDrawer.svelte";
   import LibraryWorkspace from "./LibraryWorkspace.svelte";
   import MixerBar from "./MixerBar.svelte";
@@ -51,6 +52,62 @@
     });
   });
   const mini = $derived(ui.mini.on);
+
+  // ---- The Grimoire's width (decision 0080) ----
+  // Its edge is a divider that can be dragged to any width (double-click: back to the
+  // default). The rest of the window adapts to the room it leaves:
+  //   - the Grimoire shows folders and cards once it's wide enough for both (SPLIT_AT);
+  //   - the Effects pad shows while the Tapestry keeps enough room beside it (EFFECTS_ROOM);
+  //   - the Tapestry becomes a list, without opening scenes, when it gets narrow (LIST_BELOW).
+  const SPLIT_AT = 520;
+  const EFFECTS_ROOM = 800;
+  const LIST_BELOW = 440;
+  /** The Tapestry keeps at least this much room when the divider is dragged. */
+  const TAPESTRY_MIN = 280;
+  let mainWidth = $state(0);
+  let grimoireWidth = $state(0);
+  /** The Grimoire's width in px while the divider is dragged. */
+  let dragWidth = $state<number | null>(null);
+
+  const share = $derived(ui.grimoireShare);
+  const custom = $derived(dragWidth !== null || share !== null);
+  const showEffects = $derived(!custom || mainWidth - grimoireWidth >= EFFECTS_ROOM);
+  // The Effects column is between 13 and 17rem; 15rem is near enough to decide on.
+  const centreWidth = $derived(mainWidth - grimoireWidth - (showEffects ? 240 : 0));
+  const mode = $derived<GrimoireMode>(grimoireWidth < SPLIT_AT ? "default" : centreWidth < LIST_BELOW ? "wide" : "half");
+  $effect(() => {
+    ui.grimoireMode = mode;
+  });
+
+  const columns = $derived.by(() => {
+    if (!custom) return null; // the stylesheet's default columns
+    const px = dragWidth ?? Math.max(200, Math.min(mainWidth - TAPESTRY_MIN, share! * mainWidth));
+    return `${Math.round(px)}px 0 1fr${showEffects ? " minmax(13rem, 17rem)" : ""}`;
+  });
+
+  function dividerDown(e: PointerEvent) {
+    if (e.button !== 0) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    e.preventDefault();
+  }
+  function dividerMove(e: PointerEvent) {
+    const el = e.currentTarget as HTMLElement;
+    if (!el.hasPointerCapture(e.pointerId)) return;
+    const left = el.parentElement!.getBoundingClientRect().left;
+    dragWidth = Math.max(200, Math.min(mainWidth - TAPESTRY_MIN, e.clientX - left));
+  }
+  function dividerUp() {
+    if (dragWidth === null || !mainWidth) return;
+    const px = dragWidth;
+    dragWidth = null;
+    setGrimoireShare(px / mainWidth);
+  }
+
+  // Editing a scene or preset needs an editable Tapestry: a Grimoire so wide that the Tapestry
+  // is only a list steps back to half the window.
+  $effect(() => {
+    if (ui.focus && mode === "wide") untrack(() => setGrimoireShare(0.5));
+  });
 
   const snapshot = $derived(ui.snapshot!);
   const project = $derived(snapshot.project!);
@@ -153,18 +210,32 @@
       <LibraryWorkspace />
     </main>
   {:else}
-    <main>
-      <LeftPanel />
+    <main bind:clientWidth={mainWidth} class:dragging={dragWidth !== null} style:grid-template-columns={columns}>
+      <div class="grimoire-slot" bind:clientWidth={grimoireWidth}><Grimoire split={mode !== "default"} /></div>
+      <div
+        class="divider"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize the Grimoire"
+        title="Drag to resize the Grimoire · double-click for its default width"
+        onpointerdown={dividerDown}
+        onpointermove={dividerMove}
+        onpointerup={dividerUp}
+        onpointercancel={dividerUp}
+        ondblclick={() => setGrimoireShare(null)}
+      ></div>
       <section class="centre">
         {#if ui.focus?.kind === "scene"}
           {#key ui.focus.id}<SceneEditor id={ui.focus.id} />{/key}
         {:else if ui.focus?.kind === "preset"}
           {#key ui.focus.id}<PresetEditor id={ui.focus.id} />{/key}
         {:else}
-          <TapestryPanel />
+          <TapestryPanel compact={mode === "wide"} />
         {/if}
       </section>
-      {#if ui.focus?.kind === "preset" || (ui.focus?.kind === "scene" && ui.focus.from)}
+      {#if !showEffects}
+        <!-- No room for the Effects column beside a wide Grimoire; it's back when narrowed. -->
+      {:else if ui.focus?.kind === "preset" || (ui.focus?.kind === "scene" && ui.focus.from)}
         <PresetOutline />
       {:else}
         <EffectsPad />
@@ -260,13 +331,46 @@
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(15rem, 19rem) 1fr minmax(13rem, 17rem);
+    /* Grimoire, divider (no width of its own), centre, Effects. */
+    grid-template-columns: minmax(15rem, 19rem) 0 1fr minmax(13rem, 17rem);
   }
   /* Under 1100 px the side columns take their narrow size, leaving the Tapestry the room. */
   @media (max-width: 1100px) {
     main {
-      grid-template-columns: 14rem 1fr 12rem;
+      grid-template-columns: 14rem 0 1fr 12rem;
     }
+  }
+  .grimoire-slot {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .grimoire-slot > :global(*) {
+    flex: 1;
+  }
+  main.dragging {
+    cursor: ew-resize;
+    user-select: none;
+  }
+  /* The divider takes no room: its grip straddles the Grimoire's edge. */
+  .divider {
+    position: relative;
+    z-index: 6;
+  }
+  .divider::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -4px;
+    width: 8px;
+    cursor: ew-resize;
+    touch-action: none;
+  }
+  .divider:hover::before,
+  main.dragging .divider::before {
+    background: linear-gradient(90deg, transparent 3px, var(--accent) 3px, var(--accent) 5px, transparent 5px);
   }
   main.library {
     display: flex;

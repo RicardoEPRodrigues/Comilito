@@ -131,8 +131,13 @@ On the project:
   Backups are filed by it ([0058](decisions/0058-backups-filed-by-project-id.md)). Files without
   one get one the first time they're opened (saved at once); a duplicated or imported project
   gets a new one. Older versions of the app ignore it.
-- `presetGroups`: preset groups in display order, including empty ones; each preset may have a
-  `group` (decision 0017).
+- `grimoireFolders` (added 2026-12-13, still version 2): the Grimoire's folders that exist even
+  while empty ([0080](decisions/0080-the-grimoire.md)). A folder is a path, parts separated by
+  `/` (`"Barovia/Village"`); each scene's and preset's optional `group` is the folder it's in.
+  Folders named by a scene or preset, and the folders above them, exist without being listed.
+  Older versions of the app show a nested folder as a group named after the whole path.
+- `presetGroups`: preset groups from before 0080 (decision 0017). Still read, and merged into
+  `grimoireFolders` on load, but no longer written.
 - `stackOrigin`: the preset the current stack was loaded from or last saved to, for
   "From … · Modified", Update and Revert.
 

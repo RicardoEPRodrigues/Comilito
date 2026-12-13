@@ -1,6 +1,6 @@
 <script lang="ts">
   // A scene's page in the centre panel (decision 0017), for scenes that aren't in the tapestry
-  // too: a new scene, one opened from the Scenes list, a preset or a sound. It shows the same
+  // too: a new scene, one opened from the Grimoire, a preset or a sound. It shows the same
   // details as an expanded tapestry entry (SceneDetails.svelte), and like there every change
   // applies at once (decision 0075). While this page is open, double-clicking a sound or video
   // in the Library adds it here (actions.ts, addToTargetScene).

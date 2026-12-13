@@ -153,9 +153,13 @@ pub struct Project {
     pub stack: Vec<StackEntry>,
     #[serde(default)]
     pub stack_presets: Vec<StackPreset>,
-    /// Preset groups in display order. A group also exists while a preset names it; this
-    /// list adds the order and keeps groups that are still empty ("New group").
+    /// The Grimoire's folders, shared by scenes and presets (decision 0080). A folder also
+    /// exists while a scene or preset names it; this list keeps the ones that are empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub grimoire_folders: Vec<String>,
+    /// Preset groups from files saved before decision 0080: read, merged into
+    /// `grimoire_folders` on load, and no longer written.
+    #[serde(default, skip_serializing)]
     pub preset_groups: Vec<String>,
     /// The preset the current stack was loaded from (or last saved to), to show
     /// "From Forest Ambush · modified" and offer Update / Revert (decision 0017).
@@ -644,6 +648,7 @@ impl Project {
             scenes: Vec::new(),
             stack: Vec::new(),
             stack_presets: Vec::new(),
+            grimoire_folders: Vec::new(),
             preset_groups: Vec::new(),
             stack_origin: None,
             defaults,
@@ -724,20 +729,6 @@ impl Project {
         } else {
             StackStatus::Unsaved
         }
-    }
-
-    /// Every preset group, in display order: the stored order first, then any group a
-    /// preset names that isn't in the list yet (for example, from a hand-edited file).
-    pub fn all_preset_groups(&self) -> Vec<String> {
-        let mut groups = self.preset_groups.clone();
-        for preset in &self.stack_presets {
-            if let Some(g) = &preset.group
-                && !groups.contains(g)
-            {
-                groups.push(g.clone());
-            }
-        }
-        groups
     }
 
     /// A sound's settings with project defaults filled in for anything it doesn't set.

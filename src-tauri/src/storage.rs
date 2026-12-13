@@ -155,6 +155,7 @@ pub fn parse_project(text: &str) -> Result<Project, String> {
     let mut project: Project = serde_json::from_value(value)
         .map_err(|e| format!("comilito.json has an unexpected shape: {e}"))?;
     project.format_version = FORMAT_VERSION;
+    project.merge_preset_groups();
     project.remove_dangling_references();
     Ok(project)
 }

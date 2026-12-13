@@ -23,7 +23,7 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0014](0014-html5-drag-and-drop.md) | Hand-written HTML5 drag and drop for the stack | Accepted (file drops on Linux: 0022) | 2026-11-13 |
 | [0015](0015-loudness-normalization.md) | Loudness normalization with EBU R128 | Accepted | 2026-11-13 |
 | [0016](0016-themes-and-desktop-accent.md) | Switchable themes, custom themes and the desktop accent colour | Accepted (theme files: 0025) | 2026-11-13 |
-| [0017](0017-library-drawer-and-presets-tab.md) | Presets get their own tab; sounds become a collapsible Library drawer | Partly proposed | 2026-11-13 |
+| [0017](0017-library-drawer-and-presets-tab.md) | Presets get their own tab; sounds become a collapsible Library drawer | Partly proposed (Presets tab superseded by 0080) | 2026-11-13 |
 | [0018](0018-library-workspace.md) | A full-screen Library workspace for editing sounds | Accepted | 2026-11-13 |
 | [0019](0019-download-audio-from-urls.md) | Download audio from video sites and direct URLs (no streaming) | Accepted (ffmpeg source superseded by 0051) | 2026-11-13 |
 | [0020](0020-cropping-sounds.md) | Crop sounds in the app, saving a copy or overwriting | Accepted | 2026-11-13 |
@@ -85,6 +85,7 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0077](0077-effect-hotkeys.md) | Effects and video effects have hotkeys, set on the effect, working while it's on the pad | Accepted | 2026-12-10 |
 | [0078](0078-resizable-mini-scenes-drawer.md) | The mini player's Scenes / Presets drawer can be resized | Accepted (amends 0049) | 2026-12-10 |
 | [0079](0079-touch-drag-and-drop.md) | Touch drag and drop: hold, then drag, sent as HTML5 drag events | Accepted (amends 0014) | 2026-12-11 |
+| [0080](0080-the-grimoire.md) | The Grimoire: one tree of folders for scenes and presets, at any width | Accepted (supersedes the Presets tab of 0017) | 2026-12-13 |
 | [0053](0053-nvidia-decoders-in-the-appimage.md) | Carry NVIDIA's GStreamer decoders in the AppImage | Accepted | 2026-11-19 |
 
 ## Template

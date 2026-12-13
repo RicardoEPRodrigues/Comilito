@@ -71,7 +71,13 @@ export type Drag =
   | { kind: "video"; id: string }
   | { kind: "folder"; category: Shelf; folder: string }
   | { kind: "presetEntry"; index: number }
+  | { kind: "grimoireFolder"; path: string }
   | null;
+
+/** What the Grimoire's width makes of the window (decision 0080), worked out from the room
+ *  everything gets (Workspace.svelte): the default (a tree, with the Effects pad), wider (folders
+ *  and cards; the Tapestry stays editable), or so wide the Tapestry becomes a list. */
+export type GrimoireMode = "default" | "half" | "wide";
 
 export type SmartList = "all" | "images" | "favourites" | "recent" | "unused" | "missing" | "mayNotPlay";
 
@@ -117,7 +123,26 @@ export const ui = $state({
   editing: null as Editing,
   focus: null as Focus,
   view: "tapestry" as "tapestry" | "library",
-  leftTab: remembered<"scenes" | "presets">("leftTab", "scenes"),
+  /** The Grimoire's width as a share of the window's (0.5 = half), once dragged; null = the
+   *  default column. Any width works: the layout adapts to it. */
+  grimoireShare: remembered<number | null>("grimoireShare", null),
+  /** What that width makes of the layout; set by Workspace.svelte. */
+  grimoireMode: "default" as GrimoireMode,
+  // Same as `library`: change its fields, never replace the object.
+  grimoire: {
+    search: "",
+    /** The filter menu: everything, only scenes or only presets, narrowed by `only`. */
+    show: "all" as "all" | "scenes" | "presets",
+    only: null as null | "inTapestry" | "inNoPreset" | "withVideo" | "withHotkey",
+    /** "Ignore folders": everything in the open folder and the folders inside it that passes
+     *  the other filters, in one list. */
+    flat: false,
+    /** The open folder ("" = the top level): its contents fill the right side when the
+     *  Grimoire is wider, and "Ignore folders" lists what's in it. */
+    folder: remembered<string>("grimoireFolder", ""),
+    /** The scene or preset last clicked, highlighted. */
+    selected: null as string | null,
+  },
   drawerOpen: remembered<boolean>("drawerOpen", true),
   /** The Sounds or Videos tab (decision 0039): in the Library workspace, and in the drawer
    *  (remembered separately: one is for organising, the other for dragging into scenes). */
@@ -129,11 +154,11 @@ export const ui = $state({
    *  narrow for the full layout (see Workspace.svelte). */
   mini: { on: false, onTop: false, canStayOnTop: true } as MiniPlayer,
   miniTab: remembered<"tapestry" | "effects">("miniTab", "tapestry"),
-  /** The mini player's Scenes / Presets drawer (its tab is `leftTab`, shared with the full layout). */
+  /** The mini player's drawer with the Grimoire's scenes and presets. */
   miniDrawerOpen: remembered<boolean>("miniDrawerOpen", true),
   /** Its height in px once resized (dragging its top edge); null = half the room. */
   miniDrawerHeight: remembered<number | null>("miniDrawerHeight", null),
-  /** Scene / preset group headings the user folded away. */
+  /** Grimoire folders (`grimoire:<path>`) and other headings the user folded away. */
   collapsed: remembered<string[]>("collapsed", []),
   // Components keep a reference to this object (`const lib = ui.library`), so change its
   // fields (or Object.assign) and never replace it: they'd keep editing the old object.
@@ -298,6 +323,18 @@ export async function setMiniPlayer(on: boolean, resize = true) {
 export async function setMiniOnTop(onTop: boolean) {
   const mini = await run(api.setMiniOnTop(onTop));
   if (mini) ui.mini = mini;
+}
+
+/** Sets the Grimoire's width as a share of the window's (null: the default) and remembers it. */
+export function setGrimoireShare(share: number | null) {
+  ui.grimoireShare = share;
+  remember("grimoireShare", share);
+}
+
+/** The width toggle (and its shortcut): any wider width goes back to the default, and the
+ *  default opens to half the window. */
+export function toggleGrimoireWidth() {
+  setGrimoireShare(ui.grimoireMode === "default" ? 0.5 : null);
 }
 
 /** Opens something in the centre panel, after leaving whatever was open. */
