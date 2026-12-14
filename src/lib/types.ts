@@ -122,6 +122,12 @@ export interface Video {
   panZoom?: boolean;
   /** An image used as a video effect: how long it shows (seconds). Missing: 5. */
   effectSeconds?: number;
+  /** A video effect that plays its own sound (decision 0086). Missing: picture only. */
+  sound?: boolean;
+  /** What the rest of the mix does while that sound plays. Missing: "duckMusic". */
+  whileSound?: OthersWhileSound;
+  /** The music's level while ducked for it. Missing: the project's duck level. */
+  soundDuckLevel?: number;
   source?: Source;
   lastUsed?: string;
 }
@@ -134,7 +140,13 @@ export interface VideoInfo {
   durationMs: number;
   /** WebM with VP8, VP9 or AV1: plays in every webview. Others are offered for conversion. */
   playsEverywhere: boolean;
+  /** Whether the file has a sound track (decision 0086). Missing: not looked at yet. */
+  hasAudio?: boolean;
+  /** Its codec, e.g. "opus". */
+  audioCodec?: string;
 }
+
+export type OthersWhileSound = "nothing" | "duckMusic" | "muteAll";
 
 /** A scene's videos. The settings are overrides; missing follows `defaults.video`. */
 export interface VideoPlaylist {
@@ -263,6 +275,16 @@ export interface TargetMix {
   video: VideoTarget | null;
   /** Video effects of the enabled scenes, top scene first. */
   videoEffects: string[];
+  /** The playing video effect's sound, if it keeps one (decision 0086). */
+  videoSound: VideoSound | null;
+}
+
+export interface VideoSound {
+  videoId: string;
+  /** The video window's volume for it, 0 to 1 (master × the scene's Ambience volume). */
+  volume: number;
+  /** How much each category is turned down meanwhile. */
+  others: PerCategory<number>;
 }
 
 /** A scene's playlist with the inherited settings filled in (decision 0035). */
@@ -475,6 +497,8 @@ export interface DownloadRequest {
   videoHeight?: number | null;
   /** For a video: ambience video or video effect. */
   videoKind?: VideoKind;
+  /** For a video effect: download its sound too (decision 0086). */
+  videoSound?: boolean;
 }
 
 export interface DownloadJob {

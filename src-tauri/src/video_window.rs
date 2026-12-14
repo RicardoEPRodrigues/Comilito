@@ -260,6 +260,7 @@ pub async fn play_video_effect(id: String, app: AppHandle, state: AppStateRef<'_
     if s.video_effect.is_some() && !s.video_window_open {
         open(&app, &mut s)?;
     }
+    s.video_effect_changed();
     emit_state(&app, &s, Vec::new());
     Ok(())
 }
@@ -270,6 +271,7 @@ pub fn video_effect_ended(id: String, app: AppHandle, state: AppStateRef) -> Res
     let mut s = lock(&state)?;
     if s.video_effect.as_deref() == Some(id.as_str()) {
         s.video_effect = None;
+        s.video_effect_changed();
         emit_state(&app, &s, Vec::new());
     }
     Ok(())

@@ -14,6 +14,10 @@ version number and date.
 - **Music:** skip to the next or previous track with the buttons beside play and stop (in the
   mixer bar and the mini player) or the media keys. Previous starts the track again when it's
   more than 3 seconds in.
+- **Video effects with sound:** a video effect can play its own sound. Tick *With sound* when
+  adding or downloading it, or turn it on on its page in the Library. It plays at its scene's
+  Ambience volume, and meanwhile the music ducks (or everything else keeps playing, or goes
+  silent: chosen per effect). Conversions and trims keep the sound of these effects.
 
 ## [1.2.1] - 2026-12-13
 

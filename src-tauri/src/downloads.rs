@@ -151,6 +151,14 @@ pub struct DownloadRequest {
     /// For a video: ambience video or video effect (decision 0039).
     #[serde(default)]
     pub video_kind: VideoKind,
+    /// For a video effect: download its sound too, and play it (decision 0086).
+    #[serde(default)]
+    pub video_sound: bool,
+}
+
+/// Whether a download is a video effect that keeps its sound (decision 0086).
+fn keeps_sound(request: &DownloadRequest) -> bool {
+    request.video_height.is_some() && request.video_kind == VideoKind::Effect && request.video_sound
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -572,10 +580,18 @@ fn run(app: &AppHandle, id: &str, request: &DownloadRequest, _dir: &Path) -> Res
     cmd.arg(&request.url)
         .args(["--no-playlist", "--newline", "--no-warnings", "--no-mtime", "--color", "never"]);
     match request.video_height {
-        // The picture only (decision 0035), preferring WebM so it plays without converting.
+        // The picture only (decision 0035), preferring WebM so it plays without converting. A
+        // video effect that keeps its sound (decision 0086) gets the best sound track too,
+        // merged in: WebM with WebM (Opus) sound stays WebM, anything else becomes an MKV,
+        // which is then offered for conversion like any video that may not play.
         Some(height) => {
             let limit = if height > 0 { format!("[height<={height}]") } else { String::new() };
-            cmd.args(["-f", &format!("bv{limit}[ext=webm]/bv{limit}/b{limit}")])
+            let format = if keeps_sound(request) {
+                format!("bv{limit}[ext=webm]+ba[ext=webm]/bv{limit}+ba/b{limit}")
+            } else {
+                format!("bv{limit}[ext=webm]/bv{limit}/b{limit}")
+            };
+            cmd.args(["-f", &format])
                 .arg("-o")
                 .arg(tmp.join("video.%(ext)s"));
         }
@@ -865,6 +881,7 @@ fn finish(app: &AppHandle, id: &str, request: &DownloadRequest, dir: &Path, resu
             }
             let mut video = crate::video::new_video(request.name.trim().to_string(), info, request.video_kind);
             video.source = Some(source);
+            video.sound = keeps_sound(request);
             let video_id = video.id.clone();
             open.project.videos.push(video);
             return Ok(Some(video_id));
@@ -1005,6 +1022,7 @@ mod tests {
             replace: None,
             video_height: None,
             video_kind: VideoKind::Ambience,
+            video_sound: false,
         };
         let saved = vec![
             SavedDownload { id: "dl-kept".into(), project_dir: project.clone(), request: request("kept") },
@@ -1069,3 +1087,4 @@ mod online {
         assert_eq!(direct.ext, "ogg");
     }
 }
+

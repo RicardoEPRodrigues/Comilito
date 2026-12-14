@@ -19,7 +19,7 @@ use tauri::{AppHandle, Emitter};
 use crate::{
     audio::{AudioEngine, PlaybackInfo, VOLUME_SMOOTHING},
     bundle,
-    mix::{TargetMix, target_mix},
+    mix::{TargetMix, target_mix, video_effect_sound},
     prefs::{self, Preferences},
     project::{PerCategory, Project, Sound, StackStatus},
     storage,
@@ -412,6 +412,7 @@ impl AppState {
         open.dirty_since.get_or_insert_with(Instant::now);
         open.changed_since_backup = true;
         open.mix = target_mix(&open.project);
+        open.mix.video_sound = video_effect_sound(&open.project, &open.mix, self.video_effect.as_deref());
         // The category volumes follow the top scene, so a stack change can change them too;
         // they fade along with the sounds.
         let levels_fade = transition.max(VOLUME_SMOOTHING);
@@ -419,6 +420,19 @@ impl AppState {
         self.engine.apply_levels(&open.project, &open.mix, levels_fade);
         self.engine
             .apply_mix(&open.project, &open.dir, &open.mix, transition)
+    }
+
+    /// Call after a video effect starts or ends (`self.video_effect` changed): its sound, if it
+    /// keeps one, ducks or mutes the rest of the mix (decision 0086). The project itself is
+    /// unchanged, so nothing is marked for saving.
+    pub fn video_effect_changed(&mut self) {
+        /// Quick, like a duck when a scene comes in, but without a jump.
+        const FADE: Duration = Duration::from_millis(300);
+        let Some(open) = &mut self.open else {
+            return;
+        };
+        open.mix.video_sound = video_effect_sound(&open.project, &open.mix, self.video_effect.as_deref());
+        self.engine.apply_levels(&open.project, &open.mix, FADE);
     }
 
     /// Plays through another output (`None`: the system default). kira can't move a running

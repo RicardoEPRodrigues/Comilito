@@ -92,6 +92,9 @@ fn handle_event(app: &AppHandle, event: MediaControlEvent) {
         MediaControlEvent::Stop => {
             let fade = Duration::from_millis(s.prefs.playback.stop_fade_ms as u64);
             s.engine.stop_all(fade);
+            // As Esc: the video effect ends too, and its sound's ducking with it.
+            s.video_effect = None;
+            s.video_effect_changed();
             emit_state(app, &s, Vec::new());
         }
         MediaControlEvent::Raise => {

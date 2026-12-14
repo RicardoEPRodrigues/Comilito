@@ -285,13 +285,15 @@ impl AudioEngine {
     // ---- Mixer levels -------------------------------------------------------------------
 
     /// Applies the project's master volume and the mix's category volumes (those of the
-    /// top-most enabled scene, decision 0028).
+    /// top-most enabled scene, decision 0028), turned down while a video effect's sound plays
+    /// (decision 0086).
     pub fn apply_levels(&mut self, project: &Project, target: &TargetMix, tween: Duration) {
         self.manager
             .main_track()
             .set_volume(to_decibels(project.master_volume), tween_of(tween));
         for category in Category::ALL {
-            let volume = *target.volumes.get(category);
+            let others = target.video_sound.as_ref().map_or(1.0, |v| *v.others.get(category));
+            let volume = *target.volumes.get(category) * others;
             self.track(category)
                 .set_volume(to_decibels(volume), tween_of(tween));
         }

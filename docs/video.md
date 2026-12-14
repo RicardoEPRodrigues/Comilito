@@ -7,8 +7,9 @@
 > [0040](decisions/0040-crossfading-video-loops.md); design in `pencil/video-player.pen`.
 
 Scenes can have videos. The top-most enabled scene with videos plays them in a window of its
-own, meant for a TV or projector the players see. A video's own sound is never played. The
-whole feature can be turned off in Preferences › Video.
+own, meant for a TV or projector the players see. A video's own sound is played only for a
+video effect that keeps it ([0086](decisions/0086-video-effects-with-sound.md)). The whole
+feature can be turned off in Preferences › Video.
 
 ## How it behaves
 
@@ -28,6 +29,12 @@ whole feature can be turned off in Preferences › Video.
 - **Video effects:** each scene can list videos for the video effects pad, under the sound
   effects. Playing one replaces the video until it ends; then the playlist comes back where it
   was.
+- **Video effects with sound** ([0086](decisions/0086-video-effects-with-sound.md)): *With
+  sound*, when adding or downloading one or on its page, plays its own sound. The video window
+  plays it at the master volume times the Ambience volume of the scene whose pad it's on.
+  Meanwhile, per effect: everything keeps playing, the music ducks (the default), or all other
+  sound goes silent; it comes back when the effect ends or is stopped. The sound goes to the
+  system's default output, not the one chosen in Preferences.
 - **Two kinds**, like sound categories: *ambience videos* go in scenes' playlists, *video
   effects* on the video effects pad. A scene's sections each take only their kind.
 - **Files:** videos are copied into the project's `video/ambience/` or `video/effects/` folder
@@ -65,7 +72,8 @@ dropped, found in `video/`, moved and removed like videos; they're never convert
 - Videos added in this session (Add files, dropped, found in `video/`, downloaded) that turn
   out not to play everywhere are collected, and once nothing is left to look at they're offered
   together in the Convert dialog (or converted, or left, per Preferences › Video).
-- Conversions run one at a time with ffmpeg, no sound, same size. On a GPU when one works
+- Conversions run one at a time with ffmpeg, same size, without sound (a video effect with
+  sound keeps its first sound track, as Opus). On a GPU when one works
   ([decision 0051](decisions/0051-gpu-video-encoding.md)): AV1 through NVENC (constant quality
   36), VA-API, Quick Sync or AMF, with a keyframe every 60 frames so jumps into the video are
   quick ([0055](decisions/0055-keyframes-for-gpu-conversions.md)). Otherwise, or when the GPU fails (the CPU then redoes it), on the
@@ -83,7 +91,10 @@ dropped, found in `video/`, moved and removed like videos; they're never convert
 
 - After looking a page up, the URL dialog offers *Download as: Audio / Video*. Video downloads
   the picture only (yt-dlp `bv[height<=H][ext=webm]/bv[height<=H]/b[height<=H]`), up to the
-  chosen resolution (Preferences › Video sets the default, 1080p).
+  chosen resolution (Preferences › Video sets the default, 1080p). A video effect with *With
+  sound* ticked gets the best sound track too
+  (`bv[height<=H][ext=webm]+ba[ext=webm]/bv[height<=H]+ba/b[height<=H]`), merged into a WebM,
+  or an MKV (then offered for conversion) when the two don't fit in one.
 - For each limit, the dialog shows the format that would be picked: WebM with VP9 or AV1 is
   preferred (green badge, plays here); when a site only has MP4, the video is converted after
   downloading (the usual Convert dialog, or automatically, per Preferences). "Best available"
@@ -143,11 +154,12 @@ NVIDIA's decoder plugin too, which uses the system's NVIDIA driver
 
 ## The preview on a video's page
 
-A video's page in the Library previews it muted, with Comilito's own bar below it
+A video's page in the Library previews it muted (a video effect that plays its sound is heard,
+at the master volume), with Comilito's own bar below it
 (`VideoPlayerBar.svelte`): play/pause, the position, a seek bar (click or drag; arrow keys step
 5 s) and the length. Clicking the picture plays or pauses too. It replaces WebKit's built-in
 controls, whose icons come from inside WebKit and are drawn empty by some versions (2.54, in the
-Flatpak's runtime). There's no volume, since videos are never heard, and no full screen: that's
+Flatpak's runtime). There's no volume control, and no full screen: that's
 the video window. While trimming, the bar shades the part being kept.
 
 ## Trimming

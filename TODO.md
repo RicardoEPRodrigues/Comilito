@@ -9,8 +9,7 @@
 
 ### v1.3.0 - The Audio update
 
-1. Allow video effects to play audio. If they do, then there should be options to duck the music or to mute all audio while that is playing.
-2. Add sound post-effects to make sounds appear as if they are in a certain environment. Echo for caves, reverb for churches, etc.
+1. Add sound post-effects to make sounds appear as if they are in a certain environment. Echo for caves, reverb for churches, etc.
 
 ### v1.4.0 - The usability update
 

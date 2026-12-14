@@ -680,6 +680,8 @@ mod tests {
                 height: 1080,
                 duration_ms: 760_000,
                 plays_everywhere: true,
+                has_audio: Some(false),
+                audio_codec: None,
             }),
             tags: vec!["castle".into()],
             favourite: false,
@@ -687,6 +689,9 @@ mod tests {
             seamless_loop: true,
             pan_zoom: true,
             effect_seconds: None,
+            sound: false,
+            while_sound: Default::default(),
+            sound_duck_level: None,
             source: None,
             last_used: None,
         });

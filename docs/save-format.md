@@ -243,6 +243,18 @@ unchanged, and a project without videos is written exactly as before (apart from
   - `effectSeconds`: how long it shows as a video effect; missing means 5 seconds.
 
   Older versions of the app list an image as a video that won't play.
+
+  A video effect can play its own sound (added 2026-12-14, still version 2,
+  [0086](decisions/0086-video-effects-with-sound.md)). All optional:
+
+  - `sound`: `true` to play it (missing: picture only).
+  - `whileSound`: what the rest of the mix does meanwhile: `"nothing"`, `"duckMusic"` (the
+    default, not written) or `"muteAll"`.
+  - `soundDuckLevel`: the music's level while ducked (missing: `defaults.duckLevel`).
+  - In `info`: `hasAudio` (whether the file has a sound track; missing in files probed before
+    it existed) and `audioCodec` (e.g. `"opus"`).
+
+  Older versions of the app ignore them and play the effect muted.
 - On a scene, all optional:
   - `video`: `{ "videos": ["vid-…"], "shuffle": false, "switchMinutes": 10, "resume": true }`.
     The three settings are overrides of `defaults.video`; `switchMinutes: 0` plays each video

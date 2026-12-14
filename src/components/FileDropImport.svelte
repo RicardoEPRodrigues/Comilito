@@ -183,7 +183,11 @@
     if (importing !== null) return;
     files = [];
     skipped = [];
+    withSound = false;
   }
+
+  /** Video effects: keep their sound (decision 0086). Off unless ticked, each time. */
+  let withSound = $state(false);
 
   async function confirm() {
     const added: string[] = [];
@@ -197,7 +201,7 @@
     if (audioPaths.length && (category === "music" || category === "ambience" || category === "effects")) {
       added.push(...((await run(api.addSounds(category, audioPaths, folder))) ?? []));
     }
-    if (videoPaths.length) added.push(...((await run(api.addVideos(videoKind, videoPaths, videoFolder))) ?? []));
+    if (videoPaths.length) added.push(...((await run(api.addVideos(videoKind, videoPaths, videoFolder, videoKind === "effect" && withSound))) ?? []));
     // The others are sent one by one, as their contents.
     const contents = files.filter((f) => f.file);
     const done = audioPaths.length + videoPaths.length;
@@ -289,6 +293,12 @@
           </select>
         </label>
       </div>
+      {#if videos.length && category === "videoEffect"}
+        <label class="sound">
+          <input type="checkbox" bind:checked={withSound} disabled={importing !== null} />
+          <span>With sound <span class="muted small">· plays the video's own sound, at the scene's Ambience volume</span></span>
+        </label>
+      {/if}
     </div>
     {#snippet footer()}
       {#if total !== null}<span class="muted small">{formatBytes(total)}</span>{/if}
@@ -346,6 +356,11 @@
   }
   .small {
     font-size: 0.78rem;
+  }
+  .sound {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
   }
   .list {
     list-style: none;

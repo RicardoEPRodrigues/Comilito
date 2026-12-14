@@ -102,7 +102,31 @@ export async function addVideoFiles(kind: VideoKind, folder: string | null = nul
   const title = kind === "effect" ? "Add video effects" : "Add ambience videos";
   const picked = await open({ multiple: true, title, filters: [{ name: "Videos and images", extensions: MEDIA_EXTENSIONS }] });
   if (!picked || picked.length === 0) return [];
-  return (await run(api.addVideos(kind, picked, folder))) ?? [];
+  let sound = false;
+  if (kind === "effect") {
+    const answer = await askEffectSound(picked.length);
+    if (!answer) return [];
+    sound = answer.sound;
+  }
+  return (await run(api.addVideos(kind, picked, folder, sound))) ?? [];
+}
+
+/** Before adding video effects: keep their sound? (decision 0086). Off unless ticked. `null`
+ *  when cancelled. */
+export async function askEffectSound(count: number): Promise<{ sound: boolean } | null> {
+  const answer = await ask({
+    title: count === 1 ? "Add a video effect" : `Add ${count} video effects`,
+    checkbox: {
+      label: "With sound",
+      hint: "Plays the video's own sound, at the scene's Ambience volume. Images have none.",
+      checked: false,
+    },
+    choices: [
+      { label: "Cancel", value: "cancel" },
+      { label: "Add", value: "add", primary: true },
+    ],
+  });
+  return answer?.choice === "add" ? { sound: answer.checked } : null;
 }
 
 /** Changes videos' kind and/or folder, first warning about scenes they'd leave (an ambience

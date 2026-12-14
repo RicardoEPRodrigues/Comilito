@@ -242,8 +242,8 @@ pub struct Sound {
     pub last_used: Option<String>,
 }
 
-/// A video file in the library (decision 0035). Like a `Sound`, without the audio settings:
-/// a video's own sound is never played.
+/// A video file in the library (decision 0035). Like a `Sound`, without the audio settings.
+/// A video's own sound is played only for a video effect that keeps it (decision 0086).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Video {
@@ -275,10 +275,39 @@ pub struct Video {
     /// For a video effect: the key that plays it while it's on the pad (decision 0077).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hotkey: Option<String>,
+    /// For a video effect: play the file's own sound (decision 0086). The video window plays
+    /// it, at the scene's Ambience volume. Missing means false: picture only, as before.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sound: bool,
+    /// While that sound plays, what happens to the rest of the mix.
+    #[serde(default, skip_serializing_if = "OthersWhileSound::is_default")]
+    pub while_sound: OthersWhileSound,
+    /// The music's level while `while_sound` ducks it. `None`: the project's duck level.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound_duck_level: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<Source>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_used: Option<String>,
+}
+
+/// What the rest of the mix does while a video effect's sound plays (decision 0086).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum OthersWhileSound {
+    /// Everything keeps playing as it was.
+    Nothing,
+    /// The music drops to the duck level.
+    #[default]
+    DuckMusic,
+    /// Music, ambience and effects go silent.
+    MuteAll,
+}
+
+impl OthersWhileSound {
+    fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 // For serde: a `bool` field whose default is `true` (`#[serde(default)]` alone gives `false`),
@@ -303,6 +332,13 @@ pub struct VideoInfo {
     /// Whether every webview can play it without extra codecs (WebM with VP8, VP9 or AV1).
     /// The others are offered for conversion.
     pub plays_everywhere: bool,
+    /// Whether the file has a sound track (decision 0086). `None`: probed before this was
+    /// looked at.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub has_audio: Option<bool>,
+    /// The sound track's codec (ffprobe's name, e.g. "opus"), when there is one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_codec: Option<String>,
 }
 
 /// Provenance of a downloaded sound, so it can be opened or fetched again.

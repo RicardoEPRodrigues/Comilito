@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
-use crate::project::{PerCategory, Project, Scene};
+use crate::project::{OthersWhileSound, PerCategory, Project, Scene, VideoKind};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -33,6 +33,23 @@ pub struct TargetMix {
     pub video: Option<VideoTarget>,
     /// Video effects pad: video ids of every enabled scene, top scene first, without repeats.
     pub video_effects: Vec<String>,
+    /// The sound of the video effect playing now, if it keeps one (decision 0086). Set by
+    /// `video_effect_sound`, since which effect plays isn't part of the project.
+    pub video_sound: Option<VideoSound>,
+}
+
+/// A playing video effect's sound: how loud the video window plays it, and how much each
+/// category track is turned down meanwhile.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VideoSound {
+    pub video_id: String,
+    /// The `<video>` element's volume, 0 to 1: the master volume times the Ambience volume of
+    /// the scene the effect comes from. (A volume here is already a linear amplitude: see
+    /// `audio::to_decibels`.)
+    pub volume: f32,
+    /// Multipliers for the music, ambience and effects tracks while it plays.
+    pub others: PerCategory<f32>,
 }
 
 /// A scene's video playlist with every inherited setting filled in.
@@ -149,6 +166,41 @@ pub fn target_mix(project: &Project) -> TargetMix {
     mix
 }
 
+/// The sound of the video effect playing now (`effect`), if it keeps its sound (decision
+/// 0086). Its volume follows the Ambience volume of the top-most enabled scene that has the
+/// effect on its pad, or the mix's when none does (it was started and its scene then left).
+pub fn video_effect_sound(project: &Project, mix: &TargetMix, effect: Option<&str>) -> Option<VideoSound> {
+    let video = project.video(effect?)?;
+    let with_sound = video.kind == VideoKind::Effect
+        && video.sound
+        && video.info.as_ref().is_none_or(|info| info.has_audio != Some(false));
+    if !with_sound {
+        return None;
+    }
+    let scene = project
+        .stack
+        .iter()
+        .rev()
+        .filter(|e| e.enabled)
+        .filter_map(|e| project.scene(&e.scene))
+        .find(|scene| scene.video_effects.contains(&video.id));
+    let ambience = match scene {
+        Some(scene) => project.scene_volumes(scene).ambience,
+        None => mix.volumes.ambience,
+    };
+    let duck = video.sound_duck_level.unwrap_or(project.defaults.duck_level);
+    let others = match video.while_sound {
+        OthersWhileSound::Nothing => PerCategory { music: 1.0, ambience: 1.0, effects: 1.0 },
+        OthersWhileSound::DuckMusic => PerCategory { music: duck, ambience: 1.0, effects: 1.0 },
+        OthersWhileSound::MuteAll => PerCategory { music: 0.0, ambience: 0.0, effects: 0.0 },
+    };
+    Some(VideoSound {
+        video_id: video.id.clone(),
+        volume: (project.master_volume * ambience).clamp(0.0, 1.0),
+        others,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -234,6 +286,58 @@ mod tests {
 
     fn approx(a: f32, b: f32) -> bool {
         (a - b).abs() < 1e-5
+    }
+
+    /// A video effect "boom" with sound, on Combat's pad.
+    fn project_with_video_effect() -> Project {
+        let mut p = example_project();
+        let file = serde_json::from_value(serde_json::json!({"path": "video/effects/boom.webm", "size": 1, "modified": ""})).unwrap();
+        let mut video = crate::video::new_video("Boom".into(), file, VideoKind::Effect);
+        video.id = "boom".into();
+        video.sound = true;
+        p.videos.push(video);
+        p.scenes[2].video_effects = vec!["boom".into()];
+        p.scenes[2].volumes = Some(PerCategory { music: 1.0, ambience: 0.5, effects: 1.0 });
+        p.master_volume = 0.8;
+        set_stack(&mut p, &[("music", true), ("combat", true)]);
+        p
+    }
+
+    #[test]
+    fn a_video_effect_sound_plays_at_its_scenes_ambience_volume() {
+        let mut p = project_with_video_effect();
+        let mix = target_mix(&p);
+        assert_eq!(video_effect_sound(&p, &mix, None), None);
+        let sound = video_effect_sound(&p, &mix, Some("boom")).unwrap();
+        assert!(approx(sound.volume, 0.8 * 0.5));
+        // Ducking the music by default, at the project's duck level.
+        assert!(approx(sound.others.music, p.defaults.duck_level));
+        assert!(approx(sound.others.ambience, 1.0));
+
+        p.videos[0].while_sound = OthersWhileSound::MuteAll;
+        let sound = video_effect_sound(&p, &mix, Some("boom")).unwrap();
+        assert_eq!((sound.others.music, sound.others.ambience, sound.others.effects), (0.0, 0.0, 0.0));
+    }
+
+    #[test]
+    fn a_video_effect_without_sound_changes_nothing() {
+        let mut p = project_with_video_effect();
+        let mix = target_mix(&p);
+        p.videos[0].sound = false;
+        assert_eq!(video_effect_sound(&p, &mix, Some("boom")), None);
+        // Asked for, but the file has no sound track.
+        p.videos[0].sound = true;
+        p.videos[0].info = Some(crate::project::VideoInfo {
+            container: "webm".into(),
+            codec: "vp9".into(),
+            width: 1,
+            height: 1,
+            duration_ms: 1,
+            plays_everywhere: true,
+            has_audio: Some(false),
+            audio_codec: None,
+        });
+        assert_eq!(video_effect_sound(&p, &mix, Some("boom")), None);
     }
 
     #[test]

@@ -2,8 +2,9 @@
   // Play/pause, position, seek bar and length for the Library's video preview (VideoPage).
   // It replaces WebKit's built-in `controls`: their buttons are drawn from icons inside WebKit,
   // and some versions (the Flatpak runtime's 2.54) draw them empty. Our own bar looks the same
-  // everywhere and follows the theme. Videos are always muted (decision 0035), so there's no
-  // volume, and the video window is where videos go full screen.
+  // everywhere and follows the theme. Videos are muted, except video effects that play their
+  // sound (decision 0086), heard at the master volume; so there's no volume, and the video
+  // window is where videos go full screen.
   import { Pause, Play } from "@lucide/svelte";
   import { formatDuration } from "../lib/store.svelte";
 

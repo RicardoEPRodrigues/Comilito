@@ -114,6 +114,9 @@ pub fn new_video(name: String, file: FileInfo, kind: VideoKind) -> Video {
         seamless_loop: false,
         pan_zoom: true,
         effect_seconds: None,
+        sound: false,
+        while_sound: Default::default(),
+        sound_duck_level: None,
         source: None,
         last_used: None,
     }
@@ -222,12 +225,14 @@ pub fn allow_local_media(window: &tauri::WebviewWindow) {
 pub fn allow_local_media(_window: &tauri::WebviewWindow) {}
 
 /// Copies video files into `video/<kind>/<folder>/` and adds them to the library. Returns
-/// their ids.
+/// their ids. `sound`: video effects that play their own sound (decision 0086); the files are
+/// copied as they are either way, so it can be turned on later.
 #[tauri::command]
 pub fn add_videos(
     kind: VideoKind,
     folder: Option<String>,
     paths: Vec<PathBuf>,
+    sound: Option<bool>,
     app: AppHandle,
     state: AppStateRef,
 ) -> Result<Vec<String>, String> {
@@ -242,7 +247,8 @@ pub fn add_videos(
         }
         match storage::copy_into_shelf(&open.dir, kind.shelf(), &folder, &path) {
             Ok(file) => {
-                let video = new_video(name_from(&path), file, kind);
+                let mut video = new_video(name_from(&path), file, kind);
+                video.sound = kind == VideoKind::Effect && sound.unwrap_or(false) && !is_image_path(&path);
                 added.push(video.id.clone());
                 open.project.videos.push(video);
             }
@@ -273,6 +279,14 @@ pub fn update_videos(videos: Vec<Video>, app: AppHandle, state: AppStateRef) -> 
         video.pan_zoom = edited.pan_zoom;
         video.effect_seconds = edited.effect_seconds.filter(|s| *s > 0.0);
         video.hotkey = crate::commands::clean_hotkey(edited.hotkey);
+        // A video probed before sound tracks were looked at is probed again when its sound is
+        // turned on, to say whether it has any.
+        if edited.sound && !video.sound && video.info.as_ref().is_some_and(|i| i.has_audio.is_none()) {
+            video.info = None;
+        }
+        video.sound = edited.sound && video.kind == VideoKind::Effect;
+        video.while_sound = edited.while_sound;
+        video.sound_duck_level = edited.sound_duck_level.map(|l| l.clamp(0.0, 1.0));
         let mut tags: Vec<String> = edited
             .tags
             .iter()

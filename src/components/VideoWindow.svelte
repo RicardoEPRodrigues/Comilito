@@ -8,7 +8,9 @@
   // stopped (kept in Rust so it survives closing this window).
   //
   // Two <video> layers take turns, so a new video fades in over the old one. A third layer on
-  // top plays video effects. Every <video> is muted: a video's sound is never played.
+  // top plays video effects. The playlist layers are always muted. The effect layer plays its
+  // sound only for a video effect that keeps one (decision 0086), at the volume Rust works out
+  // (`mix.videoSound`: the master volume times its scene's Ambience volume).
   //
   // Images (decision 0074) show in an <img> beside each layer's <video>: a layer shows one or
   // the other. An image has no end and no position: it stays for its turn ("switch every N
@@ -317,7 +319,7 @@
       ready
         .then(() => {
           if (fxPlaying !== id) return;
-          if (!image) el.play().catch(() => {});
+          if (!image) playEffect(el, video.name);
           fxShown = true;
         })
         .catch((e) => {
@@ -332,6 +334,26 @@
     if (paused) fxEl.pause();
     else if (fxShown) fxEl.play().catch(() => {});
   });
+  // The effect's sound: on only while Rust says the playing effect has one, and as loud as it
+  // says. Set before the effect plays (it starts once loaded), and followed while it plays,
+  // so a volume slider moved meanwhile is heard.
+  $effect(() => {
+    const sound = snapshot?.mix.videoSound;
+    if (!fxEl) return;
+    const on = !!sound && sound.videoId === snapshot?.videoEffect;
+    fxEl.muted = !on;
+    fxEl.volume = on ? Math.min(1, Math.max(0, sound.volume)) : 0;
+  });
+  /** Plays the effect layer. If the webview refuses to play with sound (an autoplay rule), it
+   *  plays muted instead, so the picture still shows. */
+  function playEffect(el: HTMLVideoElement, name: string) {
+    el.play().catch((e) => {
+      if (el.muted) return;
+      logProblem(`couldn't play the sound of “${name}”: ${e instanceof Error ? e.message : e}; playing it muted`);
+      el.muted = true;
+      el.play().catch(() => {});
+    });
+  }
   function effectEnded() {
     if (fxPlaying) api.videoEffectEnded(fxPlaying).catch(() => {});
   }

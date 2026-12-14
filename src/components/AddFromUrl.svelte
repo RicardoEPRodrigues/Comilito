@@ -39,6 +39,8 @@
   /** Download as a video (the picture only) instead of audio, and which kind (decision 0039). */
   let asVideo = $state(isVideoShelf(startShelf) && videoEnabled());
   let videoKind = $state<VideoKind>(isVideoShelf(startShelf) ? kindOfShelf(startShelf) : "ambience");
+  /** A video effect: download its sound too (decision 0086). Off unless ticked. */
+  let withSound = $state(false);
   let height = $state(ui.prefs?.video.downloadHeight ?? 1080);
   const videoOption = $derived(probe?.videoOptions.find((o) => o.maxHeight === height) ?? probe?.videoOptions.at(-1));
   const canVideo = $derived(videoEnabled() && !!probe && (probe.isVideo || probe.videoOptions.length > 0));
@@ -121,6 +123,7 @@
         replace: prefill?.replace ?? null,
         videoHeight: asVideo ? (probe.isVideo ? 0 : height) : null,
         videoKind,
+        videoSound: asVideo && videoKind === "effect" && withSound,
       }),
     );
     if (id) onclose();
@@ -164,7 +167,7 @@
           <button class:on={asVideo} onclick={() => ((asVideo = true), (folder = ""))} role="radio" aria-checked={asVideo}><Film size={14} />Video</button>
         </div>
         {#if asVideo}
-          <span class="muted small">The picture only, without its sound: Comilito never plays a video's sound. Smaller files too.</span>
+          <span class="muted small">The picture only, without its sound (smaller files), unless it's a video effect with sound.</span>
         {/if}
       </div>
       {#if asVideo && !probe.isVideo && videoOption}
@@ -238,6 +241,12 @@
         </select>
       </label>
     </div>
+    {#if asVideo && videoKind === "effect"}
+      <label class="sound">
+        <input type="checkbox" bind:checked={withSound} />
+        <span>With sound <span class="muted small">· downloads its sound too, played at the scene's Ambience volume</span></span>
+      </label>
+    {/if}
 
     {#if probe.kind === "page" && ui.tools && !ui.tools.ffmpeg}
       <ToolsInstall reason="This download needs yt-dlp and ffmpeg." />
@@ -262,6 +271,11 @@
 </Modal>
 
 <style>
+  .sound {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
   .segmented {
     display: inline-flex;
     border: 1px solid var(--rule);

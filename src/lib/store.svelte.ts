@@ -86,8 +86,10 @@ export interface Question {
   title: string;
   message?: string;
   input?: { label: string; value: string };
+  /** A checkbox under the message; its state comes back as `checked`. */
+  checkbox?: { label: string; hint?: string; checked: boolean };
   choices: { label: string; value: string; primary?: boolean; danger?: boolean }[];
-  resolve: (answer: { choice: string; text: string } | null) => void;
+  resolve: (answer: { choice: string; text: string; checked: boolean } | null) => void;
 }
 
 export interface Notice {
@@ -254,7 +256,7 @@ export function openLogs(which: "events" | "errors" | "folder" = "events") {
 }
 
 /** Shows a question and waits for the answer (`null` if cancelled). */
-export function ask(q: Omit<Question, "resolve">): Promise<{ choice: string; text: string } | null> {
+export function ask(q: Omit<Question, "resolve">): Promise<{ choice: string; text: string; checked: boolean } | null> {
   return new Promise((resolve) => {
     ui.question = { ...q, resolve };
   });

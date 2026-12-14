@@ -6,14 +6,16 @@
   let text = $state("");
 
   // Reset the text field whenever a new question appears.
+  let checked = $state(false);
   $effect(() => {
     text = ui.question?.input?.value ?? "";
+    checked = ui.question?.checkbox?.checked ?? false;
   });
 
   function answer(choice: string | null) {
     const q = ui.question;
     ui.question = null;
-    q?.resolve(choice === null ? null : { choice, text });
+    q?.resolve(choice === null ? null : { choice, text, checked });
   }
 
   function onKeydown(e: KeyboardEvent) {
@@ -52,6 +54,15 @@
         <label>
           <span class="muted">{ui.question.input.label}</span>
           <input bind:value={text} use:focus />
+        </label>
+      {/if}
+      {#if ui.question.checkbox}
+        <label class="check">
+          <input type="checkbox" bind:checked />
+          <span>
+            {ui.question.checkbox.label}
+            {#if ui.question.checkbox.hint}<span class="muted hint">{ui.question.checkbox.hint}</span>{/if}
+          </span>
         </label>
       {/if}
       <div class="buttons">
@@ -104,6 +115,19 @@
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
+  }
+  label.check {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  label.check input {
+    margin-top: 0.2rem;
+  }
+  .hint {
+    display: block;
+    font-size: 0.8rem;
+    margin-top: 0.15rem;
   }
   .buttons {
     display: flex;

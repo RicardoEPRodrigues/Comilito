@@ -49,11 +49,12 @@ pub fn plays_everywhere(extension: &str, codec: &str) -> bool {
     extension == "webm" && matches!(codec, "vp8" | "vp9" | "av1")
 }
 
-/// Reads a video's container, codec, size and length with ffprobe.
+/// Reads a video's container, codec, size and length with ffprobe, and whether it has a sound
+/// track (decision 0086).
 pub fn probe(ffprobe: &Path, file: &Path) -> Result<VideoInfo, String> {
     let out = tools::hidden_command(ffprobe)
-        .args(["-v", "error", "-select_streams", "v:0"])
-        .args(["-show_entries", "stream=codec_name,width,height:format=format_name,duration"])
+        .args(["-v", "error"])
+        .args(["-show_entries", "stream=codec_type,codec_name,width,height:format=format_name,duration"])
         .args(["-of", "json"])
         .arg(file)
         .output()
@@ -67,8 +68,12 @@ pub fn probe(ffprobe: &Path, file: &Path) -> Result<VideoInfo, String> {
 }
 
 fn parse_probe(json: &serde_json::Value, file: &Path) -> Result<VideoInfo, String> {
-    let stream = &json["streams"][0];
+    // Every stream is listed: the first video one is the picture, the first audio one the sound.
+    let streams = json["streams"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let first = |kind: &str| streams.iter().find(|s| s["codec_type"].as_str() == Some(kind));
+    let stream = first("video").ok_or("no video in this file")?;
     let codec = stream["codec_name"].as_str().ok_or("no video in this file")?.to_string();
+    let audio_codec = first("audio").and_then(|a| a["codec_name"].as_str()).map(str::to_string);
     let extension = file.extension().map(|e| e.to_string_lossy().to_string()).unwrap_or_default();
     Ok(VideoInfo {
         container: json["format"]["format_name"].as_str().unwrap_or("").to_string(),
@@ -82,6 +87,8 @@ fn parse_probe(json: &serde_json::Value, file: &Path) -> Result<VideoInfo, Strin
             .unwrap_or(0),
         plays_everywhere: plays_everywhere(&extension, &codec),
         codec,
+        has_audio: Some(audio_codec.is_some()),
+        audio_codec,
     })
 }
 
@@ -380,6 +387,8 @@ struct Work {
     keep_original: bool,
     trim: Option<TimeRange>,
     as_copy: bool,
+    /// A video effect that plays its sound (decision 0086): the sound is kept, as Opus.
+    keep_sound: bool,
     tools_dir: PathBuf,
 }
 
@@ -434,6 +443,7 @@ pub fn worker(app: AppHandle, wakeup: mpsc::Receiver<()>) {
                         keep_original: job.keep_original,
                         trim: job.trim,
                         as_copy: job.as_copy,
+                        keep_sound: video.kind == crate::project::VideoKind::Effect && video.sound,
                         tools_dir: s.tools_dir.clone(),
                     })
                 });
@@ -476,8 +486,10 @@ fn working_path(input: &Path) -> PathBuf {
     input.with_file_name(format!(".{stem}.converting.webm"))
 }
 
-/// Runs ffmpeg: the first video stream to WebM (AV1 on a GPU, VP9 on the CPU), without sound
-/// or subtitles, keeping the size. Returns the working file once it's complete.
+/// Runs ffmpeg: the first video stream to WebM (AV1 on a GPU, VP9 on the CPU), keeping the
+/// size, without subtitles, and without sound unless it's a video effect that plays its sound
+/// (decision 0086): then the first sound track, as Opus. Returns the working file once it's
+/// complete.
 fn convert(app: &AppHandle, work: &Work, gpu: Option<&Encoder>) -> Result<PathBuf, String> {
     let ffmpeg = tools::ffmpeg_path(&work.tools_dir).ok_or("TOOLS_MISSING")?;
     if !work.input.is_file() {
@@ -497,7 +509,9 @@ fn convert(app: &AppHandle, work: &Work, gpu: Option<&Encoder>) -> Result<PathBu
     }
     cmd.arg("-i")
         .arg(&work.input)
-        .args(["-map", "0:v:0", "-an", "-sn"])
+        .args(["-map", "0:v:0", "-sn"])
+        // `0:a:0?`: the `?` lets a file without a sound track convert anyway.
+        .args(if work.keep_sound { &["-map", "0:a:0?", "-c:a", "libopus", "-b:a", "160k"][..] } else { &["-an"][..] })
         .args(match gpu {
             Some(gpu) => gpu.output_args(work.width, work.height),
             None => video_encoders::cpu_args(),
@@ -795,7 +809,8 @@ mod tests {
     fn reads_ffprobe_answers() {
         // As printed by ffprobe for an H.264 MP4.
         let json: serde_json::Value = serde_json::from_str(
-            r#"{"streams":[{"codec_name":"h264","width":640,"height":360}],
+            r#"{"streams":[{"codec_type":"video","codec_name":"h264","width":640,"height":360},
+                           {"codec_type":"audio","codec_name":"aac"}],
                 "format":{"format_name":"mov,mp4,m4a,3gp,3g2,mj2","duration":"4.000000"}}"#,
         )
         .unwrap();
@@ -803,6 +818,13 @@ mod tests {
         assert_eq!((info.width, info.height, info.duration_ms), (640, 360, 4000));
         assert_eq!(info.codec, "h264");
         assert!(!info.plays_everywhere);
+        assert_eq!((info.has_audio, info.audio_codec.as_deref()), (Some(true), Some("aac")));
+
+        let silent: serde_json::Value = serde_json::from_str(
+            r#"{"streams":[{"codec_type":"video","codec_name":"vp9","width":640,"height":360}],"format":{}}"#,
+        )
+        .unwrap();
+        assert_eq!(parse_probe(&silent, Path::new("a.webm")).unwrap().has_audio, Some(false));
 
         let no_video: serde_json::Value = serde_json::from_str(r#"{"streams":[],"format":{}}"#).unwrap();
         assert!(parse_probe(&no_video, Path::new("a.webm")).is_err());

@@ -302,6 +302,10 @@ pub fn run() {
                 let state = window.state::<Mutex<AppState>>();
                 if let Ok(mut s) = state.lock() {
                     s.video_window_open = false;
+                    // A video effect playing in it ends with it, and so does its sound's
+                    // ducking (decision 0086).
+                    s.video_effect = None;
+                    s.video_effect_changed();
                     emit_state(window.app_handle(), &s, Vec::new());
                 }
                 return;

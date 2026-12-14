@@ -156,7 +156,8 @@ export const api = {
     invoke<void>("open_audio_folder", { category, folder }),
 
   // Videos (decision 0035)
-  addVideos: (kind: VideoKind, paths: string[], folder: string | null = null) => invoke<string[]>("add_videos", { kind, folder, paths }),
+  addVideos: (kind: VideoKind, paths: string[], folder: string | null = null, sound = false) =>
+    invoke<string[]>("add_videos", { kind, folder, paths, sound }),
   updateVideos: (videos: Video[]) => invoke<void>("update_videos", { videos }),
   removeVideo: (id: string, permanently: boolean) => invoke<void>("remove_video", { id, permanently }),
   moveVideos: (ids: string[], kind: VideoKind, folder: string) => invoke<void>("move_videos", { ids, kind, folder }),

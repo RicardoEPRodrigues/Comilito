@@ -2051,6 +2051,7 @@ pub fn stop_all(app: AppHandle, state: AppStateRef) -> Result<(), String> {
     s.engine.stop_all(fade);
     // Esc blanks the video window too (decision 0035), video effect included.
     s.video_effect = None;
+    s.video_effect_changed();
     emit_state(&app, &s, Vec::new());
     Ok(())
 }
