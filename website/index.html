@@ -3,10 +3,49 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Comilito — a soundboard for game masters</title>
-  <meta name="description" content="Comilito is a free desktop soundboard and mixer for game masters of tabletop role-playing games: music, ambience and effects, stacked in scenes." />
+  <title>Comilito — a free soundboard for D&amp;D and tabletop RPG game masters</title>
+  <meta name="description" content="Comilito is a free, open-source desktop soundboard and mixer for game masters of D&amp;D and other tabletop RPGs: music, ambience and effects, stacked in scenes. For Linux and Windows." />
   <meta name="color-scheme" content="light dark" />
-  <link rel="icon" href="assets/icon.png" />
+  <!-- One address for search engines, whichever way a visitor arrived (www, http, index.html). -->
+  <link rel="canonical" href="https://comilito.colorcrow.me/" />
+  <link rel="icon" type="image/png" sizes="256x256" href="assets/icon.png" />
+  <link rel="apple-touch-icon" href="assets/icon.png" />
+
+  <!-- The card shown when the link is shared on Discord, Reddit, Mastodon, Bluesky and the like.
+       Image URLs must be absolute here: these services don't resolve relative ones. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Comilito" />
+  <meta property="og:url" content="https://comilito.colorcrow.me/" />
+  <meta property="og:title" content="Comilito — a free soundboard for tabletop game masters" />
+  <meta property="og:description" content="Music, ambience and effects for D&amp;D and every other table, stacked in scenes and played live. Free and open source, for Linux and Windows." />
+  <meta property="og:image" content="https://comilito.colorcrow.me/assets/screenshot.png" />
+  <meta property="og:image:width" content="1440" />
+  <meta property="og:image:height" content="900" />
+  <meta property="og:image:alt" content="Comilito with three scenes stacked in the Tapestry, the effects pad on the right and the Library underneath" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Structured data: lets search engines show Comilito as an app (free, Linux and Windows). -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Comilito",
+    "url": "https://comilito.colorcrow.me/",
+    "description": "A free desktop soundboard and mixer for game masters of tabletop role-playing games: music, ambience and effects, stacked in scenes.",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Linux, Windows 10, Windows 11",
+    "image": "https://comilito.colorcrow.me/assets/screenshot.png",
+    "downloadUrl": "https://github.com/RicardoEPRodrigues/Comilito/releases/latest",
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+    "sameAs": ["https://github.com/RicardoEPRodrigues/Comilito"]
+  }
+  </script>
+
+  <!-- The body font is needed for the first paint; the display font differs between light and
+       dark mode, so it isn't preloaded. -->
+  <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="style.css" />
   <script src="site.js" defer></script>
 </head>
@@ -37,7 +76,7 @@
           <a class="button" href="https://github.com/RicardoEPRodrigues/Comilito">View on GitHub</a>
         </div>
       </div>
-      <img class="screenshot" src="assets/screenshot.png" width="1440" height="900"
+      <img class="screenshot" src="assets/screenshot.png" width="1440" height="900" fetchpriority="high"
         alt="Comilito with three scenes stacked in the Tapestry, the effects pad on the right and the Library underneath" />
     </section>
 
