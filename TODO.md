@@ -4,8 +4,14 @@
 
 ## Feature
 
+### v1.2.2
+
+- add size handle cursor icon on hover for grimoire and effects resizing.
+- Add "ignore folders" to library page, so that by selecting the Music folder I see all the music there.
+
 ### v1.3.0 - The Audio update
 
+- Allow skipping songs (music)
 - Allow video effects to play audio. If they do, then there should be options to duck the music or to mute all audio while that is playing.
 - Add sound post-effects to make sounds appear as if they are in a certain environment. Echo for caves, reverb for churches, etc.
 
