@@ -2029,6 +2029,20 @@ pub fn toggle_play(app: AppHandle, state: AppStateRef) -> Result<(), String> {
     Ok(())
 }
 
+/// The next (or previous) track of the music playing now (decision 0085).
+#[tauri::command]
+pub fn skip_music(app: AppHandle, state: AppStateRef, forward: bool) -> Result<(), String> {
+    let mut s = lock(&state)?;
+    // `&mut *s` borrows the state out of the lock guard once, so the engine (borrowed mutably)
+    // and the open project (borrowed to read) can be used side by side: they're different
+    // fields of one struct, which Rust allows, but not through two calls on the guard.
+    let state_ref = &mut *s;
+    let open = state_ref.open.as_ref().ok_or("no project is open")?;
+    let problems = state_ref.engine.skip_music(&open.project, &open.dir, &open.mix, forward);
+    emit_state(&app, &s, problems);
+    Ok(())
+}
+
 /// Esc: fade everything out. The stack is kept; Space starts it again from the beginning.
 #[tauri::command]
 pub fn stop_all(app: AppHandle, state: AppStateRef) -> Result<(), String> {

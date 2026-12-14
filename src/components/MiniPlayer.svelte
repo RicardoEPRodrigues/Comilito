@@ -16,6 +16,7 @@
   import EffectsPad from "./EffectsPad.svelte";
   import MiniScenes from "./MiniScenes.svelte";
   import MiniTapestry from "./MiniTapestry.svelte";
+  import MusicSkip from "./MusicSkip.svelte";
   import VolumeSlider from "./VolumeSlider.svelte";
 
   const snapshot = $derived(ui.snapshot!);
@@ -96,6 +97,7 @@
         {#if transport === "playing"}<Pause size={17} />{:else}<Play size={17} />{/if}
       </button>
       <button class="stop" onclick={() => run(api.stopAll())} title="Stop all (Esc)" aria-label="Stop all"><Square size={12} /></button>
+      <MusicSkip size={14} />
       <span class="divider"></span>
       <VolumeSlider label="Master" value={project.masterVolume} onchange={(v) => run(api.setMasterVolume(v))} />
     </div>

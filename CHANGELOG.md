@@ -9,6 +9,12 @@ version number and date.
 
 ## Unreleased
 
+### Added
+
+- **Music:** skip to the next or previous track with the buttons beside play and stop (in the
+  mixer bar and the mini player) or the media keys. Previous starts the track again when it's
+  more than 3 seconds in.
+
 ## [1.2.1] - 2026-12-13
 
 ### Added

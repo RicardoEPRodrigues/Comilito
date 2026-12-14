@@ -90,6 +90,7 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0082](0082-capitals-tinted-by-letter.md) | Decorated capitals tinted by their letter | Accepted | 2026-12-13 |
 | [0083](0083-resizable-effects-column.md) | A resizable Effects column, with one to four columns of buttons | Accepted (amends 0080) | 2026-12-13 |
 | [0084](0084-library-ignore-folders.md) | "Ignore folders" in the Library workspace | Accepted (amends 0081) | 2026-12-14 |
+| [0085](0085-skip-music-tracks.md) | Skipping music tracks | Accepted (amends 0030) | 2026-12-14 |
 | [0053](0053-nvidia-decoders-in-the-appimage.md) | Carry NVIDIA's GStreamer decoders in the AppImage | Accepted | 2026-11-19 |
 
 ## Template

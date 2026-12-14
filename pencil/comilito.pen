@@ -4115,6 +4115,55 @@
                 },
                 {
                   "type": "frame",
+                  "id": "J4MfFq",
+                  "name": "Music skip",
+                  "gap": 4,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "zGJxg",
+                      "name": "Previous track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "EeHYe",
+                          "name": "skip-back",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-back",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "IHJcp",
+                      "name": "Next track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "zw3Lb",
+                          "name": "skip-forward",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-forward",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
                   "id": "uR81o",
                   "name": "Divider",
                   "opacity": 0.25,
@@ -8663,6 +8712,55 @@
                       "icon": "square",
                       "library": "lucide",
                       "fill": "$t-mixer-text"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "NklGe",
+                  "name": "Music skip",
+                  "gap": 4,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "SUBJm",
+                      "name": "Previous track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "blaZc",
+                          "name": "skip-back",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-back",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "pbaft",
+                      "name": "Next track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "YK7or",
+                          "name": "skip-forward",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-forward",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
                     }
                   ]
                 },
@@ -13221,6 +13319,55 @@
                 },
                 {
                   "type": "frame",
+                  "id": "ZS43s",
+                  "name": "Music skip",
+                  "gap": 4,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "HuqmA",
+                      "name": "Previous track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "s3qM7y",
+                          "name": "skip-back",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-back",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "CTSXd",
+                      "name": "Next track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "J5vZT8",
+                          "name": "skip-forward",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-forward",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
                   "id": "ZTvKC",
                   "name": "Divider",
                   "opacity": 0.25,
@@ -17769,6 +17916,55 @@
                       "icon": "square",
                       "library": "lucide",
                       "fill": "$t-mixer-text"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "OPcH4",
+                  "name": "Music skip",
+                  "gap": 4,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "BulWb",
+                      "name": "Previous track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "u8fej",
+                          "name": "skip-back",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-back",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "c45CD1",
+                      "name": "Next track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "exXUp",
+                          "name": "skip-forward",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-forward",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
                     }
                   ]
                 },
@@ -22327,6 +22523,55 @@
                 },
                 {
                   "type": "frame",
+                  "id": "BMuwo",
+                  "name": "Music skip",
+                  "gap": 4,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "w3iGgt",
+                      "name": "Previous track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "nGnrF",
+                          "name": "skip-back",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-back",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "EwC49",
+                      "name": "Next track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "h21NFG",
+                          "name": "skip-forward",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-forward",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
                   "id": "kOwIK",
                   "name": "Divider",
                   "opacity": 0.25,
@@ -26875,6 +27120,55 @@
                       "icon": "square",
                       "library": "lucide",
                       "fill": "$t-mixer-text"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "v0qSHl",
+                  "name": "Music skip",
+                  "gap": 4,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "IENAQ",
+                      "name": "Previous track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "nXPjJ",
+                          "name": "skip-back",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-back",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "rx5tr",
+                      "name": "Next track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "C4iEh",
+                          "name": "skip-forward",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-forward",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
                     }
                   ]
                 },
@@ -31433,6 +31727,55 @@
                 },
                 {
                   "type": "frame",
+                  "id": "M46EUx",
+                  "name": "Music skip",
+                  "gap": 4,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "E1Kypx",
+                      "name": "Previous track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "Z7IMb",
+                          "name": "skip-back",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-back",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "T8xUvx",
+                      "name": "Next track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "KdiSg",
+                          "name": "skip-forward",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-forward",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
                   "id": "TFT0D",
                   "name": "Divider",
                   "opacity": 0.25,
@@ -35986,6 +36329,55 @@
                 },
                 {
                   "type": "frame",
+                  "id": "vD2Gr",
+                  "name": "Music skip",
+                  "gap": 4,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "pmo3R",
+                      "name": "Previous track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "tAxvB",
+                          "name": "skip-back",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-back",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "mGBDG",
+                      "name": "Next track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "vEyFX",
+                          "name": "skip-forward",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-forward",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
                   "id": "UUbUR",
                   "name": "Divider",
                   "opacity": 0.25,
@@ -39241,6 +39633,55 @@
                       "icon": "square",
                       "library": "lucide",
                       "fill": "$t-mixer-text"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "b2KHB",
+                  "name": "Music skip",
+                  "gap": 4,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "g3Sbj",
+                      "name": "Previous track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "Ebpa0",
+                          "name": "skip-back",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-back",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "oEQ8S",
+                      "name": "Next track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "xtNF1",
+                          "name": "skip-forward",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-forward",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
                     }
                   ]
                 },
@@ -43531,6 +43972,55 @@
                 },
                 {
                   "type": "frame",
+                  "id": "FAMcj",
+                  "name": "Music skip",
+                  "gap": 4,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "NX6aG",
+                      "name": "Previous track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "TJDNK",
+                          "name": "skip-back",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-back",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "c3ni2",
+                      "name": "Next track",
+                      "padding": 4,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "OFhvS",
+                          "name": "skip-forward",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "skip-forward",
+                          "library": "lucide",
+                          "fill": "$t-mixer-text"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
                   "id": "vUyBb",
                   "name": "Divider",
                   "opacity": 0.25,
@@ -45775,6 +46265,55 @@
                           "icon": "square",
                           "library": "lucide",
                           "fill": "$t-mixer-text"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ZXtgp",
+                      "name": "Music skip",
+                      "gap": 2,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "TIwMr",
+                          "name": "Previous track",
+                          "padding": 4,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "omXO7",
+                              "name": "skip-back",
+                              "width": 14,
+                              "height": 14,
+                              "icon": "skip-back",
+                              "library": "lucide",
+                              "fill": "$t-mixer-text"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "gNeQ0",
+                          "name": "Next track",
+                          "padding": 4,
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "O5P4qg",
+                              "name": "skip-forward",
+                              "width": 14,
+                              "height": 14,
+                              "icon": "skip-forward",
+                              "library": "lucide",
+                              "fill": "$t-mixer-text"
+                            }
+                          ]
                         }
                       ]
                     },

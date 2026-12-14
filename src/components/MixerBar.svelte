@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Bottom bar: play/pause and stop, the project's master volume, and the category volumes
+  // Bottom bar: play/pause and stop, previous and next music track, the project's master volume, and the category volumes
   // of the top-most enabled scene (decision 0028). While a sound is previewed, a chip names it
   // and stops it, wherever it was started from. In a narrower window (1100 px or less) the
   // keyboard hint goes and the sliders share what room there is (design J2); narrower still,
@@ -10,6 +10,7 @@
   import { api } from "../lib/api";
   import { run, sceneById, soundById, ui } from "../lib/store.svelte";
   import { CATEGORIES } from "../lib/types";
+  import MusicSkip from "./MusicSkip.svelte";
   import VolumeSlider from "./VolumeSlider.svelte";
 
   const project = $derived(ui.snapshot!.project!);
@@ -37,6 +38,7 @@
     {#if transport === "playing"}<Pause size={20} />{:else}<Play size={20} />{/if}
   </button>
   <button class="stop" onclick={() => run(api.stopAll())} title="Stop all (Esc)" aria-label="Stop all"><Square size={13} /></button>
+  <div class="skips"><MusicSkip size={16} /></div>
   <span class="divider"></span>
   <!-- An empty line where the scene sliders have their owner's name, so all four line up. -->
   <div class="master">
@@ -157,6 +159,12 @@
     padding: 0;
     border-color: var(--mixer-text);
     color: var(--mixer-text);
+  }
+  /* Closer together than the bar's other parts: they're one control. */
+  .skips {
+    display: flex;
+    gap: 0.2rem;
+    margin-left: -0.9rem;
   }
   .divider {
     flex: none;

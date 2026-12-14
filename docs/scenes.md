@@ -222,6 +222,7 @@ The stack is the focus, and it's driven mainly by drag and drop.
 | Effect hotkey | set on the effect (sound editor) or video effect (its page in the Library); right-click a pad button → *Edit in the Library*. While the effect is on the pad, its key does what clicking its button does; otherwise nothing. Pad buttons show their key. A key used twice: Preferences shortcut first, then a scene, then an effect ([0077](decisions/0077-effect-hotkeys.md)) |
 | Pause / resume | **Space** pauses everything (positions kept); Space again resumes |
 | Stop all | **Esc** fades everything out and resets positions; the stack is kept |
+| Skip a music track | the previous / next buttons beside play and stop (mixer bar, mini player), or the media keys. Next goes to the next track of the playing music's playlist; previous goes back one, or starts the track again when it's more than 3 s in ([0085](decisions/0085-skip-music-tracks.md)) |
 | Change a volume | drag its slider, or scroll over it: 5% per wheel notch, 1% with Shift. Works on the mixer bar, the mini player, a scene's layers (in the stack and on the scene page), and the Volume fields of the sound editor |
 
 **Duplicates:** adding a scene that's already in the stack asks:

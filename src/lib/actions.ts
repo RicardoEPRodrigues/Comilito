@@ -462,3 +462,13 @@ export function stopPreviewOnLeave(soundId?: string) {
   const playing = ui.snapshot?.playback.preview;
   if (playing && (soundId === undefined || playing === soundId)) run(api.stopPreview());
 }
+
+/** The playlist of the music playing now (the music entry of the mix): its track ids, or an
+ *  empty list when no music plays. The skip buttons use it (decision 0085). */
+export function playingPlaylist(): string[] {
+  const snapshot = ui.snapshot;
+  const entryId = snapshot?.mix.musicEntry;
+  if (!snapshot?.project || !entryId || snapshot.playback.transport === "stopped") return [];
+  const entry = snapshot.project.stack.find((e) => e.id === entryId);
+  return (entry && sceneById(entry.scene)?.music?.tracks) || [];
+}

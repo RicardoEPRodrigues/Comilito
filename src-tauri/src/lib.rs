@@ -456,6 +456,7 @@ pub fn run() {
             commands::grimoire_folder_delete,
             commands::stack_clear,
             commands::toggle_play,
+            commands::skip_music,
             commands::stop_all,
         ])
         .build(tauri::generate_context!())

@@ -52,6 +52,11 @@ use crate::{
 /// sound like small clicks ("zipper noise").
 pub const VOLUME_SMOOTHING: Duration = Duration::from_millis(50);
 
+/// How long skipping to another music track crossfades: quick, but without a click.
+const SKIP_FADE: Duration = Duration::from_millis(400);
+/// "Previous" further into a track than this starts it again instead, as music players do.
+const RESTART_AFTER_SECS: f64 = 3.0;
+
 /// An audio output the user can choose (Preferences › Playback, decision 0032).
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -522,6 +527,43 @@ impl AudioEngine {
         errors
     }
 
+    /// Next or previous track of the music playing now (decision 0085). "Previous" more than
+    /// a few seconds into a track starts it again. Does nothing while stopped or when no music
+    /// plays; while paused, the new track waits, paused, for Space.
+    pub fn skip_music(&mut self, project: &Project, dir: &Path, target: &TargetMix, forward: bool) -> Vec<String> {
+        let mut errors = Vec::new();
+        if self.transport == Transport::Stopped {
+            return errors;
+        }
+        let Some(entry_id) = &target.music_entry else {
+            return errors;
+        };
+        let Some(player) = self.music.get_mut(entry_id) else {
+            return errors;
+        };
+        let restart = !forward
+            && player
+                .current
+                .as_ref()
+                .is_some_and(|(_, h)| h.position() > RESTART_AFTER_SECS);
+        if forward && player.tracks.len() < 2 {
+            return errors; // nothing to skip to
+        }
+        if forward {
+            player.advance();
+        } else if !restart {
+            player.go_back();
+        }
+        // Paused, a fade would only be heard on resume: cut instead.
+        let fade = if self.transport == Transport::Paused { Duration::ZERO } else { SKIP_FADE };
+        if let Some((_, mut handle)) = player.current.take() {
+            handle.stop(tween_of(fade));
+        }
+        // With no current track, re-applying the mix starts the new one, fading in.
+        self.apply_music(project, dir, target, fade, &mut errors);
+        errors
+    }
+
     // ---- Transport ----------------------------------------------------------------------
 
     /// Space: start, pause or resume the scene mix.
@@ -766,6 +808,12 @@ impl MusicPlayer {
     fn advance(&mut self) {
         self.position = (self.position + 1) % self.order.len();
     }
+
+    /// Moves to the previous track, wrapping around to the last one from the first.
+    fn go_back(&mut self) {
+        // `+ len - 1` instead of `- 1`: `position` is unsigned (usize), and 0 - 1 would overflow.
+        self.position = (self.position + self.order.len() - 1) % self.order.len();
+    }
 }
 
 /// Starts streaming a sound from disk with a fade-in.
@@ -899,6 +947,16 @@ mod tests {
         assert_eq!(p.position, 1);
         p.advance();
         assert_eq!(p.position, 0);
+    }
+
+    #[test]
+    fn playlist_goes_back_around() {
+        let tracks: Vec<String> = vec!["a".into(), "b".into(), "c".into()];
+        let mut p = MusicPlayer::new(&tracks, false);
+        p.go_back();
+        assert_eq!(p.position, 2);
+        p.go_back();
+        assert_eq!(p.position, 1);
     }
 }
 

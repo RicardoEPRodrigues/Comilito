@@ -1,12 +1,13 @@
 //! Registers Comilito with the OS as a media player (decision 0030), so the desktop's media
 //! controls (GNOME/KDE's player widget, media keys, headset buttons, Windows' volume flyout)
-//! can play, pause and stop the tapestry, and show what's playing.
+//! can play, pause and stop the tapestry, skip music tracks, and show what's playing.
 //!
 //! The `souvlaki` crate speaks each OS's protocol: MPRIS over D-Bus on Linux, the System Media
 //! Transport Controls on Windows, Now Playing on macOS. This module only translates between it
 //! and the app:
 //!
-//! - OS → app: Play, Pause, Toggle and Stop run the same code as Space and Esc.
+//! - OS → app: Play, Pause, Toggle and Stop run the same code as Space and Esc; Next and
+//!   Previous the same as the skip buttons (decision 0085).
 //! - app → OS: a thread looks at the state four times a second and reports changes in the
 //!   transport (playing / paused / stopped) and in the title (top scene, music, project).
 
@@ -101,8 +102,10 @@ fn handle_event(app: &AppHandle, event: MediaControlEvent) {
                 let _ = window.set_focus();
             }
         }
-        // Next/previous, seeking, volume and quitting aren't offered: a tapestry has no track
-        // list, and the volumes are the DM's to set.
+        // Next and previous skip through the playing music's playlist (decision 0085).
+        MediaControlEvent::Next => skip_music(app, &mut s, true),
+        MediaControlEvent::Previous => skip_music(app, &mut s, false),
+        // Seeking, volume and quitting aren't offered: the volumes are the DM's to set.
         _ => {}
     }
 }
@@ -114,6 +117,15 @@ fn toggle_play(app: &AppHandle, s: &mut AppState) {
         return;
     };
     let problems = s.engine.toggle_play(&open.project, &open.dir, &open.mix, fade);
+    emit_state(app, s, problems);
+}
+
+/// As `commands::skip_music`, for whoever already holds the lock.
+fn skip_music(app: &AppHandle, s: &mut AppState, forward: bool) {
+    let Some(open) = &s.open else {
+        return;
+    };
+    let problems = s.engine.skip_music(&open.project, &open.dir, &open.mix, forward);
     emit_state(app, s, problems);
 }
 

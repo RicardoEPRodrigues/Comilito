@@ -244,5 +244,7 @@ export const api = {
 
   // Transport
   togglePlay: () => invoke<void>("toggle_play"),
+  /** Next (or previous) track of the music playing now (decision 0085). */
+  skipMusic: (forward: boolean) => invoke<void>("skip_music", { forward }),
   stopAll: () => invoke<void>("stop_all"),
 };

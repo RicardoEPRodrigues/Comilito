@@ -97,7 +97,7 @@ Stack indexes count from the bottom (0 = bottom), like `stack` in `comilito.json
 | Mini player ([0049](decisions/0049-mini-player.md), in `mini_player.rs`) | `mini_player` → `{ on, onTop, canStayOnTop }` (at start; puts the window back on top if it was; `canStayOnTop` is false on Wayland, [0069](decisions/0069-mini-player-on-wayland.md)), `set_mini_player(on, resize)` (with `resize`: shrinks the window and keeps it on top, or puts it back where it was; without: only the state, for a window resized by hand across the narrow width), `set_mini_on_top(on_top)` (refused on Wayland). On Wayland the window is hidden, resized and shown again. Only the window is handled in Rust; the layout is the frontend's |
 | App menu ([0065](decisions/0065-appimage-in-the-app-menu.md), in `app_menu.rs`) | `app_menu_status` → the entry's state (only looks), `add_to_app_menu(move_to_applications)` and `remove_from_app_menu` → the new state. The UI asks before calling either |
 | Updates ([0066](decisions/0066-checking-for-new-versions.md), [0071](decisions/0071-in-app-updates.md), in `updates.rs`) | `check_for_update` → the newer version, the download page and whether this copy can install it (`canInstall`: the AppImage and the MSI install), or `null`; fails when GitHub can't be reached. `install_update`: downloads the release's signed package through Tauri's updater plugin, installs it and restarts; sends `update-progress` events (`{ downloaded, total }`) and fails while Comilito is busy |
-| Transport | `toggle_play`, `stop_all` |
+| Transport | `toggle_play`, `stop_all`, `skip_music` |
 | Appearance | `desktop_appearance`, `list_user_themes`, `save_user_theme(theme)`, `delete_user_theme(id)`, `import_theme(path)` (a `.comilito-theme` package or a plain `.json`), `export_theme(theme, dest)` (writes a package), `read_theme_asset(name)` → raw bytes of a font or watermark a theme brought, `add_theme_file(path, role)` → stored name of a file picked in the theme editor ([themes.md](themes.md)) |
 
 Events from Rust to UI: `state-changed` (a `Snapshot`), `notice` (a message string),
@@ -127,8 +127,9 @@ their project is next opened ([0033](decisions/0033-resuming-downloads-and-quit-
   resume. Stack changes while paused are applied but stay silent until resume.
 - **Esc (stop all):** every sound fades out and positions are forgotten; the stack is kept.
 - Effects and previews ignore pause.
+- **Skip:** previous / next track of the music playing now (decision 0085).
 - The OS's media controls (media keys, headset buttons, the desktop's player widget) can play,
-  pause and stop too: Comilito registers as a media player (`media_controls.rs`, decision 0030)
+  pause, stop and skip tracks too: Comilito registers as a media player (`media_controls.rs`, decision 0030)
   and shows the top scene, the music track and the project there.
 
 ## Playback details
