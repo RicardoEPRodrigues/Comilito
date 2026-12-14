@@ -170,6 +170,9 @@ export const ui = $state({
     /** null = the whole category; "" = the category folder itself. */
     folder: null as string | null,
     search: "",
+    /** "Ignore folders" (decision 0084): a shelf or folder lists everything inside it, its
+     *  subfolders' contents included, in one list. */
+    flat: false,
     selected: [] as string[],
     cropping: false,
   },

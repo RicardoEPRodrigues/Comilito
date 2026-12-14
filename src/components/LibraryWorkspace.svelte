@@ -34,9 +34,10 @@
       // The video shelves have their own list (VideoLibrary); sounds are never filtered by them.
       category: lib.category === "music" || lib.category === "ambience" || lib.category === "effects" ? lib.category : null,
       // Like a file manager, a folder (or category) shows only the sounds directly in it, with
-      // its subfolders as rows above them. A search or a filter looks through the subfolders too.
+      // its subfolders as rows above them. A search, a filter or "Ignore folders" looks through
+      // the subfolders too.
       folder: lib.category ? (lib.folder ?? "") : null,
-      deep: !!lib.search || lib.smart !== "all",
+      deep: !!lib.search || lib.smart !== "all" || lib.flat,
       search: lib.search,
     });
     if (sort === "size") return [...found].sort((a, b) => b.file.size - a.file.size);
@@ -54,7 +55,7 @@
     return FILTER_TITLES[lib.smart];
   });
   const subtitle = $derived(
-    `${lib.category ? `${CATEGORIES.find((c) => c.id === lib.category)?.label} · ` : ""}${lib.category && lib.smart !== "all" ? `${FILTER_TITLES[lib.smart]} · ` : ""}${list.length} sound${list.length === 1 ? "" : "s"}${lib.search ? ` matching “${lib.search}”` : ""}`,
+    `${lib.category ? `${CATEGORIES.find((c) => c.id === lib.category)?.label} · ` : ""}${lib.category && lib.smart !== "all" ? `${FILTER_TITLES[lib.smart]} · ` : ""}${list.length} sound${list.length === 1 ? "" : "s"}${lib.category && lib.flat ? ", subfolders included" : ""}${lib.search ? ` matching “${lib.search}”` : ""}`,
   );
   const live = $derived(tapestrySoundIds(project));
   const missing = $derived(new Set(snapshot.missing));
@@ -109,7 +110,7 @@
   const listTop = $derived(Math.max(0, scrollTop - foldersHeight));
   const first = $derived(Math.max(0, Math.floor(listTop / ROW) - 6));
   const last = $derived(Math.min(list.length, Math.ceil((listTop + viewport) / ROW) + 6));
-  const showFolders = $derived(!!lib.category && !lib.search && lib.smart === "all");
+  const showFolders = $derived(!!lib.category && !lib.search && lib.smart === "all" && !lib.flat);
   const visible = $derived(list.slice(first, last));
 
   function meta(s: Sound): string {

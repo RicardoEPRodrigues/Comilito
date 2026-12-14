@@ -19,14 +19,14 @@
   const list = $derived.by(() => {
     // Like a file manager, a folder (or shelf) shows only the videos directly in it, with its
     // subfolders as rows above them. A search or a filter looks through the subfolders too.
-    const deep = !!lib.search || lib.smart !== "all";
+    const deep = !!lib.search || lib.smart !== "all" || lib.flat;
     const found = shelf ? findVideos(shelf.kind, lib.folder ?? "", lib.search, deep) : findVideos(null, null, lib.search);
     const passing = found.filter((v) => videoPassesFilter(v, lib.smart, missing));
     if (lib.smart === "recent") passing.sort((a, b) => (b.lastUsed ?? "").localeCompare(a.lastUsed ?? ""));
     return passing;
   });
   /** Subfolders show as rows above the videos, unless a search or filter lists what's inside them. */
-  const showFolders = $derived(!!shelf && !lib.search && lib.smart === "all");
+  const showFolders = $derived(!!shelf && !lib.search && lib.smart === "all" && !lib.flat);
   /** Whether the shown folder has subfolders (then an empty list isn't "nothing here"). */
   const subfolderCount = $derived(
     shelf ? foldersOf(shelf.id).filter((f) => (f.includes("/") ? f.slice(0, f.lastIndexOf("/")) : null) === lib.folder).length : 0,
@@ -45,7 +45,7 @@
   /** A filter on top of a shelf or folder goes in the subtitle (the title names the folder). */
   const filtered = $derived(shelf && lib.smart !== "all" ? `${SMART_TITLES[lib.smart]} · ` : "");
   const counted = $derived(lib.smart === "images" ? `${list.length} image${list.length === 1 ? "" : "s"}` : `${list.length} video${list.length === 1 ? "" : "s"}`);
-  const subtitle = $derived(`${shelf ? `${shelf.label} · ` : ""}${filtered}${counted}${lib.search ? ` matching “${lib.search}”` : ""}`);
+  const subtitle = $derived(`${shelf ? `${shelf.label} · ` : ""}${filtered}${counted}${shelf && lib.flat ? ", subfolders included" : ""}${lib.search ? ` matching “${lib.search}”` : ""}`);
 
   /** Adds files to the selected shelf and folder (ambience videos when a smart list is shown). */
   async function addFiles() {

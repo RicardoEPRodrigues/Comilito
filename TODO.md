@@ -6,8 +6,6 @@
 
 ### v1.2.2
 
-- add size handle cursor icon on hover for grimoire and effects resizing.
-- Add "ignore folders" to library page, so that by selecting the Music folder I see all the music there.
 
 ### v1.3.0 - The Audio update
 

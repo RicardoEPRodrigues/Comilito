@@ -25,6 +25,7 @@
     History,
     Library,
     Link,
+    List,
     Pencil,
     Search,
     Star,
@@ -77,8 +78,12 @@
         action: () => setFilter(f.id),
       }),
     ),
-    ...(lib.smart !== "all" || lib.search
-      ? (["separator", { label: "Show everything", icon: X, action: () => ((lib.search = ""), setFilter("all")) }] as MenuItem[])
+    "separator",
+    // Combines with the filters above: what's left in the selected shelf or folder and the
+    // folders inside it, in one list.
+    { label: "Ignore folders", icon: List, checked: lib.flat, action: () => (lib.flat = !lib.flat) },
+    ...(lib.smart !== "all" || lib.search || lib.flat
+      ? (["separator", { label: "Show everything", icon: X, action: () => ((lib.search = ""), (lib.flat = false), setFilter("all")) }] as MenuItem[])
       : []),
   ]);
   const problems = $derived(FILTERS.filter((f) => warns(f.id)));
@@ -316,7 +321,7 @@
       <Search size={14} />
       <input data-library-search bind:value={lib.search} placeholder="Search name or #tag" />
     </label>
-    <FilterButton active={lib.smart !== "all"} items={filterMenu} />
+    <FilterButton active={lib.smart !== "all" || lib.flat} items={filterMenu} />
   </div>
 
   <div class="scroll">

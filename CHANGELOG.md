@@ -28,6 +28,8 @@ version number and date.
 - **Effects:** drag the Effects column's edge to any width (double-click: the default). Its
   buttons are smaller (icon, name and hotkey on one line) and take one column, full width, and
   two, three or four as the column gets wider.
+- **Library:** *Ignore folders* in the filter menu lists everything in the selected shelf or
+  folder, its subfolders included, in one list (select Music to see all the music).
 - **Mini player:** the Grimoire in its drawer has the same filter menu as in the full window.
 - **Scenes:** the decorated capitals are tinted by their letter, in muted colours mixed into the
   theme's gold, so a long list of scenes is easier to scan.
@@ -35,6 +37,8 @@ version number and date.
 ### Fixed
 
 - **Library:** the count on the selected Sounds or Videos tab is readable again.
+- The edges of the Grimoire and the Effects column show a resize cursor, and are a little
+  easier to grab.
 - **Windows:** scrolling past the end of a panel no longer makes the whole window bounce.
 
 ### Changed

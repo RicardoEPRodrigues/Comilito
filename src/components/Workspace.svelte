@@ -394,11 +394,12 @@
   .grimoire-slot > :global(*) {
     flex: 1;
   }
+  /* col-resize: the "size handle" cursor for a column's edge, kept while dragging. */
   main.dragging {
-    cursor: ew-resize;
+    cursor: col-resize;
     user-select: none;
   }
-  /* The divider takes no room: its grip straddles the Grimoire's edge. */
+  /* A divider takes no room: its grip straddles the edge of the Grimoire (or the Effects). */
   .divider {
     position: relative;
     z-index: 6;
@@ -408,14 +409,14 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    left: -4px;
-    width: 8px;
-    cursor: ew-resize;
+    left: -5px;
+    width: 10px;
+    cursor: col-resize;
     touch-action: none;
   }
   .divider:hover::before,
   main.dragging .divider::before {
-    background: linear-gradient(90deg, transparent 3px, var(--accent) 3px, var(--accent) 5px, transparent 5px);
+    background: linear-gradient(90deg, transparent 4px, var(--accent) 4px, var(--accent) 6px, transparent 6px);
   }
   main.library {
     display: flex;
