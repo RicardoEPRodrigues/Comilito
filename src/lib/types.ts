@@ -73,6 +73,8 @@ export interface Sound {
   /** For an effect (or a video effect): the key that plays it while it's on the pad (decision 0077). */
   hotkey?: string;
   favourite?: boolean;
+  /** Never put in a scene's environment: it already has its room (decision 0087). */
+  ignoresRoom?: boolean;
   source?: Source;
   lastUsed?: string;
 }
@@ -148,6 +150,31 @@ export interface VideoInfo {
 
 export type OthersWhileSound = "nothing" | "duckMusic" | "muteAll";
 
+/** A room sounds can play in (decision 0087). Every value runs from 0 (off) up. */
+/** The rooms a sound plays through: its scene's, then the top scene's outside one (decision 0088). */
+export interface Rooms {
+  own: string | null;
+  outside: string | null;
+}
+
+/** The muffle cutoffs the environment editor offers, in Hz (as `MUFFLE_RANGE_HZ` in Rust). */
+export const MUFFLE_RANGE_HZ = [100, 8000] as const;
+
+export interface Environment {
+  id: string;
+  name: string;
+  /** How much of what's heard is the room's reverb (0–1). */
+  reverb: number;
+  /** How long the reverb's tail lasts (0–1). */
+  size: number;
+  /** How soft the surfaces are: high dulls the tail sooner (0–1). */
+  damping: number;
+  /** How loud the echo's repeats are (0–1). Missing: none. */
+  echo?: number;
+  /** Muffled above this frequency (Hz). Missing: not muffled. */
+  muffleHz?: number;
+}
+
 /** A scene's videos. The settings are overrides; missing follows `defaults.video`. */
 export interface VideoPlaylist {
   videos: string[];
@@ -198,6 +225,11 @@ export interface Scene {
   hidesVideo?: boolean;
   /** Video ids on the video effects pad. */
   videoEffects?: string[];
+  /** While it's the top scene, the room its sounds play in (decision 0087). Missing: none. */
+  environment?: string;
+  /** While it's the top scene, the room of the sounds from the scenes below (decision 0088).
+   *  Missing: each keeps its own scene's room. */
+  outsideEnvironment?: string;
 }
 
 export interface StackEntry {
@@ -256,6 +288,8 @@ export interface Project {
   /** Bottom to top. */
   stack: StackEntry[];
   stackPresets: StackPreset[];
+  /** Rooms scenes can put their sounds in (decision 0087). */
+  environments: Environment[];
   /** The Grimoire's folders that exist even while empty (decision 0080). */
   grimoireFolders?: string[];
   stackOrigin?: string;
@@ -275,6 +309,12 @@ export interface TargetMix {
   video: VideoTarget | null;
   /** Video effects of the enabled scenes, top scene first. */
   videoEffects: string[];
+  /** The room the pad's effects play in: the top scene's environment. */
+  environment: string | null;
+  /** The rooms the music plays through (decision 0088). */
+  musicRooms: Rooms;
+  /** Ambience sound id → the rooms it plays through; absent: no room. */
+  rooms: Record<string, Rooms>;
   /** The playing video effect's sound, if it keeps one (decision 0086). */
   videoSound: VideoSound | null;
 }
@@ -354,6 +394,8 @@ export interface Snapshot {
   videoEffect: string | null;
   stackStatus: StackStatus;
   /** Every Grimoire folder, as paths ("Barovia/Village"), sorted (decision 0080). */
+  /** Ids of the environments every project starts with (decision 0089). */
+  builtinEnvironments: string[];
   grimoireFolders: string[];
 }
 

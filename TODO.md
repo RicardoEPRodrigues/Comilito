@@ -2,6 +2,8 @@
 
 ## Bugs
 
+* In the duck percentil in the scene details, if I click up or down and it reaches 30 (the default) it resets to 0 and the next up click goes to 5.
+
 ## Feature
 
 ### v1.2.2
@@ -10,6 +12,7 @@
 ### v1.3.0 - The Audio update
 
 1. Add sound post-effects to make sounds appear as if they are in a certain environment. Echo for caves, reverb for churches, etc.
+2. Double clicking a sound/video on a scene in the tapestry should open the library page on that item. Right click should also show an option.
 
 ### v1.4.0 - The usability update
 

@@ -109,6 +109,27 @@ below* switch is on (a black screen). Video effects of every enabled scene are l
 effects pad. Esc blanks the video; Space pauses only the sound, the video keeps playing
 ([0038](decisions/0038-video-keeps-playing-on-pause.md); a preference brings back pausing both).
 
+### Environments
+
+A scene can put its sounds in a room: a church, a cave, a tavern, behind a wall
+([0087](decisions/0087-environments.md)). The *Environment* setting, the first row of an expanded scene's
+settings, picks one of the project's environments. Like the category volumes, only the top-most
+enabled scene's setting counts for its own sounds and every effect on the pad (from whichever
+scene): they play in its environment, and a top scene with none leaves them dry, whatever the
+scenes below have. Music and ambience from a scene below play in that scene's environment.
+
+*Scenes below heard* (on the same row; *Outside* in the save file) adds a second room for the
+music and ambience coming from the scenes below the top one, after their own ([0088](decisions/0088-outside-room.md)): a Side room scene with *Behind a
+wall* outside, on top of a Church scene, makes the choir sound like a church heard through a
+wall. Left on *keep*, they only go through their own scene's room. A layer the top scene has
+too plays in the top scene's room. When the stack changes, the sounds glide to their new rooms.
+A sound marked *Ignore the scene's environment* in the sound editor always plays dry.
+
+Environments are made and tuned in the Library's *Environments* tab
+([0089](decisions/0089-environments-tab.md)), where a sound can loop through one while its knobs
+turn. Every project starts with the same built-in set; *Restore built-ins* brings back deleted
+ones.
+
 ### Same sound in several scenes
 
 A sound plays only once. If several enabled stack entries contain it, the **highest** entry's

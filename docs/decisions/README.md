@@ -92,6 +92,9 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0084](0084-library-ignore-folders.md) | "Ignore folders" in the Library workspace | Accepted (amends 0081) | 2026-12-14 |
 | [0085](0085-skip-music-tracks.md) | Skipping music tracks | Accepted (amends 0030) | 2026-12-14 |
 | [0086](0086-video-effects-with-sound.md) | Video effects can play their own sound | Accepted (amends 0002, 0035) | 2026-12-14 |
+| [0087](0087-environments.md) | Environments: putting the sounds in a room | Accepted | 2026-12-14 |
+| [0088](0088-outside-room.md) | An outside room for the scenes below | Accepted | 2026-12-14 |
+| [0089](0089-environments-tab.md) | The Library's Environments tab | Accepted | 2026-12-15 |
 | [0053](0053-nvidia-decoders-in-the-appimage.md) | Carry NVIDIA's GStreamer decoders in the AppImage | Accepted | 2026-11-19 |
 
 ## Template

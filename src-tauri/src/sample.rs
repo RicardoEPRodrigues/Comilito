@@ -60,6 +60,8 @@ pub fn fill_sample_project(dir: &Path, sample_dir: &Path, project: &mut Project)
         video: None,
         hides_video: false,
         video_effects: Vec::new(),
+        environment: None,
+        outside_environment: None,
     };
 
     // Music only, at the bottom of the stack.

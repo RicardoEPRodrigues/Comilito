@@ -2,7 +2,7 @@
   // The gold bar under the header while editing something in place or browsing the Library
   // (decision 0017): breadcrumbs that say where you are, plus the editor's Discard / Save.
   // Clicking a crumb goes back to that level.
-  import { ArrowLeft, Check, ChevronRight, FolderOpen, Layers, Library, Music, PanelsTopLeft, Scissors, Scroll } from "@lucide/svelte";
+  import { ArrowLeft, Check, ChevronRight, DoorOpen, FolderOpen, Layers, Library, Music, PanelsTopLeft, Scissors, Scroll } from "@lucide/svelte";
   import type { Component } from "svelte";
   import { focusOn, leaveFocus, presetById, sceneById, showView, soundById, ui } from "../lib/store.svelte";
   import { CATEGORIES } from "../lib/types";
@@ -28,6 +28,11 @@
           },
         },
       ];
+      if (ui.libraryTab === "environments") {
+        const env = ui.snapshot?.project?.environments?.find((e) => e.id === ui.environments.selected);
+        if (env) list.push({ label: env.name, icon: DoorOpen });
+        return list;
+      }
       if (lib.category) {
         const label = CATEGORIES.find((c) => c.id === lib.category)?.label ?? "";
         list.push({ label, icon: Music, go: () => ((lib.cropping = false), (lib.folder = null)) });

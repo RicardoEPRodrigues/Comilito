@@ -5,12 +5,20 @@
 //! Signal flow:
 //!
 //! ```text
-//! sound ─┐
-//! sound ─┼─> Music track ────┐
-//! sound ─┼─> Ambience track ─┼─> main track (master volume) ─> speakers
-//! sound ─┴─> Effects track ──┘
-//!            previews ───────┘  (straight to main, so they're heard even while paused)
+//! sound ─> room ─┐
+//! sound ──────────┴─> Music track ────┐
+//! sound ─> room ─┐                    │
+//! sound ──────────┴─> Ambience track ─┼─> main track (master volume) ─> speakers
+//! sound ─> room ─┐                    │
+//! sound ──────────┴─> Effects track ──┘
+//!                     previews ───────┘  (straight to main, so they're heard even while paused)
 //! ```
+//!
+//! Each playing sound has its own "room" (decisions 0087, 0088): a sub-track of its category
+//! track in two stages (each a filter, an echo and a reverb): the room of the scene the sound
+//! comes from, then the outside room it's heard through, as the mix gives them
+//! (mix.rs). Sounds that ignore rooms go straight to the category track. Being
+//! inside the category track, a room's sound follows the category volume too.
 //!
 //! Volumes are linear multipliers from 0.0 (silent) to 1.0 (full), as in comilito.json.
 //! kira wants decibels, so they're converted only when handed to kira.
@@ -33,6 +41,12 @@ use kira::{
             traits::{DeviceTrait, HostTrait},
         },
     },
+    Mix,
+    effect::{
+        delay::{DelayBuilder, DelayHandle},
+        filter::{FilterBuilder, FilterHandle},
+        reverb::{ReverbBuilder, ReverbHandle},
+    },
     sound::{
         FromFileError, PlaybackState,
         static_sound::{StaticSoundData, StaticSoundHandle},
@@ -43,14 +57,30 @@ use kira::{
 use serde::Serialize;
 
 use crate::{
-    mix::TargetMix,
-    project::{Category, Project, Sound},
+    mix::{Rooms, TargetMix},
+    project::{Category, Environment, Project, Sound},
     storage,
 };
 
 /// Volume changes are smoothed over this time. Jumping instantly makes a slider drag
 /// sound like small clicks ("zipper noise").
 pub const VOLUME_SMOOTHING: Duration = Duration::from_millis(50);
+
+/// The echo's delay: kira fixes it when the effect is made, so every environment's echo
+/// repeats at this rate (a cave or a big hall; a canyon would be slower).
+const ECHO_TIME: Duration = Duration::from_millis(260);
+/// The echo's starting feedback; each environment sets its own (see `Room::set`).
+const ECHO_FEEDBACK: Decibels = Decibels(-14.0);
+/// The echo's wet/dry mix at full echo: higher would make the direct sound too quiet.
+const ECHO_MAX_MIX: f32 = 0.6;
+/// The muffling filter's cutoff when an environment doesn't muffle: above hearing.
+const OPEN_CUTOFF_HZ: f64 = 20_000.0;
+/// A reverb's feedback at 1.0 never dies away; environments stop short of it.
+const MAX_ROOM_SIZE: f32 = 0.985;
+/// Changing room never jumps, even when the scene's transition is instant.
+const MIN_ROOM_GLIDE: Duration = Duration::from_millis(500);
+/// How fast the environment editor's preview follows a knob: quick, yet without clicks.
+const PREVIEW_ROOM_GLIDE: Duration = Duration::from_millis(80);
 
 /// How long skipping to another music track crossfades: quick, but without a click.
 const SKIP_FADE: Duration = Duration::from_millis(400);
@@ -176,12 +206,167 @@ struct MusicPlayer {
     /// Position in `order`.
     position: usize,
     current: Option<(String, Stream)>,
+    /// The current track's room. Music always plays inside (it comes from the top scene).
+    room: Option<Room>,
     paused: bool,
+}
+
+/// What a room's effects are set to: an environment's settings, or dry.
+struct RoomSettings {
+    reverb_feedback: f64,
+    damping: f64,
+    reverb_mix: Mix,
+    echo_mix: Mix,
+    echo_feedback: Decibels,
+    cutoff: f64,
+    filter_mix: Mix,
+}
+
+impl RoomSettings {
+    fn of(environment: Option<&Environment>) -> Self {
+        let Some(env) = environment else {
+            return Self {
+                reverb_feedback: 0.5,
+                damping: 0.5,
+                reverb_mix: Mix::DRY,
+                echo_mix: Mix::DRY,
+                echo_feedback: ECHO_FEEDBACK,
+                cutoff: OPEN_CUTOFF_HZ,
+                filter_mix: Mix::DRY,
+            };
+        };
+        // More echo means both louder repeats and more of them: the feedback goes from -14 dB
+        // (one faint repeat) to -4 dB (many).
+        let echo = env.echo.clamp(0.0, 1.0);
+        Self {
+            reverb_feedback: env.size.clamp(0.0, MAX_ROOM_SIZE) as f64,
+            damping: env.damping.clamp(0.0, 1.0) as f64,
+            reverb_mix: Mix(env.reverb.clamp(0.0, 1.0)),
+            echo_mix: Mix(echo * ECHO_MAX_MIX),
+            echo_feedback: Decibels(-14.0 + 10.0 * echo),
+            cutoff: env.muffle_hz.map_or(OPEN_CUTOFF_HZ, |hz| hz.clamp(20.0, OPEN_CUTOFF_HZ as f32) as f64),
+            filter_mix: if env.muffle_hz.is_some() { Mix::WET } else { Mix::DRY },
+        }
+    }
+
+    /// The settings of an environment id (`None`, or one that's gone: dry).
+    fn of_id(project: &Project, id: Option<&String>) -> Self {
+        Self::of(id.and_then(|id| project.environment(id)))
+    }
+}
+
+/// The rooms of an ambience layer, as the mix gives them.
+fn layer_rooms(target: &TargetMix, sound_id: &str) -> Rooms {
+    target.rooms.get(sound_id).cloned().unwrap_or_default()
+}
+
+/// The rooms of a pad effect: the top scene's, whichever scene put it on the pad.
+fn effect_rooms(target: &TargetMix) -> Rooms {
+    Rooms { own: target.environment.clone(), outside: None }
+}
+
+/// One stage of a room: a sub-track with a filter, an echo and a reverb, in the order the
+/// sound goes through them.
+struct Stage {
+    track: TrackHandle,
+    filter: FilterHandle,
+    delay: DelayHandle,
+    reverb: ReverbHandle,
+}
+
+impl Stage {
+    fn open(parent: &mut TrackHandle, settings: &RoomSettings) -> Result<Self, String> {
+        Self::open_with(settings, |builder| parent.add_sub_track(builder))
+    }
+
+    /// Builds the stage's track and hands it to `add`, which puts it in the mixer: under a
+    /// category track (`open`), or under the main track (the environment editor's preview).
+    /// `impl FnOnce(...)` takes any closure that's called once, like a C++ template parameter
+    /// or a C# `Func<>`; `E: Display` accepts any error that can be printed.
+    fn open_with<E: std::fmt::Display>(
+        settings: &RoomSettings,
+        add: impl FnOnce(TrackBuilder) -> Result<TrackHandle, E>,
+    ) -> Result<Self, String> {
+        // `add_effect` puts an effect on the builder and hands back its handle, through which
+        // its settings can be changed (and glide) while the sound plays. When the handle is
+        // dropped (its sound stopped and forgotten), the track stays until the sound has
+        // faded out.
+        let mut builder = TrackBuilder::new().persist_until_sounds_finish(true);
+        let filter = builder.add_effect(FilterBuilder::new().cutoff(settings.cutoff).mix(settings.filter_mix));
+        let delay = builder.add_effect(
+            DelayBuilder::new()
+                .delay_time(ECHO_TIME)
+                .feedback(settings.echo_feedback)
+                .mix(settings.echo_mix),
+        );
+        let reverb = builder.add_effect(
+            ReverbBuilder::new()
+                .feedback(settings.reverb_feedback)
+                .damping(settings.damping)
+                .mix(settings.reverb_mix),
+        );
+        let track = add(builder).map_err(|e| format!("could not create mixer track: {e}"))?;
+        Ok(Self { track, filter, delay, reverb })
+    }
+
+    /// Glides to other settings.
+    fn set(&mut self, settings: &RoomSettings, glide: Duration) {
+        let tween = tween_of(glide);
+        self.reverb.set_feedback(settings.reverb_feedback, tween);
+        self.reverb.set_damping(settings.damping, tween);
+        self.reverb.set_mix(settings.reverb_mix, tween);
+        self.delay.set_mix(settings.echo_mix, tween);
+        self.delay.set_feedback(settings.echo_feedback, tween);
+        self.filter.set_cutoff(settings.cutoff, tween);
+        self.filter.set_mix(settings.filter_mix, tween);
+    }
+}
+
+/// A playing sound's own room (decisions 0087, 0088): two stages, the room of the scene the
+/// sound comes from (`own`, where the sound plays), then the outside room it's heard through
+/// (`outside`, a sub-track of the category track, with `own` inside it). Each sound has its
+/// own because kira can't move a playing sound to another track, yet a sound's rooms can change
+/// while it plays (a scene with an outside room goes on top of its scene): the stages glide
+/// instead. The outside stage is kept while `own` has a sound, as kira keeps a track that
+/// still has a sub-track.
+struct Room {
+    own: Stage,
+    outside: Stage,
+}
+
+impl Room {
+    /// Makes the room for a sound about to start, or `None` if the sound ignores rooms.
+    fn open(category_track: &mut TrackHandle, sound: &Sound, project: &Project, rooms: &Rooms) -> Result<Option<Self>, String> {
+        if sound.ignores_room {
+            return Ok(None);
+        }
+        let mut outside = Stage::open(category_track, &RoomSettings::of_id(project, rooms.outside.as_ref()))?;
+        let own = Stage::open(&mut outside.track, &RoomSettings::of_id(project, rooms.own.as_ref()))?;
+        Ok(Some(Self { own, outside }))
+    }
+
+    /// Glides both stages to other rooms.
+    fn set(&mut self, project: &Project, rooms: &Rooms, glide: Duration) {
+        self.own.set(&RoomSettings::of_id(project, rooms.own.as_ref()), glide);
+        self.outside.set(&RoomSettings::of_id(project, rooms.outside.as_ref()), glide);
+    }
+}
+
+/// The track a sound plays on: its own room's, or the category track if it has no room.
+/// A free function rather than a method, so callers can pass a field of the engine while
+/// another (a player) is borrowed: a method would borrow all of `self`. `'a` (a lifetime)
+/// says the returned track lives as long as the two passed in.
+fn track_for<'a>(category_track: &'a mut TrackHandle, room: &'a mut Option<Room>) -> &'a mut TrackHandle {
+    match room {
+        Some(room) => &mut room.own.track,
+        None => category_track,
+    }
 }
 
 /// One ambience sound that's part of the mix.
 struct AmbiencePlayer {
     handle: Stream,
+    room: Option<Room>,
     volume: f32,
     /// The normalization gain it was last set with, to notice when it changes.
     gain_db: f32,
@@ -200,8 +385,11 @@ pub struct AudioEngine {
     music: HashMap<String, MusicPlayer>,
     /// Sound id → player. A sound plays at most once in the mix (docs/scenes.md).
     ambience: HashMap<String, AmbiencePlayer>,
-    effects: Vec<(String, StaticSoundHandle)>,
+    /// Sound id, handle and room of each effect started from the pad.
+    effects: Vec<(String, StaticSoundHandle, Option<Room>)>,
     preview: Option<(String, Stream)>,
+    /// The room a preview from the environment editor plays through (decision 0089).
+    preview_room: Option<Stage>,
     /// When a range preview should stop by itself (the "loop seam" preview plays across the
     /// loop point for a few seconds, then stops).
     preview_stop_at: Option<Instant>,
@@ -263,6 +451,7 @@ impl AudioEngine {
             ambience: HashMap::new(),
             effects: Vec::new(),
             preview: None,
+            preview_room: None,
             preview_stop_at: None,
             preview_offset: 0.0,
             effect_cache: HashMap::new(),
@@ -296,6 +485,36 @@ impl AudioEngine {
             let volume = *target.volumes.get(category) * others;
             self.track(category)
                 .set_volume(to_decibels(volume), tween_of(tween));
+        }
+    }
+
+    /// Glides every playing sound's room to the rooms the mix gives it (decisions 0087, 0088),
+    /// over the scene's transition (at least `MIN_ROOM_GLIDE`).
+    pub fn apply_environment(&mut self, project: &Project, target: &TargetMix, transition: Duration) {
+        let glide = transition.max(MIN_ROOM_GLIDE);
+        // `if let Some(room) = &mut player.room` reaches inside the `Option`, skipping sounds
+        // that ignore rooms.
+        for player in self.music.values_mut() {
+            if let Some(room) = &mut player.room {
+                room.set(project, &target.music_rooms, glide);
+            }
+        }
+        // Sounds leaving the mix keep their room while they fade out.
+        for (id, player) in &mut self.ambience {
+            if let Some(room) = &mut player.room
+                && target.ambience.contains_key(id)
+            {
+                room.set(project, &layer_rooms(target, id), glide);
+            }
+        }
+        // Pad effects are heard where the listener is, whichever scene put them on the pad.
+        let effects = effect_rooms(target);
+        for (id, _, room) in &mut self.effects {
+            if let Some(room) = room
+                && target.effects.contains(id)
+            {
+                room.set(project, &effects, glide);
+            }
         }
     }
 
@@ -376,6 +595,7 @@ impl AudioEngine {
             // `..MusicPlayer::new(...)` fills every field not listed from a fresh player.
             *player = MusicPlayer {
                 current: player.current.take(),
+                room: player.room.take(),
                 paused: player.paused,
                 ..MusicPlayer::new(&playlist.tracks, shuffle)
             };
@@ -399,8 +619,16 @@ impl AudioEngine {
             player.paused = false;
             if let Some(sound) = project.sound(&track_id) {
                 let looping = playlist.tracks.len() == 1 && project.resolve_sound(sound).looping;
+                // The previous track's room goes with it (it lingers while that track fades).
+                player.room = match Room::open(&mut self.music_track, sound, project, &target.music_rooms) {
+                    Ok(room) => room,
+                    Err(e) => {
+                        errors.push(e);
+                        return;
+                    }
+                };
                 match start_stream(
-                    &mut self.music_track,
+                    track_for(&mut self.music_track, &mut player.room),
                     project,
                     dir,
                     sound,
@@ -469,17 +697,22 @@ impl AudioEngine {
             };
             let looping = project.resolve_sound(sound).looping;
             // A layer plays in its sound's category track (normally Ambience).
-            let track = match sound.category {
-                Category::Music => &mut self.music_track,
-                Category::Ambience => &mut self.ambience_track,
-                Category::Effects => &mut self.effects_track,
+            let category_track = self.track(sound.category);
+            let mut room = match Room::open(category_track, sound, project, &layer_rooms(target, sound_id)) {
+                Ok(room) => room,
+                Err(e) => {
+                    errors.push(e);
+                    continue;
+                }
             };
+            let track = track_for(category_track, &mut room);
             match start_stream(track, project, dir, sound, volume, looping, transition) {
                 Ok(handle) => {
                     self.ambience.insert(
                         sound_id.clone(),
                         AmbiencePlayer {
                             handle,
+                            room,
                             volume,
                             gain_db,
                         },
@@ -493,7 +726,7 @@ impl AudioEngine {
     /// Called a few times per second: moves playlists on to their next track when one ends.
     pub fn tick(&mut self, project: &Project, dir: &Path, target: &TargetMix) -> Vec<String> {
         let mut errors = Vec::new();
-        self.effects.retain(|(_, h)| h.state() != PlaybackState::Stopped);
+        self.effects.retain(|(_, h, _)| h.state() != PlaybackState::Stopped);
         if self.preview_stop_at.is_some_and(|t| Instant::now() >= t) {
             self.stop_preview();
         }
@@ -503,6 +736,7 @@ impl AudioEngine {
             .is_some_and(|(_, h)| h.state() == PlaybackState::Stopped)
         {
             self.preview = None;
+            self.preview_room = None;
         }
 
         if self.transport != Transport::Playing {
@@ -617,7 +851,7 @@ impl AudioEngine {
         for (_, mut player) in self.ambience.drain() {
             player.handle.stop(tween_of(fade));
         }
-        for (_, mut handle) in self.effects.drain(..) {
+        for (_, mut handle, _) in self.effects.drain(..) {
             handle.stop(tween_of(fade));
         }
         if let Some((_, mut handle)) = self.preview.take() {
@@ -630,11 +864,11 @@ impl AudioEngine {
 
     /// The effects pad button: plays the effect, or stops it if it's still playing
     /// (with the sound's fade-out). Looping effects therefore work as on/off toggles.
-    pub fn toggle_effect(&mut self, project: &Project, dir: &Path, sound: &Sound) -> Result<(), String> {
+    pub fn toggle_effect(&mut self, project: &Project, dir: &Path, target: &TargetMix, sound: &Sound) -> Result<(), String> {
         let settings = project.resolve_sound(sound);
 
         let mut stopped_one = false;
-        for (id, handle) in &mut self.effects {
+        for (id, handle, _) in &mut self.effects {
             let playing = !matches!(handle.state(), PlaybackState::Stopped | PlaybackState::Stopping);
             if id == &sound.id && playing {
                 handle.stop(fade_or_click_guard(settings.fade_out_ms));
@@ -663,11 +897,12 @@ impl AudioEngine {
         if settings.looping {
             data = data.loop_region(..);
         }
-        let handle = self
-            .track(sound.category)
+        let category_track = self.track(sound.category);
+        let mut room = Room::open(category_track, sound, project, &effect_rooms(target))?;
+        let handle = track_for(category_track, &mut room)
             .play(data)
             .map_err(|e| format!("could not play {}: {e}", sound.name))?;
-        self.effects.push((sound.id.clone(), handle));
+        self.effects.push((sound.id.clone(), handle, room));
         Ok(())
     }
 
@@ -679,6 +914,7 @@ impl AudioEngine {
         dir: &Path,
         sound: &Sound,
     ) -> Result<(), String> {
+        self.preview_room = None;
         if let Some((id, mut handle)) = self.preview.take() {
             handle.stop(tween_of(Duration::from_millis(200)));
             if id == sound.id {
@@ -705,7 +941,50 @@ impl AudioEngine {
         if let Some((_, mut handle)) = self.preview.take() {
             handle.stop(tween_of(Duration::from_millis(100)));
         }
+        // Dropped, the room stays until the sound has faded out (`persist_until_sounds_finish`).
+        self.preview_room = None;
         self.preview_stop_at = None;
+    }
+
+    /// The environment editor's "Listen with" (decision 0089): plays a sound over and over
+    /// through an environment as it's being edited, or dry (`None`) to compare. Called again
+    /// with the same sound while it plays, only the room changes (gliding briefly), so a turned
+    /// knob is heard at once without the sound starting over.
+    pub fn preview_in_room(
+        &mut self,
+        project: &Project,
+        dir: &Path,
+        sound: &Sound,
+        environment: Option<&Environment>,
+    ) -> Result<(), String> {
+        let settings = RoomSettings::of(environment);
+        let same_sound = self
+            .preview
+            .as_ref()
+            .is_some_and(|(id, handle)| id == &sound.id && handle.state() == PlaybackState::Playing);
+        if same_sound && let Some(room) = &mut self.preview_room {
+            room.set(&settings, PREVIEW_ROOM_GLIDE);
+            return Ok(());
+        }
+        self.stop_preview();
+        // A sub-track of the main track, like the other previews: heard even while the
+        // tapestry is paused.
+        let manager = &mut self.manager;
+        let mut room = Stage::open_with(&settings, |builder| manager.add_sub_track(builder))?;
+        let path = storage::absolute_audio_path(dir, &sound.file);
+        let resolved = project.resolve_sound(sound);
+        let data = StreamingSoundData::from_file(&path)
+            .map_err(|e| format!("could not open {}: {e}", sound.name))?
+            .volume(sound_decibels(resolved.volume, resolved.gain_db))
+            .loop_region(..);
+        let handle = room
+            .track
+            .play(data)
+            .map_err(|e| format!("could not play {}: {e}", sound.name))?;
+        self.preview = Some((sound.id.clone(), handle));
+        self.preview_room = Some(room);
+        self.preview_offset = 0.0;
+        Ok(())
     }
 
     /// Plays part of a sound on its own, for the crop editor: the selection from `start_ms`
@@ -777,8 +1056,8 @@ impl AudioEngine {
         let mut playing_effects: Vec<String> = self
             .effects
             .iter()
-            .filter(|(_, h)| !matches!(h.state(), PlaybackState::Stopped | PlaybackState::Stopping))
-            .map(|(id, _)| id.clone())
+            .filter(|(_, h, _)| !matches!(h.state(), PlaybackState::Stopped | PlaybackState::Stopping))
+            .map(|(id, _, _)| id.clone())
             .collect();
         playing_effects.sort();
         playing_effects.dedup();
@@ -802,6 +1081,7 @@ impl MusicPlayer {
             order,
             position: 0,
             current: None,
+            room: None,
             paused: false,
         }
     }

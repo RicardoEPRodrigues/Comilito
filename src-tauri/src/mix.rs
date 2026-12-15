@@ -33,9 +33,27 @@ pub struct TargetMix {
     pub video: Option<VideoTarget>,
     /// Video effects pad: video ids of every enabled scene, top scene first, without repeats.
     pub video_effects: Vec<String>,
+    /// The room the pad's effects play in: the top-most enabled scene's environment (decision
+    /// 0087). `None`: no room (dry), even if a scene below has one.
+    pub environment: Option<String>,
+    /// The rooms the music plays through (decision 0088).
+    pub music_rooms: Rooms,
+    /// Ambience sound id → the rooms it plays through. Absent: no room.
+    pub rooms: HashMap<String, Rooms>,
     /// The sound of the video effect playing now, if it keeps one (decision 0086). Set by
     /// `video_effect_sound`, since which effect plays isn't part of the project.
     pub video_sound: Option<VideoSound>,
+}
+
+/// The rooms a sound plays through, one after the other (decision 0088): first the room of
+/// the scene it comes from, then, if that's a scene below the top one, the top scene's outside
+/// room. Church bells from a church scene, under a small room with *Behind a wall* outside: the
+/// church's reverb, then muffled by the wall. Each is an environment id; `None`: that stage is dry.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Rooms {
+    pub own: Option<String>,
+    pub outside: Option<String>,
 }
 
 /// A playing video effect's sound: how loud the video window plays it, and how much each
@@ -143,6 +161,40 @@ pub fn target_mix(project: &Project) -> TargetMix {
         }
     }
 
+    // The rooms (decisions 0087, 0088). An environment id is kept only if it still exists.
+    let existing = |id: Option<&String>| {
+        id.filter(|id| project.environment(id).is_some())
+            .cloned()
+    };
+    if let Some(top) = top {
+        // The pad's effects play in the top scene's room, whichever scene put them on the pad.
+        mix.environment = existing(top.environment.as_ref());
+        let outside = existing(top.outside_environment.as_ref());
+        let is_top = |scene: &Scene| scene.id == top.id;
+        // A sound coming from `scene`: its room, then the outside one if `scene` is below.
+        let rooms_from = |scene: &Scene| Rooms {
+            own: existing(scene.environment.as_ref()),
+            outside: if is_top(scene) { None } else { outside.clone() },
+        };
+
+        if let Some((_, scene)) = enabled
+            .iter()
+            .find(|(entry_id, _)| Some(*entry_id) == mix.music_entry.as_deref())
+        {
+            mix.music_rooms = rooms_from(scene);
+        }
+        let has = |scene: &Scene, id: &String| scene.ambience.iter().any(|layer| &layer.sound == id);
+        for id in mix.ambience.keys() {
+            // The highest scene that has the layer: the top one if it has it.
+            if let Some((_, scene)) = enabled.iter().rev().find(|(_, scene)| has(scene, id)) {
+                let rooms = rooms_from(scene);
+                if rooms != Rooms::default() {
+                    mix.rooms.insert(id.clone(), rooms);
+                }
+            }
+        }
+    }
+
     // Video: the same rule as music. The top-most scene with videos shows them; a scene above
     // without videos lets them through, unless it hides them.
     let has_videos = |scene: &Scene| scene.video.as_ref().is_some_and(|v| !v.videos.is_empty());
@@ -240,6 +292,8 @@ mod tests {
         video: None,
         hides_video: false,
         video_effects: Vec::new(),
+        environment: None,
+        outside_environment: None,
         }
     }
 
@@ -286,6 +340,63 @@ mod tests {
 
     fn approx(a: f32, b: f32) -> bool {
         (a - b).abs() < 1e-5
+    }
+
+    #[test]
+    fn only_the_top_scene_sets_the_rooms() {
+        let mut p = example_project();
+        set_stack(&mut p, &[("music", true), ("forest", true), ("combat", true)]);
+        assert_eq!(target_mix(&p).environment, None);
+
+        // Forest's cave doesn't reach Combat above, which has no room.
+        p.scenes[1].environment = Some("env-dungeon".into());
+        assert_eq!(target_mix(&p).environment, None);
+
+        p.scenes[2].environment = Some("env-church".into());
+        assert_eq!(target_mix(&p).environment.as_deref(), Some("env-church"));
+
+        // A disabled scene doesn't count, nor one naming an environment that's gone.
+        set_stack(&mut p, &[("music", true), ("forest", true), ("combat", false)]);
+        assert_eq!(target_mix(&p).environment.as_deref(), Some("env-dungeon"));
+        p.scenes[1].environment = Some("env-deleted".into());
+        assert_eq!(target_mix(&p).environment, None);
+    }
+
+    #[test]
+    fn sounds_from_below_go_through_their_room_then_the_outside_one() {
+        let mut p = example_project();
+        set_stack(&mut p, &[("music", true), ("forest", true), ("combat", true)]);
+        p.scenes[1].environment = Some("env-dungeon".into());
+        p.scenes[2].environment = Some("env-church".into());
+        let rooms = |p: &Project, id: &str| {
+            let r = target_mix(p).rooms.get(id).cloned().unwrap_or_default();
+            (r.own, r.outside)
+        };
+        let some = |id: &str| Some(id.to_string());
+
+        // Keep: Forest's layers stay in the cave; Combat's own are in the church.
+        assert_eq!(rooms(&p, "birds"), (some("env-dungeon"), None));
+        assert_eq!(rooms(&p, "clash"), (some("env-church"), None));
+
+        // With an outside room, layers from below go through their room, then the outside one.
+        p.scenes[2].outside_environment = Some("env-wall".into());
+        assert_eq!(rooms(&p, "birds"), (some("env-dungeon"), some("env-wall")));
+        assert_eq!(rooms(&p, "clash"), (some("env-church"), None));
+
+        // Effects aren't listed: they always play in the top scene's room.
+        assert_eq!(rooms(&p, "twig"), (None, None));
+
+        // The music the same way: Combat's drums are its own; Music's travel comes from below.
+        p.scenes[0].environment = Some("env-tavern".into());
+        let own_music = target_mix(&p).music_rooms;
+        assert_eq!((own_music.own, own_music.outside), (some("env-church"), None));
+        p.scenes[2].music = None;
+        let travel = target_mix(&p).music_rooms;
+        assert_eq!((travel.own, travel.outside), (some("env-tavern"), some("env-wall")));
+
+        // A top scene with no room leaves its own sounds dry.
+        p.scenes[2].environment = None;
+        assert_eq!(rooms(&p, "clash"), (None, None));
     }
 
     /// A video effect "boom" with sound, on Combat's pad.

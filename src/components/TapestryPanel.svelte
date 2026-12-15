@@ -14,6 +14,7 @@
     ChevronDown,
     ChevronsDown,
     ChevronUp,
+    DoorOpen,
     Ellipsis,
     Eraser,
     GripVertical,
@@ -354,6 +355,8 @@
               <span class="meta">
                 <SceneContents {scene}>
                   {#if duck}<span class="item" title={duck.title}><ChevronsDown size={12} />{duck.label}</span>{/if}
+                  {@const room = project.environments?.find((env) => env.id === scene.environment)}
+                  {#if room}<span class="item" title="Its environment: the room it plays in while on top"><DoorOpen size={12} />{room.name}</span>{/if}
                 </SceneContents>
               </span>
             {/if}

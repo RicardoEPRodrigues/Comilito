@@ -231,6 +231,9 @@ pub struct Snapshot {
     pub grimoire_folders: Vec<String>,
     /// How long the category volumes take to reach `mix.volumes` (see `OpenProject`).
     pub levels_fade_ms: u32,
+    /// The ids of the environments every project starts with (decision 0089), to mark them
+    /// "built-in" and say how many there are.
+    pub builtin_environments: Vec<String>,
 }
 
 impl AppState {
@@ -327,6 +330,7 @@ impl AppState {
         let missing = all_missing(&dir, &project);
         let mix = target_mix(&project);
         self.engine.apply_levels(&project, &mix, Duration::ZERO);
+        self.engine.apply_environment(&project, &mix, Duration::ZERO);
         let folders = storage::list_folders(&dir);
         self.open = Some(OpenProject {
             folders,
@@ -418,6 +422,7 @@ impl AppState {
         let levels_fade = transition.max(VOLUME_SMOOTHING);
         open.levels_fade_ms = levels_fade.as_millis() as u32;
         self.engine.apply_levels(&open.project, &open.mix, levels_fade);
+        self.engine.apply_environment(&open.project, &open.mix, transition);
         self.engine
             .apply_mix(&open.project, &open.dir, &open.mix, transition)
     }
@@ -448,6 +453,7 @@ impl AppState {
         let mut problems: Vec<String> = warning.into_iter().collect();
         if let Some(open) = &self.open {
             engine.apply_levels(&open.project, &open.mix, Duration::ZERO);
+            engine.apply_environment(&open.project, &open.mix, Duration::ZERO);
             if was_playing {
                 let fade = Duration::from_millis(self.prefs.playback.pause_fade_ms as u64);
                 problems.extend(engine.toggle_play(&open.project, &open.dir, &open.mix, fade));
@@ -494,6 +500,7 @@ impl AppState {
                 stack_status: open.project.stack_status(),
                 grimoire_folders: open.project.all_grimoire_folders(),
                 levels_fade_ms: open.levels_fade_ms,
+                builtin_environments: builtin_environment_ids(),
             },
             None => Snapshot {
                 project: None,
@@ -511,6 +518,7 @@ impl AppState {
                 stack_status: StackStatus::Empty,
                 grimoire_folders: Vec::new(),
                 levels_fade_ms: 0,
+                builtin_environments: builtin_environment_ids(),
             },
         }
     }
@@ -526,6 +534,10 @@ impl AppState {
     pub fn save_prefs(&self) -> Result<(), String> {
         prefs::save(&self.config_dir, &self.prefs)
     }
+}
+
+fn builtin_environment_ids() -> Vec<String> {
+    crate::project::builtin_environments().into_iter().map(|e| e.id).collect()
 }
 
 /// Sends the latest snapshot to the UI, plus any problems as `notice` events.

@@ -199,6 +199,28 @@ Removing a sound asks whether to move its audio to the system trash (default) or
 - Export doesn't wait for hashes: relinking matches by file name and size first, and only needs
   the hash to choose between several same-sized files with the same name.
 
+### Environments (added 2026-12-14, still version 2)
+
+[0087](decisions/0087-environments.md). All optional, so older files load unchanged:
+
+- `environments` on the project: the rooms scenes can use. Missing: the built-in ones (Church,
+  Cave, Tavern, Behind a wall and others), which are then written on the next save.
+
+  ```json
+  { "id": "env-sewer", "name": "Sewer", "reverb": 0.5, "size": 0.88, "damping": 0.6,
+    "echo": 0.35, "muffleHz": 3000 }
+  ```
+
+  `reverb`, `size`, `damping` and `echo` run from 0 to 1; `echo` is omitted when 0, `muffleHz`
+  when the room doesn't muffle.
+- `environment` on a scene: an environment id.
+- `outsideEnvironment` on a scene: an environment id the music and ambience of the scenes below
+  it are heard through, after their own scene's room ([0088](decisions/0088-outside-room.md)).
+  Missing: only their own scene's room.
+- `ignoresRoom` on a sound: `true` to play it dry in any room.
+
+Older versions of the app ignore them (and drop `environments` when they save).
+
 ### Videos (added 2026-11-15, still version 2)
 
 Videos ([0035](decisions/0035-video.md)) only add optional fields, so older files load
