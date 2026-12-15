@@ -36,6 +36,11 @@ version number and date.
   (*Ducks to* first), then its transition and hotkey. The *Folder* field is gone: move scenes
   between folders in the Grimoire.
 
+### Fixed
+
+- A scene's *Ducks to* and *Transition* fields no longer go blank when the arrows reach the
+  project default (the next click then counted from 0). The default now shows as a grey number.
+
 ## [1.2.1] - 2026-12-13
 
 ### Added

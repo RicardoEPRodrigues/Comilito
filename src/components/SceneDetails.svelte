@@ -525,10 +525,12 @@
             max="100"
             step="5"
             disabled={scene.mutesBelow}
-            value={scene.duckLevel === undefined ? "" : Math.round(scene.duckLevel * 100)}
-            placeholder={String(Math.round(p.defaults.duckLevel * 100))}
+            class:inherited={scene.duckLevel === undefined}
+            value={Math.round((scene.duckLevel ?? p.defaults.duckLevel) * 100)}
             onchange={(e) => {
               const v = numberOr(e);
+              // Emptied: back to the default, shown again even if the scene already had it.
+              if (v === undefined) e.currentTarget.value = String(Math.round(p.defaults.duckLevel * 100));
               edit((s) => (s.duckLevel = v === undefined ? undefined : orInherit(Math.min(100, v) / 100, p.defaults.duckLevel)));
             }}
           />%
@@ -575,10 +577,11 @@
             min="0"
             max="60"
             step="0.1"
-            value={scene.transitionMs === undefined ? "" : scene.transitionMs / 1000}
-            placeholder={String(p.defaults.transitionMs / 1000)}
+            class:inherited={scene.transitionMs === undefined}
+            value={(scene.transitionMs ?? p.defaults.transitionMs) / 1000}
             onchange={(e) => {
               const sec = numberOr(e);
+              if (sec === undefined) e.currentTarget.value = String(p.defaults.transitionMs / 1000);
               edit((s) => (s.transitionMs = sec === undefined ? undefined : orInherit(Math.round(sec * 1000), p.defaults.transitionMs)));
             }}
           />s
@@ -875,6 +878,12 @@
   .setting input:focus {
     border-color: var(--rule);
     background: var(--bg);
+  }
+  /* The project default shows as a grey number rather than an empty field: an empty number
+     field would make the arrows count from 0 again. */
+  .setting input.inherited {
+    color: var(--muted);
+    font-weight: normal;
   }
   .setting input::placeholder {
     color: var(--muted);
