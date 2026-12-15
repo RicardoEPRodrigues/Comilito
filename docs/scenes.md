@@ -227,6 +227,7 @@ The stack is the focus, and it's driven mainly by drag and drop.
 | Widen the Grimoire | drag its edge to any width, or the toggle at its top right / **F6** (Preferences › Behaviour › Shortcuts) for half the window and back. Double-click the edge for the default width |
 | Import audio files | drop them onto the window from the file manager; after choosing a category and folder, copies go into the project |
 | Remove a sound from a scene | expand the entry in the stack and press ✕ next to the layer, or on the track, video or effect chip (it shows on hover); the sound stays in the library |
+| Edit a scene's sound or video | double-click it in an expanded scene (a layer's name, or a track, video or effect chip), or right-click it → *Edit in the Library*: the Library opens on it |
 | Reorder a playlist or the effects | expand the entry and drag the chips |
 | Rename a scene | right-click its entry → *Rename…*, or its name on the scene page |
 | Reorder | drag an entry within the stack |

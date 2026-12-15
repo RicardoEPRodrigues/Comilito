@@ -16,6 +16,8 @@ version number and date.
   its room; the top scene can also set the room the scenes below are heard through (a church
   heard through a wall). A sound can ignore rooms (sound editor). A scene's environment shows
   next to its contents in the Tapestry.
+- **Edit a scene's sounds and videos in the Library:** double-click one in an open scene, or
+  right-click it for *Edit in the Library* (and *Remove from this scene*).
 - **Environments tab** in the Library: create, duplicate, delete and tune environments with
   knobs (reverb, size, damping, echo, muffle) while a sound loops through them, with a Dry
   switch to compare. *Restore built-ins* brings back the ones you deleted.

@@ -13,12 +13,14 @@
   // A section folds to one line that says what matters (sceneSections.svelte.ts remembers which
   // are open). Music and videos have no volume, so they're chips that wrap, not rows.
   import type { Snippet } from "svelte";
-  import { AudioLines, ChevronDown, ChevronRight, ChevronsDown, DoorOpen, Film, Music, Pause, Play, X, Zap } from "@lucide/svelte";
+  import { AudioLines, ChevronDown, ChevronRight, ChevronsDown, DoorOpen, Film, Music, Pause, Pencil, Play, X, Zap } from "@lucide/svelte";
+  import { openVideoInLibrary } from "../lib/actions";
   import { api } from "../lib/api";
   import { hotkeyUsers } from "../lib/hotkeys";
   import { fold } from "../lib/motion";
   import { isOpen, setOpen, type Section } from "../lib/sceneSections.svelte";
-  import { formatDuration, percent, project, run, sceneById, soundById, ui } from "../lib/store.svelte";
+  import { formatDuration, openSoundInLibrary, percent, project, run, sceneById, soundById, ui } from "../lib/store.svelte";
+  import { openMenu } from "./ContextMenu.svelte";
   import type { Scene, VideoKind } from "../lib/types";
   import { isImage, kindOf, videoById, videoEnabled } from "../lib/video";
   import { wheelStep } from "../lib/wheel";
@@ -68,6 +70,27 @@
   }
   function remove(itemId: string) {
     run(api.removeSoundFromScene(sceneId, itemId));
+  }
+
+  // ---- Opening an item in the Library ----
+  // Double-click a sound or video of the scene, or right-click it, to edit it in the Library.
+  function openInLibrary(itemId: string, isVideo: boolean) {
+    if (isVideo) {
+      if (videoById(itemId)) openVideoInLibrary(itemId);
+    } else if (soundById(itemId)) {
+      openSoundInLibrary(itemId);
+    }
+  }
+  function itemMenu(e: MouseEvent, itemId: string, isVideo: boolean, name: string) {
+    openMenu(
+      e,
+      [
+        { label: "Edit in the Library", icon: Pencil, action: () => openInLibrary(itemId, isVideo) },
+        "separator",
+        { label: "Remove from this scene", icon: X, danger: true, action: () => remove(itemId) },
+      ],
+      name,
+    );
   }
 
   // ---- Sections opening and closing ----
@@ -235,7 +258,9 @@
     class:drop-after={over?.list === list && over.at === index && dragging && dragging.from < index}
     role="listitem"
     draggable="true"
-    title={opts.title}
+    title={opts.title ? `${opts.title} · double-click to edit in the Library` : "Double-click to edit in the Library"}
+    ondblclick={() => openInLibrary(itemId, list === "video" || list === "videoEffects")}
+    oncontextmenu={(e) => itemMenu(e, itemId, list === "video" || list === "videoEffects", label)}
     ondragstart={(e) => chipDragStart(e, list, index, itemId)}
     ondragover={(e) => chipDragOver(e, list, index)}
     ondrop={(e) => chipDrop(e, list, index)}
@@ -303,8 +328,8 @@
               {@const base = layer.volume ?? sound?.volume ?? p.defaults.soundVolume}
               <!-- In the tapestry, what's heard after ducking; on the page, the scene's own volume. -->
               {@const effective = entry ? (entry.enabled ? (snapshot.mix.layerVolumes[entry.id]?.[i] ?? 0) : 0) : base}
-              <div class="layer">
-                <span class="sname" title={sound?.name}>{sound?.name ?? "?"}</span>
+              <div class="layer" role="listitem" oncontextmenu={(e) => itemMenu(e, layer.sound, false, sound?.name ?? "?")}>
+                <span class="sname" role="presentation" title={`${sound?.name ?? "?"} · double-click to edit in the Library`} ondblclick={() => openInLibrary(layer.sound, false)}>{sound?.name ?? "?"}</span>
                 <span class="bars" title={entry ? "Gold: volume in this scene · colour: what's heard after ducking" : "Volume in this scene"}>
                   <span class="base" style:width="{base * 100}%"></span>
                   <span class="eff" style:width="{effective * 100}%"></span>

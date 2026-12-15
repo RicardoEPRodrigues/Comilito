@@ -11,7 +11,6 @@
 
 ### v1.3.0 - The Audio update
 
-1. Double clicking a sound/video on a scene in the tapestry should open the library page on that item. Right click should also show an option.
 
 ### v1.4.0 - The usability update
 
