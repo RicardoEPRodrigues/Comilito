@@ -33,6 +33,10 @@
 //   npm run release -- v1.1.0 --flatpak    the Flatpak and the Flathub manifest too (Linux)
 //
 //   npm run release -- v1.1.0 --dry-run    says what it would do, changes nothing
+//
+//   npm run release -- v1.1.0 --no-build   skips step 2: sets the version, commits and tags
+//                                          without building a package. The Release workflow
+//                                          on GitHub Actions builds them from the pushed tag.
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -43,6 +47,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
 const force = args.includes("--force");
+// The package build is only a check here when GitHub Actions builds the real ones (decision 0070).
+const noBuild = args.includes("--no-build");
 // Flatpak was dropped (decision 0064), but kept working for whenever it comes back.
 const withFlatpak = args.includes("--flatpak") && process.platform === "linux";
 const input = args.find((a) => !a.startsWith("--"));
@@ -79,6 +85,10 @@ const released = tagged && !force;
 const dirty = git(["status", "--porcelain", "--untracked-files=no"]).trim();
 if (dirty) fail(`commit or stash your changes first:\n${dirty}`);
 
+if (released && noBuild && !withFlatpak) {
+  fail(`${tag} is already released, so there's nothing to do without building its package. Leave out --no-build.`);
+}
+
 if (released) {
   // The package must be built from exactly what was tagged.
   const exclude = flathubFiles.map((f) => `:(exclude)${f}`);
@@ -104,7 +114,9 @@ if (released) {
   setVersion();
 }
 
-step(`build the ${packageName()}`, () => {
+if (noBuild) {
+  console.log(`• (--no-build: the ${packageName()} isn't built)`);
+} else step(`build the ${packageName()}`, () => {
   if (buildPackage() === 0) return;
   if (!released) {
     // Nothing is committed yet: put the version files back as they were.
@@ -285,9 +297,17 @@ function summary() {
   const out = linux
     ? `src-tauri/target/release/bundle/appimage/${withFlatpak ? " and …/flatpak/" : ""}`
     : "src-tauri/target/release/bundle/msi/";
-  const lines = [`${released ? "Built" : "Released"} ${tag}. The ${packageName()}: ${out}`];
+  const lines = [
+    noBuild
+      ? `${released ? "Updated" : "Released"} ${tag}, without building the ${packageName()}.`
+      : `${released ? "Built" : "Released"} ${tag}. The ${packageName()}: ${out}`,
+  ];
   if (!released) lines.push(`Check the commits (git log -p), then: git push origin HEAD ${tag}`);
-  lines.push(`Then put the ${packageName()} on the GitHub release: npm run publish-release -- ${tag}${withFlatpak ? " --flatpak" : ""}`);
+  if (noBuild) {
+    lines.push(`The Release workflow on GitHub Actions builds and publishes the packages from the pushed tag.`);
+  } else {
+    lines.push(`Then put the ${packageName()} on the GitHub release: npm run publish-release -- ${tag}${withFlatpak ? " --flatpak" : ""}`);
+  }
   if (flathubReady) {
     lines.push(`For Flathub, copy ${flathubFiles.join(", ")} to the Flathub repository.`);
   } else if (!linux) {

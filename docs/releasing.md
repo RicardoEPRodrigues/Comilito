@@ -43,6 +43,7 @@ The Flatpak isn't part of releases for now; `--flatpak` on both commands brings 
 ```bash
 npm run release -- v1.1.0 --dry-run   # what it would do
 npm run release -- v1.1.0
+npm run release -- v1.1.0 --no-build  # without building this computer's package
 ```
 
 `scripts/release.mjs` refuses to start if tracked files have uncommitted changes. For a new
@@ -64,6 +65,11 @@ computer's package for it. The working copy must be the tagged one; otherwise it
 - or release on Windows (MSI), pull on Linux and run the same command (AppImage).
 
 It never pushes. Check the commits, push (`git push origin HEAD v1.1.0`), then publish.
+
+With `--no-build` it skips step 2: no package is built here, which saves the wait when the
+Release workflow on GitHub Actions builds both packages from the pushed tag anyway. The build
+is then no longer a check before tagging; a broken build shows up in the workflow instead. For
+a version already released there's nothing left to do without a build, so it refuses.
 
 ### Releasing a version again (`--force`)
 
