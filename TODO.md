@@ -11,8 +11,7 @@
 
 ### v1.3.0 - The Audio update
 
-1. Add sound post-effects to make sounds appear as if they are in a certain environment. Echo for caves, reverb for churches, etc.
-2. Double clicking a sound/video on a scene in the tapestry should open the library page on that item. Right click should also show an option.
+1. Double clicking a sound/video on a scene in the tapestry should open the library page on that item. Right click should also show an option.
 
 ### v1.4.0 - The usability update
 
