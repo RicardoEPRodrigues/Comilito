@@ -2,6 +2,8 @@
 
 ## Bugs
 
+* In the duck percentil in the scene details, if I click up or down and it reaches 30 (the default) it resets to 0 and the next up click goes to 5.
+
 ## Feature
 
 ### v1.2.2

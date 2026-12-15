@@ -13,7 +13,7 @@
   // A section folds to one line that says what matters (sceneSections.svelte.ts remembers which
   // are open). Music and videos have no volume, so they're chips that wrap, not rows.
   import type { Snippet } from "svelte";
-  import { AudioLines, ChevronDown, ChevronRight, ChevronsDown, Film, Music, Pause, Play, X, Zap } from "@lucide/svelte";
+  import { AudioLines, ChevronDown, ChevronRight, ChevronsDown, DoorOpen, Film, Music, Pause, Play, X, Zap } from "@lucide/svelte";
   import { api } from "../lib/api";
   import { hotkeyUsers } from "../lib/hotkeys";
   import { fold } from "../lib/motion";
@@ -31,7 +31,6 @@
     page?: boolean;
   }
   let { sceneId, entryId, page = false }: Props = $props();
-  const uid = $props.id();
 
   const scene = $derived(sceneById(sceneId));
   const p = $derived(project()!);
@@ -191,7 +190,6 @@
   }
 
   // ---- Settings ----
-  const folderList = $derived(ui.snapshot?.grimoireFolders ?? []);
   function captureHotkey(e: KeyboardEvent) {
     if (e.key === "Tab") return;
     e.preventDefault();
@@ -438,134 +436,135 @@
     {/if}
 
     <div class="footer">
-      <label class="setting" title={`Fade time when this scene is added, removed or turned on or off (the project default is ${p.defaults.transitionMs / 1000} s)`}>
-        <span class="caps">Transition</span>
-        <input
-          class="num"
-          type="number"
-          min="0"
-          max="60"
-          step="0.1"
-          value={scene.transitionMs === undefined ? "" : scene.transitionMs / 1000}
-          placeholder={String(p.defaults.transitionMs / 1000)}
-          onchange={(e) => {
-            const sec = numberOr(e);
-            edit((s) => (s.transitionMs = sec === undefined ? undefined : orInherit(Math.round(sec * 1000), p.defaults.transitionMs)));
-          }}
-        />s
-      </label>
-      <label class="setting" title="Press a key: in the tapestry it turns the scene on or off, otherwise adds it on top. Backspace clears it.">
-        <span class="caps">Hotkey</span>
-        <input class="key" readonly value={scene.hotkey ?? ""} placeholder="none" onkeydown={captureHotkey} />
-        {#if hotkeyTakenBy.length}<span class="warn" title={`Also used by ${hotkeyTakenBy.join(", ")}`}>also {hotkeyTakenBy.join(", ")}</span>{/if}
-      </label>
-      <label class="setting" title="While this is the top scene, the room its sounds and the music play in. None: no room.">
-        <span class="caps">Environment</span>
-        <select
-          value={scene.environment ?? ""}
-          onchange={(e) => {
-            const env = e.currentTarget.value;
-            edit((s) => (s.environment = env || undefined));
-          }}
-        >
-          <option value="">none</option>
-          {#each p.environments ?? [] as env (env.id)}<option value={env.id}>{env.name}</option>{/each}
-        </select>
-      </label>
-      <label class="setting" title="While this is the top scene, the room the music and ambience of the scenes below it are heard through, after their own scene's room: church bells heard from a side room, say. Keep: only their own scene's room. Effects always play in the top scene's room.">
-        <span class="caps">Outside</span>
-        <select
-          value={scene.outsideEnvironment ?? ""}
-          onchange={(e) => {
-            const env = e.currentTarget.value;
-            edit((s) => (s.outsideEnvironment = env || undefined));
-          }}
-        >
-          <option value="">keep</option>
-          {#each p.environments ?? [] as env (env.id)}<option value={env.id}>{env.name}</option>{/each}
-        </select>
-      </label>
-      <label class="setting" title="Its folder in the Grimoire: a path such as Barovia/Village">
-        <span class="caps">Folder</span>
-        <input
-          class="group"
-          list="groups-{uid}"
-          value={scene.group ?? ""}
-          placeholder="none"
-          onchange={(e) => {
-            const g = e.currentTarget.value.trim();
-            edit((s) => (s.group = g || undefined));
-          }}
-        />
-        <datalist id="groups-{uid}">
-          {#each folderList as g (g)}<option value={g}></option>{/each}
-        </datalist>
-      </label>
-      <span class="divider" aria-hidden="true"></span>
-      <span class="caps">Below</span>
-      <label class="switch mini" title="Mute everything below: the music and ambience of the scenes below go silent (their effects and video stay)">
-        <input type="checkbox" checked={scene.mutesBelow ?? false} onchange={(e) => {
-          const on = e.currentTarget.checked;
-          edit((s) => (s.mutesBelow = on || undefined));
-        }} />Mute
-      </label>
-      <!-- A scene with ambience always ducks the ambience below (decision 0076); one without
-           can be asked to. -->
-      {#if !scene.ambience.length}
-        <label
-          class="switch mini"
-          class:covered={scene.mutesBelow}
-          title={scene.mutesBelow ? "Covered by Mute" : "Duck the ambience below, though this scene has none of its own"}
-        >
-          <input
-            type="checkbox"
-            checked={(scene.ducksAll || scene.mutesBelow) ?? false}
-            disabled={scene.mutesBelow}
+      <!-- Where the scene is heard (decisions 0087, 0088). -->
+      <div class="row">
+        <label class="setting" title="While this is the top scene, the room its sounds and the pad's effects play in. None: no room.">
+          <span class="caps">Environment</span>
+          <span class="room"><DoorOpen size={12} /></span>
+          <select
+            value={scene.environment ?? ""}
             onchange={(e) => {
-              const on = e.currentTarget.checked;
-              edit((s) => (s.ducksAll = on || undefined));
+              const env = e.currentTarget.value;
+              edit((s) => (s.environment = env || undefined));
             }}
-          />Duck ambience
+          >
+            <option value="">none</option>
+            {#each p.environments ?? [] as env (env.id)}<option value={env.id}>{env.name}</option>{/each}
+          </select>
         </label>
-      {/if}
-      <label class="setting" class:covered={scene.mutesBelow} title={`The volume this scene leaves the ambience below at (the project default is ${percent(p.defaults.duckLevel)})`}>
-        to
-        <input
-          class="num"
-          type="number"
-          min="0"
-          max="100"
-          step="5"
-          disabled={scene.mutesBelow}
-          value={scene.duckLevel === undefined ? "" : Math.round(scene.duckLevel * 100)}
-          placeholder={String(Math.round(p.defaults.duckLevel * 100))}
-          onchange={(e) => {
-            const v = numberOr(e);
-            edit((s) => (s.duckLevel = v === undefined ? undefined : orInherit(Math.min(100, v) / 100, p.defaults.duckLevel)));
-          }}
-        />%
-      </label>
-      {#if !tracks.length}
-        <label class="switch mini" class:covered={scene.mutesBelow} title={scene.mutesBelow ? "Covered by Mute" : "Silence the music of the scenes below (a tense silence)"}>
-          <input
-            type="checkbox"
-            checked={(scene.blocksMusic || scene.mutesBelow) ?? false}
-            disabled={scene.mutesBelow}
+        <span class="dot" aria-hidden="true">·</span>
+        <label class="setting" title="While this is the top scene, the room the music and ambience of the scenes below it are heard through, after their own scene's room: church bells heard from a side room, say. Keep: only their own scene's room. Effects always play in the top scene's room.">
+          scenes below heard
+          <span class="room"><DoorOpen size={12} /></span>
+          <select
+            value={scene.outsideEnvironment ?? ""}
             onchange={(e) => {
-              const on = e.currentTarget.checked;
-              edit((s) => (s.blocksMusic = on || undefined));
+              const env = e.currentTarget.value;
+              edit((s) => (s.outsideEnvironment = env || undefined));
             }}
-          />Silence music
+          >
+            <option value="">keep</option>
+            {#each p.environments ?? [] as env (env.id)}<option value={env.id}>{env.name}</option>{/each}
+          </select>
         </label>
-      {/if}
-      {#if videoEnabled() && !videos.length}
-        <label class="switch mini" title="Hide the video of the scenes below (a black screen)">
-          <input type="checkbox" checked={scene.hidesVideo ?? false} onchange={(e) => {
+      </div>
+
+      <!-- What it does to the scenes below. -->
+      <div class="row">
+        <span class="caps">Below</span>
+        <!-- A scene with ambience always ducks the ambience below (decision 0076); one without
+             can be asked to. -->
+        {#if !scene.ambience.length}
+          <label
+            class="switch mini"
+            class:covered={scene.mutesBelow}
+            title={scene.mutesBelow ? "Covered by Mute" : "Duck the ambience below, though this scene has none of its own"}
+          >
+            <input
+              type="checkbox"
+              checked={(scene.ducksAll || scene.mutesBelow) ?? false}
+              disabled={scene.mutesBelow}
+              onchange={(e) => {
+                const on = e.currentTarget.checked;
+                edit((s) => (s.ducksAll = on || undefined));
+              }}
+            />Duck ambience
+          </label>
+        {/if}
+        <label class="setting plain" class:covered={scene.mutesBelow} title={`The volume this scene leaves the ambience below at (the project default is ${percent(p.defaults.duckLevel)})`}>
+          {scene.ambience.length ? "Ducks to" : "to"}
+          <input
+            class="num"
+            type="number"
+            min="0"
+            max="100"
+            step="5"
+            disabled={scene.mutesBelow}
+            value={scene.duckLevel === undefined ? "" : Math.round(scene.duckLevel * 100)}
+            placeholder={String(Math.round(p.defaults.duckLevel * 100))}
+            onchange={(e) => {
+              const v = numberOr(e);
+              edit((s) => (s.duckLevel = v === undefined ? undefined : orInherit(Math.min(100, v) / 100, p.defaults.duckLevel)));
+            }}
+          />%
+        </label>
+        <span class="dot" aria-hidden="true">·</span>
+        <label class="switch mini" title="Mute everything below: the music and ambience of the scenes below go silent (their effects and video stay)">
+          <input type="checkbox" checked={scene.mutesBelow ?? false} onchange={(e) => {
             const on = e.currentTarget.checked;
-            edit((s) => (s.hidesVideo = on || undefined));
-          }} />Hide video
+            edit((s) => (s.mutesBelow = on || undefined));
+          }} />Mute
         </label>
-      {/if}
+        {#if !tracks.length}
+          <span class="dot" aria-hidden="true">·</span>
+          <label class="switch mini" class:covered={scene.mutesBelow} title={scene.mutesBelow ? "Covered by Mute" : "Silence the music of the scenes below (a tense silence)"}>
+            <input
+              type="checkbox"
+              checked={(scene.blocksMusic || scene.mutesBelow) ?? false}
+              disabled={scene.mutesBelow}
+              onchange={(e) => {
+                const on = e.currentTarget.checked;
+                edit((s) => (s.blocksMusic = on || undefined));
+              }}
+            />Silence music
+          </label>
+        {/if}
+        {#if videoEnabled() && !videos.length}
+          <span class="dot" aria-hidden="true">·</span>
+          <label class="switch mini" title="Hide the video of the scenes below (a black screen)">
+            <input type="checkbox" checked={scene.hidesVideo ?? false} onchange={(e) => {
+              const on = e.currentTarget.checked;
+              edit((s) => (s.hidesVideo = on || undefined));
+            }} />Hide video
+          </label>
+        {/if}
+      </div>
+
+      <!-- The scene itself. Its Grimoire folder is set in the Grimoire (decision 0080). -->
+      <div class="row">
+        <label class="setting" title={`Fade time when this scene is added, removed or turned on or off (the project default is ${p.defaults.transitionMs / 1000} s)`}>
+          <span class="caps">Transition</span>
+          <input
+            class="num"
+            type="number"
+            min="0"
+            max="60"
+            step="0.1"
+            value={scene.transitionMs === undefined ? "" : scene.transitionMs / 1000}
+            placeholder={String(p.defaults.transitionMs / 1000)}
+            onchange={(e) => {
+              const sec = numberOr(e);
+              edit((s) => (s.transitionMs = sec === undefined ? undefined : orInherit(Math.round(sec * 1000), p.defaults.transitionMs)));
+            }}
+          />s
+        </label>
+        <span class="dot" aria-hidden="true">·</span>
+        <label class="setting" title="Press a key: in the tapestry it turns the scene on or off, otherwise adds it on top. Backspace clears it.">
+          <span class="caps">Hotkey</span>
+          <input class="key" readonly value={scene.hotkey ?? ""} placeholder="none" onkeydown={captureHotkey} />
+          {#if hotkeyTakenBy.length}<span class="warn" title={`Also used by ${hotkeyTakenBy.join(", ")}`}>also {hotkeyTakenBy.join(", ")}</span>{/if}
+        </label>
+      </div>
     </div>
   </div>
 {/if}
@@ -794,14 +793,39 @@
     flex: none;
   }
 
-  /* ---- Footer: settings, then what the scene does to the scenes below ---- */
+  /* ---- Footer: where it's heard, what it does below, then the scene's own settings ---- */
   .footer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding-top: 0.55rem;
+    font-size: 0.8rem;
+  }
+  .footer .row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem 1rem;
-    padding-top: 0.55rem;
+    gap: 0.4rem 0.6rem;
+  }
+  .footer .row > .caps {
+    margin-right: 0.2rem;
+  }
+  .dot {
+    color: var(--muted);
+  }
+  /* Words that read as part of the sentence, not a label. */
+  .setting.plain {
+    color: var(--text);
+  }
+  .room {
+    display: inline-flex;
+    color: var(--accent);
+  }
+  .setting select {
+    width: auto;
+    padding: 0.1rem 0.3rem;
     font-size: 0.8rem;
+    font-weight: 600;
   }
   .setting {
     display: inline-flex;
@@ -838,14 +862,6 @@
   .setting input.key {
     width: 3.6rem;
     cursor: pointer;
-  }
-  .setting input.group {
-    width: 7rem;
-  }
-  .divider {
-    width: 1px;
-    align-self: stretch;
-    background: var(--rule);
   }
   .switch.mini {
     gap: 0.4rem;

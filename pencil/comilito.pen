@@ -102104,75 +102104,6 @@
                               "children": [
                                 {
                                   "type": "frame",
-                                  "id": "sgR2m",
-                                  "name": "Controls",
-                                  "gap": 18,
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "frame",
-                                      "id": "rZeR2",
-                                      "name": "Transition",
-                                      "gap": 8,
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "text",
-                                          "id": "PjO47",
-                                          "name": "TRANSITION",
-                                          "fill": "$t-muted",
-                                          "content": "TRANSITION",
-                                          "fontFamily": "$t-font-body",
-                                          "fontSize": 11,
-                                          "fontWeight": "700",
-                                          "letterSpacing": 1.8
-                                        },
-                                        {
-                                          "type": "text",
-                                          "id": "qOykf",
-                                          "name": "2.5 s",
-                                          "fill": "$t-text",
-                                          "content": "2.5 s",
-                                          "fontFamily": "$t-font-body",
-                                          "fontSize": 14,
-                                          "fontWeight": "600"
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "dfEYX",
-                                      "name": "Hotkey",
-                                      "gap": 8,
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "text",
-                                          "id": "FHDHt",
-                                          "name": "HOTKEY",
-                                          "fill": "$t-muted",
-                                          "content": "HOTKEY",
-                                          "fontFamily": "$t-font-body",
-                                          "fontSize": 11,
-                                          "fontWeight": "700",
-                                          "letterSpacing": 1.8
-                                        },
-                                        {
-                                          "type": "text",
-                                          "id": "v5WhoB",
-                                          "name": "S",
-                                          "fill": "$t-text",
-                                          "content": "S",
-                                          "fontFamily": "$t-font-body",
-                                          "fontSize": 14,
-                                          "fontWeight": "600"
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "frame",
                                   "id": "YBbCm",
                                   "name": "Environment row",
                                   "gap": 10,
@@ -102312,6 +102243,36 @@
                                       "letterSpacing": 1.8
                                     },
                                     {
+                                      "type": "text",
+                                      "id": "Ep6Ut",
+                                      "name": "Ducks to",
+                                      "fill": "$t-text",
+                                      "content": "Ducks to",
+                                      "fontFamily": "$t-font-body",
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "gKFXr",
+                                      "name": "30 %",
+                                      "fill": "$t-text",
+                                      "content": "30 %",
+                                      "fontFamily": "$t-font-body",
+                                      "fontSize": 13,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "fNJDF",
+                                      "name": "Dot",
+                                      "fill": "$t-muted",
+                                      "content": "·",
+                                      "fontFamily": "$t-font-body",
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
                                       "type": "frame",
                                       "id": "lgxVb",
                                       "name": "Switch",
@@ -102346,23 +102307,13 @@
                                     },
                                     {
                                       "type": "text",
-                                      "id": "Ep6Ut",
-                                      "name": "·  ducks to",
+                                      "id": "Cva6K",
+                                      "name": "Dot",
                                       "fill": "$t-muted",
-                                      "content": "·  ducks to",
+                                      "content": "·",
                                       "fontFamily": "$t-font-body",
                                       "fontSize": 13,
                                       "fontWeight": "normal"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "gKFXr",
-                                      "name": "30 %",
-                                      "fill": "$t-text",
-                                      "content": "30 %",
-                                      "fontFamily": "$t-font-body",
-                                      "fontSize": 13,
-                                      "fontWeight": "600"
                                     },
                                     {
                                       "type": "frame",
@@ -102396,6 +102347,85 @@
                                       "fontFamily": "$t-font-body",
                                       "fontSize": 13,
                                       "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "sgR2m",
+                                  "name": "Controls",
+                                  "gap": 12,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "rZeR2",
+                                      "name": "Transition",
+                                      "gap": 8,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "PjO47",
+                                          "name": "TRANSITION",
+                                          "fill": "$t-muted",
+                                          "content": "TRANSITION",
+                                          "fontFamily": "$t-font-body",
+                                          "fontSize": 11,
+                                          "fontWeight": "700",
+                                          "letterSpacing": 1.8
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "qOykf",
+                                          "name": "2.5 s",
+                                          "fill": "$t-text",
+                                          "content": "2.5 s",
+                                          "fontFamily": "$t-font-body",
+                                          "fontSize": 14,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "U727g",
+                                      "name": "Dot",
+                                      "fill": "$t-muted",
+                                      "content": "·",
+                                      "fontFamily": "$t-font-body",
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "dfEYX",
+                                      "name": "Hotkey",
+                                      "gap": 8,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "FHDHt",
+                                          "name": "HOTKEY",
+                                          "fill": "$t-muted",
+                                          "content": "HOTKEY",
+                                          "fontFamily": "$t-font-body",
+                                          "fontSize": 11,
+                                          "fontWeight": "700",
+                                          "letterSpacing": 1.8
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "v5WhoB",
+                                          "name": "S",
+                                          "fill": "$t-text",
+                                          "content": "S",
+                                          "fontFamily": "$t-font-body",
+                                          "fontSize": 14,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
                                     }
                                   ]
                                 }
