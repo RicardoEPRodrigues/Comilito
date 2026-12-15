@@ -678,6 +678,7 @@ pub fn update_sounds(sounds: Vec<Sound>, app: AppHandle, state: AppStateRef) -> 
         existing.fade_out_ms = sound.fade_out_ms;
         existing.normalize = sound.normalize;
         existing.favourite = sound.favourite;
+        existing.ignores_room = sound.ignores_room;
         existing.hotkey = clean_hotkey(sound.hotkey);
         // Tags are stored without `#`, trimmed, lower-case and without duplicates.
         let mut tags: Vec<String> = sound
@@ -802,7 +803,7 @@ pub fn toggle_effect(id: String, app: AppHandle, state: AppStateRef) -> Result<(
     let state_ref = &mut *s;
     let open = state_ref.open.as_ref().ok_or("no project is open")?;
     let sound = open.project.sound(&id).ok_or("that sound no longer exists")?;
-    state_ref.engine.toggle_effect(&open.project, &open.dir, sound)?;
+    state_ref.engine.toggle_effect(&open.project, &open.dir, &open.mix, sound)?;
     touch(s.open_mut()?, &id);
     emit_state(&app, &s, Vec::new());
     Ok(())
@@ -1373,6 +1374,8 @@ pub fn create_scene(
         video: None,
         hides_video: false,
         video_effects: Vec::new(),
+        environment: None,
+        outside_environment: None,
     });
     s.project_changed(Duration::ZERO);
     emit_state(&app, &s, Vec::new());

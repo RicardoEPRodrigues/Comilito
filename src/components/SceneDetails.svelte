@@ -459,6 +459,32 @@
         <input class="key" readonly value={scene.hotkey ?? ""} placeholder="none" onkeydown={captureHotkey} />
         {#if hotkeyTakenBy.length}<span class="warn" title={`Also used by ${hotkeyTakenBy.join(", ")}`}>also {hotkeyTakenBy.join(", ")}</span>{/if}
       </label>
+      <label class="setting" title="While this is the top scene, the room its sounds and the music play in. None: no room.">
+        <span class="caps">Environment</span>
+        <select
+          value={scene.environment ?? ""}
+          onchange={(e) => {
+            const env = e.currentTarget.value;
+            edit((s) => (s.environment = env || undefined));
+          }}
+        >
+          <option value="">none</option>
+          {#each p.environments ?? [] as env (env.id)}<option value={env.id}>{env.name}</option>{/each}
+        </select>
+      </label>
+      <label class="setting" title="While this is the top scene, the room the music and ambience of the scenes below it are heard through, after their own scene's room: church bells heard from a side room, say. Keep: only their own scene's room. Effects always play in the top scene's room.">
+        <span class="caps">Outside</span>
+        <select
+          value={scene.outsideEnvironment ?? ""}
+          onchange={(e) => {
+            const env = e.currentTarget.value;
+            edit((s) => (s.outsideEnvironment = env || undefined));
+          }}
+        >
+          <option value="">keep</option>
+          {#each p.environments ?? [] as env (env.id)}<option value={env.id}>{env.name}</option>{/each}
+        </select>
+      </label>
       <label class="setting" title="Its folder in the Grimoire: a path such as Barovia/Village">
         <span class="caps">Folder</span>
         <input

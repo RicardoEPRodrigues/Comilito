@@ -11,6 +11,11 @@ version number and date.
 
 ### Added
 
+- **Environments:** a scene can put its sounds in a room (Church, Cave, Tavern, Behind a wall and ten more):
+  reverb, echo and muffling, gliding as the scene changes. Each scene's sounds play in its room; the
+  top scene can add an *Outside* room the scenes below are heard through (a church heard
+  through a wall). A
+  sound can ignore rooms (sound editor).
 - **Music:** skip to the next or previous track with the buttons beside play and stop (in the
   mixer bar and the mini player) or the media keys. Previous starts the track again when it's
   more than 3 seconds in.

@@ -153,6 +153,10 @@ pub struct Project {
     pub stack: Vec<StackEntry>,
     #[serde(default)]
     pub stack_presets: Vec<StackPreset>,
+    /// Rooms a scene can put its sounds in (decision 0087). Projects start with the built-in
+    /// ones; a file without the field gets them too.
+    #[serde(default = "builtin_environments")]
+    pub environments: Vec<Environment>,
     /// The Grimoire's folders, shared by scenes and presets (decision 0080). A folder also
     /// exists while a scene or preset names it; this list keeps the ones that are empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -233,6 +237,10 @@ pub struct Sound {
     /// `skip_serializing_if = "std::ops::Not::not"` means "don't write it when false".
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub favourite: bool,
+    /// Never put in a scene's environment (decision 0087): for a recording that already has
+    /// its room in it, like a cave ambience.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ignores_room: bool,
     /// Where a downloaded sound came from (decision 0019).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<Source>,
@@ -289,6 +297,77 @@ pub struct Video {
     pub source: Option<Source>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_used: Option<String>,
+}
+
+/// A room sounds can be played in (decision 0087): a reverb, an echo and a muffling filter,
+/// each from 0 (off) up. The audio engine glides from one to the next.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Environment {
+    pub id: String,
+    pub name: String,
+    /// How much of what's heard is the room's reverb, 0 (none) to 1 (only the room).
+    pub reverb: f32,
+    /// How big the room is: how long the reverb's tail lasts, 0 to 1.
+    pub size: f32,
+    /// How soft its surfaces are: high values dull the tail sooner (cloth, wood), low ones
+    /// keep it bright (stone), 0 to 1.
+    pub damping: f32,
+    /// How loud the repeats of a distinct echo are, 0 (none) to 1.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub echo: f32,
+    /// Muffled, as through a wall or under water: the frequency (Hz) above which sound is cut.
+    /// `None`: not muffled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub muffle_hz: Option<f32>,
+}
+
+fn is_zero(value: &f32) -> bool {
+    *value == 0.0
+}
+
+/// The environments every project starts with.
+pub fn builtin_environments() -> Vec<Environment> {
+    let room = |id: &str, name: &str, reverb: f32, size: f32, damping: f32, echo: f32, muffle_hz: Option<f32>| Environment {
+        id: id.into(),
+        name: name.into(),
+        reverb,
+        size,
+        damping,
+        echo,
+        muffle_hz,
+    };
+    // Deliberately strong for now, to hear the differences while the behaviour is tested.
+    vec![
+        // Big and stone: a long, bright tail.
+        room("env-church", "Church", 0.6, 0.95, 0.1, 0.0, None),
+        // Even bigger: the tail almost never ends, and the far walls answer back.
+        room("env-cathedral", "Cathedral", 0.75, 0.98, 0.05, 0.15, None),
+        // A large stone room with tapestries: long, but softer than a church.
+        room("env-hall", "Great hall", 0.5, 0.9, 0.3, 0.0, None),
+        // Rock at uneven distances: a darker tail, with echoes.
+        room("env-cave", "Cave", 0.55, 0.93, 0.35, 0.45, None),
+        // A huge cave: long tail and strong, repeating echoes.
+        room("env-cavern", "Deep cavern", 0.65, 0.97, 0.3, 0.7, None),
+        // Open air between cliffs: little room sound, clear echoes.
+        room("env-canyon", "Canyon", 0.15, 0.6, 0.5, 0.75, None),
+        // Stone corridors and cells: medium, a little echo.
+        room("env-dungeon", "Dungeon", 0.45, 0.85, 0.4, 0.2, None),
+        // Wet tunnels: dark, echoing, a bit dull.
+        room("env-sewer", "Sewer", 0.5, 0.88, 0.6, 0.35, Some(3000.0)),
+        // Small, wood and people: a short, dull tail.
+        room("env-tavern", "Tavern", 0.25, 0.6, 0.8, 0.0, None),
+        // A bedroom or a cabin: barely any tail.
+        room("env-small", "Small room", 0.2, 0.4, 0.6, 0.0, None),
+        // Trees scatter the sound: a faint, soft space.
+        room("env-forest", "Forest", 0.12, 0.5, 0.85, 0.1, None),
+        // The next room: muffled, a little room sound.
+        room("env-wall", "Behind a wall", 0.15, 0.45, 0.9, 0.0, Some(500.0)),
+        // Through a closed door: muffled, but less than a wall.
+        room("env-door", "Behind a door", 0.2, 0.55, 0.8, 0.0, Some(1500.0)),
+        // Very muffled, with a wobbly, washed space.
+        room("env-underwater", "Underwater", 0.4, 0.8, 0.9, 0.0, Some(300.0)),
+    ]
 }
 
 /// What the rest of the mix does while a video effect's sound plays (decision 0086).
@@ -486,6 +565,15 @@ pub struct Scene {
     /// Video ids shown on the video effects pad while this scene is in the tapestry.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub video_effects: Vec<String>,
+    /// The room its sounds play in while it's the top scene (an environment id, decision
+    /// 0087). `None`: no room, whatever the scenes below have.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub environment: Option<String>,
+    /// While it's the top scene, the room the music and ambience of the scenes below it are
+    /// heard through, after their own scene's room: church bells heard from a side room, say
+    /// (decision 0088). `None` ("keep"): only their own scene's room.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outside_environment: Option<String>,
 }
 
 /// A scene's videos. The settings are overrides; `None` follows `defaults.video`.
@@ -684,12 +772,17 @@ impl Project {
             scenes: Vec::new(),
             stack: Vec::new(),
             stack_presets: Vec::new(),
+            environments: builtin_environments(),
             grimoire_folders: Vec::new(),
             preset_groups: Vec::new(),
             stack_origin: None,
             defaults,
             backups: BackupSettings::default(),
         }
+    }
+
+    pub fn environment(&self, id: &str) -> Option<&Environment> {
+        self.environments.iter().find(|e| e.id == id)
     }
 
     /// Finds a sound by id. Returns `Option<&Sound>`: a borrowed reference into the
@@ -935,6 +1028,7 @@ impl Sound {
             normalize: None,
             tags: Vec::new(),
             favourite: false,
+            ignores_room: false,
             hotkey: None,
             source: None,
             last_used: None,
@@ -1081,6 +1175,7 @@ mod tests {
             normalize: None,
             tags: Vec::new(),
             favourite: false,
+            ignores_room: false,
             hotkey: None,
             source: None,
             last_used: None,
@@ -1112,6 +1207,7 @@ mod tests {
             normalize: None,
             tags: Vec::new(),
             favourite: false,
+            ignores_room: false,
             hotkey: None,
             source: None,
             last_used: None,
@@ -1206,6 +1302,8 @@ mod tests {
         video: None,
         hides_video: false,
         video_effects: Vec::new(),
+        environment: None,
+        outside_environment: None,
         });
         project.stack.push(StackEntry {
             id: "stk-1".into(),

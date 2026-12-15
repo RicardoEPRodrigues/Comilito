@@ -48,6 +48,7 @@
     tags: [...(s.tags ?? [])],
     favourite: s.favourite ?? false,
     hotkey: s.hotkey,
+    ignoresRoom: s.ignoresRoom ?? false,
   });
   let draft = $state(editable(original));
   let saved = $state(fingerprint(editable(original)));
@@ -282,6 +283,11 @@
       <OverrideField label="Fade in" kind="seconds" value={draft.fadeInMs} inherited={d.fadeInMs} onchange={(v) => (draft.fadeInMs = v as number | undefined)} />
       <OverrideField label="Fade out" kind="seconds" value={draft.fadeOutMs} inherited={d.fadeOutMs} onchange={(v) => (draft.fadeOutMs = v as number | undefined)} />
     </div>
+    <!-- Decision 0087. Takes effect the next time the sound starts. -->
+    <label class="switch room">
+      <input type="checkbox" bind:checked={draft.ignoresRoom} />
+      <span>Ignore the scene's environment <span class="muted">· for a recording that already has its room, like a cave ambience</span></span>
+    </label>
   </section>
 
   <section>
@@ -354,6 +360,10 @@
 </div>
 
 <style>
+  .room {
+    margin-top: 0.7rem;
+    font-size: 0.85rem;
+  }
   /* The effect's hotkey (decision 0077). */
   .hotkey-row {
     display: flex;
