@@ -9,6 +9,8 @@ version number and date.
 
 ## Unreleased
 
+## [1.3.0] - 2026-12-15
+
 ### Added
 
 - **Environments:** a scene can put its sounds in a room (Church, Dungeon, Tavern, Behind a wall and
