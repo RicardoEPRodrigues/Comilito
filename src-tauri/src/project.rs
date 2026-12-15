@@ -326,6 +326,31 @@ fn is_zero(value: &f32) -> bool {
     *value == 0.0
 }
 
+/// The lowest and highest muffle cutoffs the editor offers: below 100 Hz almost nothing is
+/// left; above 8 kHz it barely muffles.
+pub const MUFFLE_RANGE_HZ: (f32, f32) = (100.0, 8000.0);
+
+impl Environment {
+    /// A new environment's settings: a medium room, so the first knob turned is heard.
+    pub fn new(id: String, name: String) -> Self {
+        Self { id, name, reverb: 0.3, size: 0.7, damping: 0.5, echo: 0.0, muffle_hz: None }
+    }
+
+    /// The same environment with every setting in range and a name that isn't empty, as sent
+    /// from the editor. `self` (not `&self`): it takes the value and hands back a fixed one,
+    /// like a C++ function taking an object by value.
+    pub fn cleaned(mut self) -> Self {
+        let name = self.name.trim();
+        self.name = if name.is_empty() { "Environment".into() } else { name.to_string() };
+        self.reverb = self.reverb.clamp(0.0, 1.0);
+        self.size = self.size.clamp(0.0, 1.0);
+        self.damping = self.damping.clamp(0.0, 1.0);
+        self.echo = self.echo.clamp(0.0, 1.0);
+        self.muffle_hz = self.muffle_hz.map(|hz| hz.clamp(MUFFLE_RANGE_HZ.0, MUFFLE_RANGE_HZ.1));
+        self
+    }
+}
+
 /// The environments every project starts with.
 pub fn builtin_environments() -> Vec<Environment> {
     let room = |id: &str, name: &str, reverb: f32, size: f32, damping: f32, echo: f32, muffle_hz: Option<f32>| Environment {
@@ -339,16 +364,8 @@ pub fn builtin_environments() -> Vec<Environment> {
     };
     // Deliberately strong for now, to hear the differences while the behaviour is tested.
     vec![
-        // Big and stone: a long, bright tail.
-        room("env-church", "Church", 0.6, 0.95, 0.1, 0.0, None),
-        // Even bigger: the tail almost never ends, and the far walls answer back.
-        room("env-cathedral", "Cathedral", 0.75, 0.98, 0.05, 0.15, None),
-        // A large stone room with tapestries: long, but softer than a church.
-        room("env-hall", "Great hall", 0.5, 0.9, 0.3, 0.0, None),
-        // Rock at uneven distances: a darker tail, with echoes.
-        room("env-cave", "Cave", 0.55, 0.93, 0.35, 0.45, None),
-        // A huge cave: long tail and strong, repeating echoes.
-        room("env-cavern", "Deep cavern", 0.65, 0.97, 0.3, 0.7, None),
+        // A big stone room (a church, a temple, a great hall): a long tail.
+        room("env-church", "Church", 0.5, 0.9, 0.3, 0.0, None),
         // Open air between cliffs: little room sound, clear echoes.
         room("env-canyon", "Canyon", 0.15, 0.6, 0.5, 0.75, None),
         // Stone corridors and cells: medium, a little echo.
@@ -357,10 +374,6 @@ pub fn builtin_environments() -> Vec<Environment> {
         room("env-sewer", "Sewer", 0.5, 0.88, 0.6, 0.35, Some(3000.0)),
         // Small, wood and people: a short, dull tail.
         room("env-tavern", "Tavern", 0.25, 0.6, 0.8, 0.0, None),
-        // A bedroom or a cabin: barely any tail.
-        room("env-small", "Small room", 0.2, 0.4, 0.6, 0.0, None),
-        // Trees scatter the sound: a faint, soft space.
-        room("env-forest", "Forest", 0.12, 0.5, 0.85, 0.1, None),
         // The next room: muffled, a little room sound.
         room("env-wall", "Behind a wall", 0.15, 0.45, 0.9, 0.0, Some(500.0)),
         // Through a closed door: muffled, but less than a wall.
@@ -785,6 +798,32 @@ impl Project {
         self.environments.iter().find(|e| e.id == id)
     }
 
+    /// Removes an environment, and the scenes using it lose it: no room, or "keep" for the
+    /// scenes below.
+    pub fn remove_environment(&mut self, id: &str) {
+        self.environments.retain(|e| e.id != id);
+        for scene in &mut self.scenes {
+            if scene.environment.as_deref() == Some(id) {
+                scene.environment = None;
+            }
+            if scene.outside_environment.as_deref() == Some(id) {
+                scene.outside_environment = None;
+            }
+        }
+    }
+
+    /// Adds back the built-in environments the project no longer has (by id), as they first
+    /// were. Ones still there, edited or not, are left alone. Returns how many came back.
+    pub fn restore_builtin_environments(&mut self) -> usize {
+        let missing: Vec<Environment> = builtin_environments()
+            .into_iter()
+            .filter(|b| self.environment(&b.id).is_none())
+            .collect();
+        let count = missing.len();
+        self.environments.extend(missing);
+        count
+    }
+
     /// Finds a sound by id. Returns `Option<&Sound>`: a borrowed reference into the
     /// project's list (no copy), or `None` if there's no such sound.
     pub fn sound(&self, id: &str) -> Option<&Sound> {
@@ -1073,6 +1112,43 @@ pub fn new_id(prefix: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn removing_an_environment_clears_the_scenes_using_it() {
+        let mut p = Project::new("Test", ProjectDefaults::default());
+        let mut scene: Scene = serde_json::from_value(serde_json::json!({"id": "s1", "name": "Cave"})).unwrap();
+        scene.environment = Some("env-dungeon".into());
+        scene.outside_environment = Some("env-dungeon".into());
+        p.scenes.push(scene);
+        p.remove_environment("env-dungeon");
+        assert!(p.environment("env-dungeon").is_none());
+        assert_eq!(p.scenes[0].environment, None);
+        assert_eq!(p.scenes[0].outside_environment, None);
+    }
+
+    #[test]
+    fn restoring_brings_back_only_missing_built_ins() {
+        let mut p = Project::new("Test", ProjectDefaults::default());
+        let all = p.environments.len();
+        p.environments.retain(|e| e.id != "env-dungeon");
+        p.environments.iter_mut().for_each(|e| e.reverb = 0.0);
+        assert_eq!(p.restore_builtin_environments(), 1);
+        assert_eq!(p.environments.len(), all);
+        // The edited ones stay edited.
+        assert_eq!(p.environment("env-church").unwrap().reverb, 0.0);
+        assert_eq!(p.restore_builtin_environments(), 0);
+    }
+
+    #[test]
+    fn a_cleaned_environment_is_in_range() {
+        let mut env = Environment::new("e".into(), "  ".into());
+        env.reverb = 2.0;
+        env.echo = -1.0;
+        env.muffle_hz = Some(5.0);
+        let env = env.cleaned();
+        assert_eq!(env.name, "Environment");
+        assert_eq!((env.reverb, env.echo, env.muffle_hz), (1.0, 0.0, Some(MUFFLE_RANGE_HZ.0)));
+    }
 
     #[test]
     fn an_effect_hotkey_is_saved_only_when_set() {

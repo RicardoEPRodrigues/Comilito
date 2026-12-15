@@ -23,6 +23,7 @@ import type {
   Scene,
   Snapshot,
   Sound,
+  Environment,
   Theme,
   ToolsStatus,
   WaveformView,
@@ -123,6 +124,12 @@ export const api = {
   previewRange: (id: string, startMs: number, endMs: number, seam: boolean) =>
     invoke<void>("preview_range", { id, startMs: Math.round(startMs), endMs: Math.round(endMs), seam }),
   stopPreview: () => invoke<void>("stop_preview"),
+  createEnvironment: (copyOf: string | null) => invoke<string>("create_environment", { copyOf }),
+  updateEnvironment: (environment: Environment) => invoke<void>("update_environment", { environment }),
+  deleteEnvironment: (id: string) => invoke<void>("delete_environment", { id }),
+  restoreEnvironments: () => invoke<number>("restore_environments"),
+  previewEnvironment: (soundId: string, environment: Environment | null) =>
+    invoke<void>("preview_environment", { soundId, environment }),
   previewPosition: () => invoke<[string, number] | null>("preview_position"),
   logMessage: (level: "info" | "warn" | "error", message: string) => invoke<void>("log_message", { level, message }),
   openLogFile: (which: "events" | "errors" | "folder" = "events") => invoke<void>("open_log_file", { which }),

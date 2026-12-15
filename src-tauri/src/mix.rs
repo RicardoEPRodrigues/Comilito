@@ -349,7 +349,7 @@ mod tests {
         assert_eq!(target_mix(&p).environment, None);
 
         // Forest's cave doesn't reach Combat above, which has no room.
-        p.scenes[1].environment = Some("env-cave".into());
+        p.scenes[1].environment = Some("env-dungeon".into());
         assert_eq!(target_mix(&p).environment, None);
 
         p.scenes[2].environment = Some("env-church".into());
@@ -357,7 +357,7 @@ mod tests {
 
         // A disabled scene doesn't count, nor one naming an environment that's gone.
         set_stack(&mut p, &[("music", true), ("forest", true), ("combat", false)]);
-        assert_eq!(target_mix(&p).environment.as_deref(), Some("env-cave"));
+        assert_eq!(target_mix(&p).environment.as_deref(), Some("env-dungeon"));
         p.scenes[1].environment = Some("env-deleted".into());
         assert_eq!(target_mix(&p).environment, None);
     }
@@ -366,7 +366,7 @@ mod tests {
     fn sounds_from_below_go_through_their_room_then_the_outside_one() {
         let mut p = example_project();
         set_stack(&mut p, &[("music", true), ("forest", true), ("combat", true)]);
-        p.scenes[1].environment = Some("env-cave".into());
+        p.scenes[1].environment = Some("env-dungeon".into());
         p.scenes[2].environment = Some("env-church".into());
         let rooms = |p: &Project, id: &str| {
             let r = target_mix(p).rooms.get(id).cloned().unwrap_or_default();
@@ -375,12 +375,12 @@ mod tests {
         let some = |id: &str| Some(id.to_string());
 
         // Keep: Forest's layers stay in the cave; Combat's own are in the church.
-        assert_eq!(rooms(&p, "birds"), (some("env-cave"), None));
+        assert_eq!(rooms(&p, "birds"), (some("env-dungeon"), None));
         assert_eq!(rooms(&p, "clash"), (some("env-church"), None));
 
         // With an outside room, layers from below go through their room, then the outside one.
         p.scenes[2].outside_environment = Some("env-wall".into());
-        assert_eq!(rooms(&p, "birds"), (some("env-cave"), some("env-wall")));
+        assert_eq!(rooms(&p, "birds"), (some("env-dungeon"), some("env-wall")));
         assert_eq!(rooms(&p, "clash"), (some("env-church"), None));
 
         // Effects aren't listed: they always play in the top scene's room.

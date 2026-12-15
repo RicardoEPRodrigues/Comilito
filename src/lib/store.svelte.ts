@@ -79,6 +79,9 @@ export type Drag =
  *  and cards; the Tapestry stays editable), or so wide the Tapestry becomes a list. */
 export type GrimoireMode = "default" | "half" | "wide";
 
+/** The Library workspace's tabs: sounds, videos (decision 0039), environments (0089). */
+export type LibraryTab = "sounds" | "videos" | "environments";
+
 export type SmartList = "all" | "images" | "favourites" | "recent" | "unused" | "missing" | "mayNotPlay";
 
 /** A question with buttons (and optionally a text field); see Dialog.svelte. */
@@ -150,7 +153,7 @@ export const ui = $state({
   drawerOpen: remembered<boolean>("drawerOpen", true),
   /** The Sounds or Videos tab (decision 0039): in the Library workspace, and in the drawer
    *  (remembered separately: one is for organising, the other for dragging into scenes). */
-  libraryTab: remembered<"sounds" | "videos">("libraryTab", "sounds"),
+  libraryTab: remembered<LibraryTab>("libraryTab", "sounds"),
   drawerTab: remembered<"sounds" | "videos">("drawerTab", "sounds"),
   /** Height of the open Library drawer in px, once resized; null = the default size. */
   drawerHeight: remembered<number | null>("drawerHeight", null),
@@ -177,6 +180,18 @@ export const ui = $state({
     flat: false,
     selected: [] as string[],
     cropping: false,
+  },
+  /** The Library's Environments tab (decision 0089). Change its fields, as with `library`. */
+  environments: {
+    selected: null as string | null,
+    show: "all" as "all" | "used" | "unused",
+    search: "",
+    /** The sound "Listen with" plays through the environment being edited. */
+    listenWith: remembered<string | null>("environmentListenWith", null),
+    /** The environment being listened to (see lib/environments.ts). */
+    playing: null as string | null,
+    /** "Dry": the listen sound plays without the room, to compare. */
+    dry: false,
   },
   drag: null as Drag,
   /** While files from outside are dragged over a Library folder or category: which one, as

@@ -11,11 +11,14 @@ version number and date.
 
 ### Added
 
-- **Environments:** a scene can put its sounds in a room (Church, Cave, Tavern, Behind a wall and
-  ten more): reverb, echo and muffling, gliding as the scene changes. Each scene's sounds play in
+- **Environments:** a scene can put its sounds in a room (Church, Dungeon, Tavern, Behind a wall and
+  four more): reverb, echo and muffling, gliding as the scene changes. Each scene's sounds play in
   its room; the top scene can also set the room the scenes below are heard through (a church
   heard through a wall). A sound can ignore rooms (sound editor). A scene's environment shows
   next to its contents in the Tapestry.
+- **Environments tab** in the Library: create, duplicate, delete and tune environments with
+  knobs (reverb, size, damping, echo, muffle) while a sound loops through them, with a Dry
+  switch to compare. *Restore built-ins* brings back the ones you deleted.
 - **Music:** skip to the next or previous track with the buttons beside play and stop (in the
   mixer bar and the mini player) or the media keys. Previous starts the track again when it's
   more than 3 seconds in.
@@ -26,6 +29,7 @@ version number and date.
 
 ### Changed
 
+- The Library's tabs show the open tab's name and only the others' icons.
 - An open scene's settings are in three rows: its environment, what it does to the scenes below
   (*Ducks to* first), then its transition and hotkey. The *Folder* field is gone: move scenes
   between folders in the Grimoire.

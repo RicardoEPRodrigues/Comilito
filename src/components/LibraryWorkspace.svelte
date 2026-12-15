@@ -14,6 +14,8 @@
   import BulkEditor from "./BulkEditor.svelte";
   import CropEditor from "./CropEditor.svelte";
   import LibraryTree from "./LibraryTree.svelte";
+  import EnvironmentEditor from "./EnvironmentEditor.svelte";
+  import EnvironmentList from "./EnvironmentList.svelte";
   import SoundEditor from "./SoundEditor.svelte";
   import SubfolderRows from "./SubfolderRows.svelte";
   import VideoLibrary from "./VideoLibrary.svelte";
@@ -126,7 +128,22 @@
 
 <LibraryTree />
 
-{#if videosTab}
+{#if ui.libraryTab === "environments"}
+  <EnvironmentList />
+  <section class="editor">
+    {#if ui.environments.selected && project.environments?.some((e) => e.id === ui.environments.selected)}
+      {#key ui.environments.selected}<EnvironmentEditor id={ui.environments.selected} />{/key}
+    {:else}
+      <div class="placeholder">
+        <h2 class="display">Choose an environment</h2>
+        <p class="muted">
+          An environment is the room a scene's sounds are heard in: a church, a cave, behind a wall.
+          Select one to tune it while listening to a sound through it, or create your own.
+        </p>
+      </div>
+    {/if}
+  </section>
+{:else if videosTab}
   <VideoLibrary />
 {:else}
 <section class="list">

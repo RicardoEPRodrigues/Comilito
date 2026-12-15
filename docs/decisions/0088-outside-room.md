@@ -1,6 +1,6 @@
 # 0088. An outside room for the scenes below
 
-- Status: Proposed (with 0087)
+- Status: Accepted
 - Date: 2026-12-15
 
 ## Context

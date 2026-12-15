@@ -157,6 +157,9 @@ export interface Rooms {
   outside: string | null;
 }
 
+/** The muffle cutoffs the environment editor offers, in Hz (as `MUFFLE_RANGE_HZ` in Rust). */
+export const MUFFLE_RANGE_HZ = [100, 8000] as const;
+
 export interface Environment {
   id: string;
   name: string;
@@ -391,6 +394,8 @@ export interface Snapshot {
   videoEffect: string | null;
   stackStatus: StackStatus;
   /** Every Grimoire folder, as paths ("Barovia/Village"), sorted (decision 0080). */
+  /** Ids of the environments every project starts with (decision 0089). */
+  builtinEnvironments: string[];
   grimoireFolders: string[];
 }
 

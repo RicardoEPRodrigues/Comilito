@@ -1,6 +1,6 @@
 # 0087. Environments: putting the sounds in a room
 
-- Status: Proposed (the behaviour is built; the Library tab to edit environments is still being designed)
+- Status: Accepted (edited in the Library, decision 0089)
 - Date: 2026-12-14
 
 ## Context
@@ -27,9 +27,9 @@ can glide while sounds play.
 - An **environment** is a named set of settings: *reverb* (how much of what's heard is the
   room), *size* (how long the tail lasts), *damping* (soft surfaces dull the tail sooner), *echo*
   (repeats, every 260 ms; more echo means louder and more repeats) and *muffle* (a low-pass filter's cutoff). Each project keeps its own
-  list (`environments`), starting with the built-in ones (Church, Cathedral, Great hall, Cave, Deep
-  cavern, Canyon, Dungeon, Sewer, Tavern, Small room, Forest, Behind a wall, Behind a door,
-  Underwater), deliberately strong while the behaviour is tested.
+  list (`environments`), starting with the built-in ones (Church, Canyon, Dungeon, Sewer, Tavern,
+  Behind a wall, Behind a door, Underwater), deliberately strong while the
+  behaviour is tested.
 - A **scene can have an environment**. As with the category volumes, **the top-most enabled
   scene sets the room** of its own sounds and of the pad's effects; sounds from the scenes below
   keep their own scene's room (see 0088). A top scene without one means no

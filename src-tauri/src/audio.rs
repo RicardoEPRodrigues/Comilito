@@ -79,6 +79,8 @@ const OPEN_CUTOFF_HZ: f64 = 20_000.0;
 const MAX_ROOM_SIZE: f32 = 0.985;
 /// Changing room never jumps, even when the scene's transition is instant.
 const MIN_ROOM_GLIDE: Duration = Duration::from_millis(500);
+/// How fast the environment editor's preview follows a knob: quick, yet without clicks.
+const PREVIEW_ROOM_GLIDE: Duration = Duration::from_millis(80);
 
 /// How long skipping to another music track crossfades: quick, but without a click.
 const SKIP_FADE: Duration = Duration::from_millis(400);
@@ -274,6 +276,17 @@ struct Stage {
 
 impl Stage {
     fn open(parent: &mut TrackHandle, settings: &RoomSettings) -> Result<Self, String> {
+        Self::open_with(settings, |builder| parent.add_sub_track(builder))
+    }
+
+    /// Builds the stage's track and hands it to `add`, which puts it in the mixer: under a
+    /// category track (`open`), or under the main track (the environment editor's preview).
+    /// `impl FnOnce(...)` takes any closure that's called once, like a C++ template parameter
+    /// or a C# `Func<>`; `E: Display` accepts any error that can be printed.
+    fn open_with<E: std::fmt::Display>(
+        settings: &RoomSettings,
+        add: impl FnOnce(TrackBuilder) -> Result<TrackHandle, E>,
+    ) -> Result<Self, String> {
         // `add_effect` puts an effect on the builder and hands back its handle, through which
         // its settings can be changed (and glide) while the sound plays. When the handle is
         // dropped (its sound stopped and forgotten), the track stays until the sound has
@@ -292,9 +305,7 @@ impl Stage {
                 .damping(settings.damping)
                 .mix(settings.reverb_mix),
         );
-        let track = parent
-            .add_sub_track(builder)
-            .map_err(|e| format!("could not create mixer track: {e}"))?;
+        let track = add(builder).map_err(|e| format!("could not create mixer track: {e}"))?;
         Ok(Self { track, filter, delay, reverb })
     }
 
@@ -377,6 +388,8 @@ pub struct AudioEngine {
     /// Sound id, handle and room of each effect started from the pad.
     effects: Vec<(String, StaticSoundHandle, Option<Room>)>,
     preview: Option<(String, Stream)>,
+    /// The room a preview from the environment editor plays through (decision 0089).
+    preview_room: Option<Stage>,
     /// When a range preview should stop by itself (the "loop seam" preview plays across the
     /// loop point for a few seconds, then stops).
     preview_stop_at: Option<Instant>,
@@ -438,6 +451,7 @@ impl AudioEngine {
             ambience: HashMap::new(),
             effects: Vec::new(),
             preview: None,
+            preview_room: None,
             preview_stop_at: None,
             preview_offset: 0.0,
             effect_cache: HashMap::new(),
@@ -722,6 +736,7 @@ impl AudioEngine {
             .is_some_and(|(_, h)| h.state() == PlaybackState::Stopped)
         {
             self.preview = None;
+            self.preview_room = None;
         }
 
         if self.transport != Transport::Playing {
@@ -899,6 +914,7 @@ impl AudioEngine {
         dir: &Path,
         sound: &Sound,
     ) -> Result<(), String> {
+        self.preview_room = None;
         if let Some((id, mut handle)) = self.preview.take() {
             handle.stop(tween_of(Duration::from_millis(200)));
             if id == sound.id {
@@ -925,7 +941,50 @@ impl AudioEngine {
         if let Some((_, mut handle)) = self.preview.take() {
             handle.stop(tween_of(Duration::from_millis(100)));
         }
+        // Dropped, the room stays until the sound has faded out (`persist_until_sounds_finish`).
+        self.preview_room = None;
         self.preview_stop_at = None;
+    }
+
+    /// The environment editor's "Listen with" (decision 0089): plays a sound over and over
+    /// through an environment as it's being edited, or dry (`None`) to compare. Called again
+    /// with the same sound while it plays, only the room changes (gliding briefly), so a turned
+    /// knob is heard at once without the sound starting over.
+    pub fn preview_in_room(
+        &mut self,
+        project: &Project,
+        dir: &Path,
+        sound: &Sound,
+        environment: Option<&Environment>,
+    ) -> Result<(), String> {
+        let settings = RoomSettings::of(environment);
+        let same_sound = self
+            .preview
+            .as_ref()
+            .is_some_and(|(id, handle)| id == &sound.id && handle.state() == PlaybackState::Playing);
+        if same_sound && let Some(room) = &mut self.preview_room {
+            room.set(&settings, PREVIEW_ROOM_GLIDE);
+            return Ok(());
+        }
+        self.stop_preview();
+        // A sub-track of the main track, like the other previews: heard even while the
+        // tapestry is paused.
+        let manager = &mut self.manager;
+        let mut room = Stage::open_with(&settings, |builder| manager.add_sub_track(builder))?;
+        let path = storage::absolute_audio_path(dir, &sound.file);
+        let resolved = project.resolve_sound(sound);
+        let data = StreamingSoundData::from_file(&path)
+            .map_err(|e| format!("could not open {}: {e}", sound.name))?
+            .volume(sound_decibels(resolved.volume, resolved.gain_db))
+            .loop_region(..);
+        let handle = room
+            .track
+            .play(data)
+            .map_err(|e| format!("could not play {}: {e}", sound.name))?;
+        self.preview = Some((sound.id.clone(), handle));
+        self.preview_room = Some(room);
+        self.preview_offset = 0.0;
+        Ok(())
     }
 
     /// Plays part of a sound on its own, for the crop editor: the selection from `start_ms`

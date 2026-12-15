@@ -125,6 +125,11 @@ wall. Left on *keep*, they only go through their own scene's room. A layer the t
 too plays in the top scene's room. When the stack changes, the sounds glide to their new rooms.
 A sound marked *Ignore the scene's environment* in the sound editor always plays dry.
 
+Environments are made and tuned in the Library's *Environments* tab
+([0089](decisions/0089-environments-tab.md)), where a sound can loop through one while its knobs
+turn. Every project starts with the same built-in set; *Restore built-ins* brings back deleted
+ones.
+
 ### Same sound in several scenes
 
 A sound plays only once. If several enabled stack entries contain it, the **highest** entry's

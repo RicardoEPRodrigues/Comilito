@@ -207,8 +207,8 @@ Removing a sound asks whether to move its audio to the system trash (default) or
   Cave, Tavern, Behind a wall and others), which are then written on the next save.
 
   ```json
-  { "id": "env-cave", "name": "Cave", "reverb": 0.4, "size": 0.85, "damping": 0.45,
-    "echo": 0.3, "muffleHz": 500 }
+  { "id": "env-sewer", "name": "Sewer", "reverb": 0.5, "size": 0.88, "damping": 0.6,
+    "echo": 0.35, "muffleHz": 3000 }
   ```
 
   `reverb`, `size`, `damping` and `echo` run from 0 to 1; `echo` is omitted when 0, `muffleHz`

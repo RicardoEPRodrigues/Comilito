@@ -14,7 +14,9 @@
     ChevronRight,
     ChevronsDownUp,
     ChevronsUpDown,
+    CircleCheck,
     CircleDashed,
+    DoorOpen,
     FilePlus,
     Film,
     Image as ImageIcon,
@@ -27,6 +29,8 @@
     Link,
     List,
     Pencil,
+    Plus,
+    RotateCcw,
     Search,
     Star,
     Trash2,
@@ -38,7 +42,8 @@
   import { addSoundFiles, dropOnFolder, folderAcceptsDrop, foldersOf, moveFolder, moveTargets, newFolder } from "../lib/actions";
   import { addVideoFiles, folderOfVideo, isVideoShelf, kindOf, kindOfShelf, VIDEO_SHELVES, videoEnabled, videoPassesFilter } from "../lib/video";
   import { fold } from "../lib/motion";
-  import { askText, folderOf, remember, run, ui, type SmartList } from "../lib/store.svelte";
+  import { askText, folderOf, notify, remember, run, ui, type LibraryTab, type SmartList } from "../lib/store.svelte";
+  import { scenesUsingEnvironment } from "../lib/environments";
   import { CATEGORIES, type Shelf } from "../lib/types";
   import { openMenu, type MenuItem } from "./ContextMenu.svelte";
   import Downloads from "./Downloads.svelte";
@@ -93,9 +98,18 @@
     lib.cropping = false;
   }
 
-  /** Switching tabs starts from the tab's "All". */
-  function setTab(tab: "sounds" | "videos") {
+  /** Switching tabs starts from the tab's "All". Leaving an environment being edited asks
+   *  about its unsaved changes first. */
+  async function setTab(tab: LibraryTab) {
     if (ui.libraryTab === tab) return;
+    if (ui.libraryTab === "environments") {
+      if (ui.guard && !(await ui.guard())) return;
+      // Listening through an environment stops with the tab.
+      if (ui.environments.playing) {
+        ui.environments.playing = null;
+        run(api.stopPreview());
+      }
+    }
     ui.libraryTab = tab;
     remember("libraryTab", tab);
     lib.smart = "all";
@@ -104,6 +118,45 @@
     lib.selected = [];
     lib.cropping = false;
   }
+
+  // ---- The Environments tab (decision 0089) ----
+  const envTab = $derived(ui.libraryTab === "environments");
+  const envs = ui.environments;
+  const environments = $derived(project.environments ?? []);
+  const envUsed = $derived(environments.filter((e) => scenesUsingEnvironment(project, e.id).length > 0).length);
+  const ENV_FILTERS = $derived([
+    { id: "all" as const, label: "All environments", icon: DoorOpen, count: environments.length },
+    { id: "used" as const, label: "In scenes", icon: CircleCheck, count: envUsed },
+    { id: "unused" as const, label: "Unused", icon: CircleDashed, count: environments.length - envUsed },
+  ]);
+  const builtinCount = $derived(snapshot.builtinEnvironments.length);
+  const builtinsMissing = $derived(snapshot.builtinEnvironments.filter((id) => !environments.some((e) => e.id === id)).length);
+
+  async function newEnvironment() {
+    if (ui.guard && !(await ui.guard())) return;
+    const id = await run(api.createEnvironment(null));
+    if (id) {
+      envs.show = "all";
+      envs.search = "";
+      envs.selected = id;
+    }
+  }
+  async function restoreEnvironments() {
+    const count = await run(api.restoreEnvironments());
+    if (count !== undefined) notify(count ? `Restored ${count} environment${count === 1 ? "" : "s"}.` : "Every built-in environment is already here.");
+  }
+
+  /** The three tabs: the open one shows its name and count, the others only their icon (the
+   *  column is too narrow for three names). Videos only while video is on. */
+  const TABS = $derived(
+    [
+      { id: "sounds" as const, label: "Sounds", icon: AudioLines, count: project.sounds.length },
+      ...(videoEnabled() ? [{ id: "videos" as const, label: "Videos", icon: Film, count: project.videos?.length ?? 0 }] : []),
+      { id: "environments" as const, label: "Environments", icon: DoorOpen, count: environments.length },
+    ],
+  );
+  /** The open tab, as shown (Videos falls back to Sounds while video is off). */
+  const shownTab = $derived<LibraryTab>(envTab ? "environments" : videosTab ? "videos" : "sounds");
 
   const used = $derived.by(() => {
     const ids = new Set<string>();
@@ -297,18 +350,45 @@
 <aside>
   <div class="head">
     <h2 class="display" use:fitText>Library</h2>
-    <span class="count">{videosTab ? (project.videos?.length ?? 0) : project.sounds.length}</span>
+    <span class="count">{TABS.find((t) => t.id === shownTab)?.count ?? 0}</span>
   </div>
-  {#if videoEnabled()}
-    <div class="tabs" role="tablist">
-      <button role="tab" class:on={!videosTab} aria-selected={!videosTab} onclick={() => setTab("sounds")}>
-        <AudioLines size={13} />Sounds<span class="n">{project.sounds.length}</span>
+  <div class="tabs" role="tablist">
+    {#each TABS as tab (tab.id)}
+      {@const on = shownTab === tab.id}
+      <button role="tab" class:on aria-selected={on} title={on ? undefined : `${tab.label} (${tab.count})`} onclick={() => setTab(tab.id)}>
+        <tab.icon size={13} />
+        {#if on}{tab.label}<span class="n">{tab.count}</span>{/if}
       </button>
-      <button role="tab" class:on={videosTab} aria-selected={videosTab} onclick={() => setTab("videos")}>
-        <Film size={13} />Videos<span class="n">{project.videos?.length ?? 0}</span>
+    {/each}
+  </div>
+  {#if envTab}
+    <div class="actions">
+      <button onclick={newEnvironment}><Plus size={13} />New environment</button>
+    </div>
+    <div class="find">
+      <label class="search">
+        <Search size={14} />
+        <input data-library-search bind:value={envs.search} placeholder="Search environments" />
+      </label>
+    </div>
+    <div class="scroll">
+      <div class="group">
+        {#each ENV_FILTERS as f (f.id)}
+          <button class="node strong" class:selected={envs.show === f.id} onclick={() => (envs.show = f.id)}>
+            <f.icon size={14} /><span class="label">{f.label}</span><span class="n">{f.count}</span>
+          </button>
+        {/each}
+      </div>
+      <div class="divider"><hr /></div>
+      <p class="note">
+        Every project starts with the same {builtinCount}. Edit them freely: Restore brings back any you
+        deleted, as they first were.
+      </p>
+      <button class="restore" disabled={builtinsMissing === 0} title={builtinsMissing ? `${builtinsMissing} missing` : "None is missing"} onclick={restoreEnvironments}>
+        <RotateCcw size={13} />Restore built-ins
       </button>
     </div>
-  {/if}
+  {:else}
   <div class="actions">
     <button onclick={addFiles} title={videosTab ? "Copy video files into the project" : "Copy audio files into the project"}><FilePlus size={13} />Add files</button>
     <button onclick={() => (ui.editing = { kind: "addUrl" })}><Link size={13} />From URL</button>
@@ -404,6 +484,7 @@
       </button>
     </div>
   </div>
+  {/if}
 
   <Downloads />
 </aside>
@@ -439,8 +520,10 @@
     border-radius: var(--radius);
     overflow: hidden;
   }
+  /* The open tab takes the room; the others shrink to their icon. */
   .tabs button {
-    flex: 1;
+    flex: none;
+    width: 2.4rem;
     justify-content: center;
     gap: 0.35rem;
     border: none;
@@ -450,6 +533,8 @@
     color: var(--side-text);
   }
   .tabs button.on {
+    flex: 1;
+    width: auto;
     background: var(--accent);
     color: var(--accent-text);
   }
@@ -470,6 +555,19 @@
     border-color: var(--side-text);
     padding: 0.4rem 0.3rem;
     font-size: 0.62rem;
+  }
+  .note {
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--side-muted);
+    margin: 0 0.3rem 0.6rem;
+  }
+  .restore {
+    margin: 0 0.3rem;
+    border-color: var(--side-muted);
+    color: var(--side-text);
+    font-size: 0.62rem;
+    padding: 0.35rem 0.6rem;
   }
   .actions .framed {
     flex: none;

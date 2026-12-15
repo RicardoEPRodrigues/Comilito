@@ -23,8 +23,8 @@ use crate::{
     bundle, grimoire,
     prefs::Preferences,
     project::{
-        BackupSettings, Category, Layer, Playlist, PresetEntry, ProjectDefaults, Scene, Shelf, Sound, StackEntry,
-        StackPreset, folder_of_path, new_id,
+        BackupSettings, Category, Environment, Layer, Playlist, PresetEntry, ProjectDefaults, Scene, Shelf, Sound,
+        StackEntry, StackPreset, folder_of_path, new_id,
     },
     state::{AppState, OpenProject, Snapshot, emit_state},
     storage::{self, ProjectSummary},
@@ -1947,6 +1947,89 @@ pub fn preset_delete(preset_id: String, app: AppHandle, state: AppStateRef) -> R
     project.stack_presets.retain(|p| p.id != preset_id);
     project.remove_dangling_references();
     s.project_changed(Duration::ZERO);
+    emit_state(&app, &s, Vec::new());
+    Ok(())
+}
+
+// ---- Environments (decisions 0087–0089) -----------------------------------------------------
+
+/// Creates an environment, a copy of `copy_of` if given, and returns its id.
+#[tauri::command]
+pub fn create_environment(copy_of: Option<String>, app: AppHandle, state: AppStateRef) -> Result<String, String> {
+    let mut s = lock(&state)?;
+    let project = &mut s.open_mut()?.project;
+    let id = new_id("env");
+    let environment = match copy_of {
+        Some(source) => {
+            let original = project.environment(&source).ok_or("that environment no longer exists")?;
+            Environment {
+                id: id.clone(),
+                name: format!("{} (copy)", original.name),
+                ..original.clone()
+            }
+        }
+        None => Environment::new(id.clone(), "New environment".into()),
+    };
+    project.environments.push(environment);
+    s.project_changed(Duration::ZERO);
+    emit_state(&app, &s, Vec::new());
+    Ok(id)
+}
+
+/// Saves an environment from the editor. Scenes using it glide to the new settings.
+#[tauri::command]
+pub fn update_environment(environment: Environment, app: AppHandle, state: AppStateRef) -> Result<(), String> {
+    let mut s = lock(&state)?;
+    let project = &mut s.open_mut()?.project;
+    let existing = project
+        .environments
+        .iter_mut()
+        .find(|e| e.id == environment.id)
+        .ok_or("that environment no longer exists")?;
+    *existing = environment.cleaned();
+    let problems = s.project_changed(Duration::from_millis(500));
+    emit_state(&app, &s, problems);
+    Ok(())
+}
+
+/// Deletes an environment; the scenes using it are left without (see `remove_environment`).
+#[tauri::command]
+pub fn delete_environment(id: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
+    let mut s = lock(&state)?;
+    s.open_mut()?.project.remove_environment(&id);
+    let problems = s.project_changed(Duration::from_millis(500));
+    emit_state(&app, &s, problems);
+    Ok(())
+}
+
+/// Adds back the built-in environments the project no longer has; returns how many.
+#[tauri::command]
+pub fn restore_environments(app: AppHandle, state: AppStateRef) -> Result<usize, String> {
+    let mut s = lock(&state)?;
+    let count = s.open_mut()?.project.restore_builtin_environments();
+    s.project_changed(Duration::ZERO);
+    emit_state(&app, &s, Vec::new());
+    Ok(count)
+}
+
+/// The environment editor's "Listen with": plays a sound over and over through `environment`
+/// (unsaved edits included), or dry with `None`. Called again for the same sound, only the room
+/// changes.
+#[tauri::command]
+pub fn preview_environment(
+    sound_id: String,
+    environment: Option<Environment>,
+    app: AppHandle,
+    state: AppStateRef,
+) -> Result<(), String> {
+    let mut s = lock(&state)?;
+    let state_ref = &mut *s;
+    let open = state_ref.open.as_ref().ok_or("no project is open")?;
+    let sound = open.project.sound(&sound_id).ok_or("that sound no longer exists")?;
+    let environment = environment.map(Environment::cleaned);
+    state_ref
+        .engine
+        .preview_in_room(&open.project, &open.dir, sound, environment.as_ref())?;
     emit_state(&app, &s, Vec::new());
     Ok(())
 }
