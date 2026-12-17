@@ -398,6 +398,9 @@ export interface Snapshot {
   /** Every Grimoire folder, as paths ("Barovia/Village"), sorted (decision 0080). */
   /** Ids of the environments every project starts with (decision 0089). */
   builtinEnvironments: string[];
+  /** What Undo and Redo would do now ("delete “Storm”"), or null (decision 0092). */
+  undo: string | null;
+  redo: string | null;
   grimoireFolders: string[];
 }
 

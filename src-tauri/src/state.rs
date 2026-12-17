@@ -19,6 +19,7 @@ use tauri::{AppHandle, Emitter};
 use crate::{
     audio::{AudioEngine, PlaybackInfo, VOLUME_SMOOTHING},
     bundle,
+    history::{self, Change, History},
     mix::{TargetMix, target_mix, video_effect_sound},
     prefs::{self, Preferences},
     project::{PerCategory, Project, Sound, StackStatus},
@@ -114,6 +115,8 @@ pub struct OpenProject {
     /// The scenes that were on in the stack at the last change, to tell which ones just
     /// started (and stamp their `last_used`). Opening a project doesn't count as a start.
     pub playing_scenes: HashSet<String>,
+    /// Undo and redo (decision 0092), for this project while it's open.
+    pub history: History,
 }
 
 /// Ids of sounds and videos whose file is missing (both kinds share one list; their ids
@@ -237,6 +240,9 @@ pub struct Snapshot {
     /// The ids of the environments every project starts with (decision 0089), to mark them
     /// "built-in" and say how many there are.
     pub builtin_environments: Vec<String>,
+    /// What Undo and Redo would do now ("rename “Storm”"), or `None` (decision 0092).
+    pub undo: Option<String>,
+    pub redo: Option<String>,
 }
 
 impl AppState {
@@ -337,6 +343,7 @@ impl AppState {
         let folders = storage::list_folders(&dir);
         self.open = Some(OpenProject {
             playing_scenes: project.enabled_scenes(),
+            history: History::new(&project),
             folders,
             video_folders: crate::video::list_folders(&dir),
             known_file_time: storage::project_file_modified(&dir),
@@ -408,9 +415,48 @@ impl AppState {
         Ok(())
     }
 
-    /// Call after changing the project: marks it for saving, recomputes the target mix and
-    /// fades the engine to it over `transition`. Returns problems to show the user.
-    pub fn project_changed(&mut self, transition: Duration) -> Vec<String> {
+    /// Call after changing the project: records the change for undo (`change` says whether it
+    /// can be undone, and its name), marks the project for saving, recomputes the target mix
+    /// and fades the engine to it over `transition`. Returns problems to show the user.
+    pub fn project_changed(&mut self, change: Change, transition: Duration) -> Vec<String> {
+        if let Some(open) = &mut self.open {
+            open.history.record(change, &open.project);
+        }
+        self.apply_project(transition)
+    }
+
+    /// Undoes (`undo`) or redoes the last step: moves back any files it moved, puts the
+    /// project back as it was (keeping what `history::restore` keeps) and fades the audio to
+    /// that mix. Returns the step's name (`None`: nothing to do) and problems to show.
+    pub fn undo_redo(&mut self, undo: bool) -> Result<(Option<String>, Vec<String>), String> {
+        /// Long enough to hear a scene come back rather than jump in.
+        const FADE: Duration = Duration::from_millis(500);
+        let Some(open) = &mut self.open else {
+            return Ok((None, Vec::new()));
+        };
+        // `open.history` and `open.project` are separate fields, so one can be borrowed
+        // mutably while the other is read.
+        let restored = if undo { open.history.undo(&open.project) } else { open.history.redo(&open.project) };
+        let Some(restored) = restored else {
+            return Ok((None, Vec::new()));
+        };
+        if let Err(e) = history::move_files(&open.dir, &restored.moves) {
+            open.history.drop_failed(&open.project, undo);
+            return Err(format!("couldn't {} “{}”: {e}", if undo { "undo" } else { "redo" }, restored.label));
+        }
+        let moved_files = !restored.moves.is_empty();
+        open.project = restored.project;
+        if moved_files {
+            open.folders = storage::list_folders(&open.dir);
+            open.video_folders = crate::video::list_folders(&open.dir);
+        }
+        open.missing = all_missing(&open.dir, &open.project);
+        let problems = self.apply_project(FADE);
+        Ok((Some(restored.label), problems))
+    }
+
+    /// The part of `project_changed` after the history: saving, the mix and the audio.
+    fn apply_project(&mut self, transition: Duration) -> Vec<String> {
         // `self.open` and `self.engine` are different fields, so Rust lets us borrow one
         // mutably (`open`) while also using the other (`self.engine`). Through a method
         // call like `self.open_mut()` that wouldn't work: the method borrows all of `self`.
@@ -471,8 +517,8 @@ impl AppState {
     }
 
     /// Re-applies volumes after a small edit (a slider), with only a short smoothing fade.
-    pub fn levels_changed(&mut self) -> Vec<String> {
-        self.project_changed(VOLUME_SMOOTHING)
+    pub fn levels_changed(&mut self, change: Change) -> Vec<String> {
+        self.project_changed(change, VOLUME_SMOOTHING)
     }
 
     pub fn snapshot(&self) -> Snapshot {
@@ -507,6 +553,8 @@ impl AppState {
                 grimoire_folders: open.project.all_grimoire_folders(),
                 levels_fade_ms: open.levels_fade_ms,
                 builtin_environments: builtin_environment_ids(),
+                undo: open.history.labels().0,
+                redo: open.history.labels().1,
             },
             None => Snapshot {
                 project: None,
@@ -525,6 +573,8 @@ impl AppState {
                 grimoire_folders: Vec::new(),
                 levels_fade_ms: 0,
                 builtin_environments: builtin_environment_ids(),
+                undo: None,
+                redo: None,
             },
         }
     }
@@ -570,6 +620,7 @@ mod tests {
         let project = storage::load_project(&dir).unwrap();
         OpenProject {
             mix: target_mix(&project),
+            history: History::new(&project),
             missing: all_missing(&dir, &project),
             known_file_time: None,
             dir,

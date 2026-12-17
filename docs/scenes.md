@@ -235,6 +235,7 @@ The stack is the focus, and it's driven mainly by drag and drop.
 | Enable / disable several | middle-click (or Ctrl-click) an entry and drag up or down: every entry covered becomes the opposite of the first one's state (a disabled first entry turns them all on). Applied on release, with one fade ([0073](decisions/0073-sweeping-to-enable-scenes.md)) |
 | Remove | × on the entry, or drag it out of the stack |
 | Remove the top scene | **Backspace** (can be changed in Preferences › Behaviour › Shortcuts) |
+| Undo, redo | the arrows in the header, or **Ctrl+Z** and **Ctrl+Shift+Z** (or Ctrl+Y). Every change can be undone, the Tapestry's too; the tooltip names it. Not deleting a file or cropping over one ([0092](decisions/0092-undo-and-redo.md)) |
 | Add on top | right-click a scene → *Add on top* |
 | Switch stack | right-click a scene → *Switch stack to this scene* (the stack becomes just this scene) |
 | Replace with preset | double-click a preset, or right-click it → *Load* |

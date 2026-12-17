@@ -11,10 +11,11 @@
   //
   // …or the mini player (decision 0049): when turned on, or when the window is too narrow for
   // the columns above.
-  import { Download, Info, Library, MonitorPlay, PictureInPicture2, Settings2, SlidersHorizontal, X } from "@lucide/svelte";
+  import { Download, Info, Library, Menu, MonitorPlay, PictureInPicture2, Redo2, Settings2, SlidersHorizontal, Undo2, X } from "@lucide/svelte";
   import { videoEnabled } from "../lib/video";
   import { api } from "../lib/api";
-  import { exportProject, relinkFromFolder } from "../lib/actions";
+  import { exportProject, relinkFromFolder, undoOrRedo } from "../lib/actions";
+  import { openMenu, type MenuItem } from "./ContextMenu.svelte";
   import { askText, confirmAction, run, setEffectsWidth, setGrimoireShare, setMiniPlayer, showView, ui, type GrimoireMode } from "../lib/store.svelte";
   import ContextBar from "./ContextBar.svelte";
   import EffectsPad from "./EffectsPad.svelte";
@@ -160,6 +161,20 @@
     if (ui.view === "library") await showView("tapestry");
     run(api.closeProject());
   }
+
+  /** What's used outside a session, in one menu where the close button was. */
+  const appMenu = (): MenuItem[] => [
+    { label: "Export…", icon: Download, action: exportProject },
+    { label: "Project settings", icon: Settings2, action: () => (ui.editing = { kind: "projectSettings" }) },
+    { label: "Preferences", icon: SlidersHorizontal, action: () => (ui.editing = { kind: "preferences" }) },
+    { label: "About", icon: Info, action: () => (ui.editing = { kind: "about" }) },
+    "separator",
+    { label: "Close project", icon: X, action: closeProject },
+  ];
+
+  // The tooltips name the step, as in "Undo: delete “Storm” (Ctrl+Z)".
+  const undoTitle = $derived(snapshot.undo ? `Undo: ${snapshot.undo} (Ctrl+Z)` : "Nothing to undo");
+  const redoTitle = $derived(snapshot.redo ? `Redo: ${snapshot.redo} (Ctrl+Shift+Z)` : "Nothing to redo");
 </script>
 
 <svelte:window bind:innerWidth={width} />
@@ -187,6 +202,9 @@
       </span>
     {/if}
     <nav>
+      <button class="icon" title={undoTitle} aria-label="Undo" disabled={!snapshot.undo} onclick={() => undoOrRedo()}><Undo2 size={18} /></button>
+      <button class="icon" title={redoTitle} aria-label="Redo" disabled={!snapshot.redo} onclick={() => undoOrRedo(true)}><Redo2 size={18} /></button>
+      <span class="divider" aria-hidden="true"></span>
       {#if videoEnabled()}
         <!-- Decision 0035: opens or closes the video window (for a TV or projector). -->
         <button class="video-toggle" class:on={snapshot.videoWindowOpen} title={snapshot.videoWindowOpen ? "Close the video window" : "Open the video window"} onclick={() => run(api.toggleVideoWindow())}>
@@ -199,11 +217,7 @@
       <button class="icon" class:on={ui.view === "library"} title="Library workspace" onclick={() => showView(ui.view === "library" ? "tapestry" : "library")}>
         <Library size={18} />
       </button>
-      <button class="icon" title="Export…" onclick={exportProject}><Download size={18} /></button>
-      <button class="icon" title="Project settings" onclick={() => (ui.editing = { kind: "projectSettings" })}><Settings2 size={18} /></button>
-      <button class="icon" title="Preferences" onclick={() => (ui.editing = { kind: "preferences" })}><SlidersHorizontal size={18} /></button>
-      <button class="icon" title="About" onclick={() => (ui.editing = { kind: "about" })}><Info size={18} /></button>
-      <button class="icon" title="Close project" onclick={closeProject}><X size={18} /></button>
+      <button class="icon" title="Export, settings, about, close" aria-label="Menu" onclick={(e) => openMenu(e, appMenu())}><Menu size={18} /></button>
     </nav>
   </header>
 
@@ -339,6 +353,16 @@
     display: flex;
     gap: 0.15rem;
     align-items: center;
+  }
+  .divider {
+    width: 1px;
+    height: 1.25rem;
+    margin: 0 0.45rem;
+    background: currentColor;
+    opacity: 0.35;
+  }
+  nav button:disabled {
+    opacity: 0.4;
   }
   .video-toggle {
     color: inherit;

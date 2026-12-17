@@ -630,7 +630,8 @@ fn finish(app: &AppHandle, work: &Work, result: Result<PathBuf, String>) {
             let done = if work.trim.is_some() { "Trimmed" } else { "Converted" };
             crate::logging::info(&format!("{done} \"{name}\" (WebM)"));
             problems.push(format!("{done} \"{name}\"."));
-            problems.extend(s.project_changed(Duration::ZERO));
+            let change = crate::history::Change::Kept;
+            problems.extend(s.project_changed(change, Duration::ZERO));
         }
         Err(e) if e != "CANCELLED" => crate::logging::error(&format!("Converting \"{name}\" failed: {e}")),
         Err(_) => {}

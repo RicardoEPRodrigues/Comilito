@@ -6,8 +6,8 @@ Settings live at two levels:
 
 | Level | Stored in | Applies to | Opened from |
 |---|---|---|---|
-| **App preferences** | `preferences.json` in the OS config folder (`~/.config/comilito/` on Linux, `%APPDATA%\comilito\` on Windows) | this computer: app behaviour, plus the starting defaults for **new** projects | *Preferences* window (Ctrl+,) |
-| **Project defaults** | `comilito.json` (`defaults`) | every scene and sound in this project that doesn't set its own value | *Project settings* window |
+| **App preferences** | `preferences.json` in the OS config folder (`~/.config/comilito/` on Linux, `%APPDATA%\comilito\` on Windows) | this computer: app behaviour, plus the starting defaults for **new** projects | *Preferences* window (the header's menu) |
+| **Project defaults** | `comilito.json` (`defaults`) | every scene and sound in this project that doesn't set its own value | *Project settings* window (the header's menu) |
 
 ### How a value is resolved
 
@@ -104,6 +104,9 @@ sound / scene value  →  if not set: project default  →  (always set; copied 
 | Remove the top scene from the tapestry | Backspace (any key except Space, Esc and /; or none) |
 | Restart the interface (decision 0044) | F5. Works with a dialog open, and in a text field when the key doesn't type anything. In the video window it restarts only that window |
 | Widen or narrow the Grimoire (decision 0080) | F6: from the default width to half the window, and from any wider width back |
+
+Fixed, not in this list: Space (pause), Esc (stop all), / (search), and Ctrl+Z / Ctrl+Shift+Z
+or Ctrl+Y (undo, redo; [0092](decisions/0092-undo-and-redo.md)).
 
 ### Appearance
 

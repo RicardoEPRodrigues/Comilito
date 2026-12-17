@@ -5,13 +5,11 @@
 
 ## Feature
 
-Add undo/redo buttons.
 
 ### v1.4.0 - The usability update
 
 1. Expand the sample project.
 2. Create a first time experience.
-3. Nested presets: let a preset hold another preset. Until then, adding a preset to a preset adds its scenes (scene library design in pencil/comilito.pen).
 
 ### v1.5.0 - The plugin update
 
@@ -21,6 +19,10 @@ Add undo/redo buttons.
    * video/audio streaming;
    * spotify integration (play songs or playlists instead of music).
    * Roll20 or dedicated map app (idea for another app with the same stack)
+
+### Future releases
+
+1. Nested presets: let a preset hold another preset. Until then, adding a preset to a preset adds its scenes (scene library design in pencil/comilito.pen).
 
 
 ## Left to do or to check (added by Claude)

@@ -60,6 +60,11 @@ app preferences and the open project. Every command locks it, makes its change, 
 `Snapshot` (project, target mix, playback info, missing files). The UI keeps the latest snapshot
 in `src/lib/store.svelte.ts` and renders from it; it never works out changes itself.
 
+Every change to the project ends in `AppState::project_changed` (or `levels_changed` for
+sliders), which takes a `history::Change`: whether it can be undone, and its name. The
+project's `History` keeps a copy of the project before each undoable change
+([0092](decisions/0092-undo-and-redo.md)).
+
 Commands that change something return nothing on success (the new state comes as an event) and
 reject with a message on failure. Problems that aren't a command's direct failure (a missing
 audio file found while fading to a mix) arrive as **`notice`** events.
@@ -105,6 +110,7 @@ Stack indexes count from the bottom (0 = bottom), like `stack` in `comilito.json
 | App menu ([0065](decisions/0065-appimage-in-the-app-menu.md), in `app_menu.rs`) | `app_menu_status` → the entry's state (only looks), `add_to_app_menu(move_to_applications)` and `remove_from_app_menu` → the new state. The UI asks before calling either |
 | Updates ([0066](decisions/0066-checking-for-new-versions.md), [0071](decisions/0071-in-app-updates.md), in `updates.rs`) | `check_for_update` → the newer version, the download page and whether this copy can install it (`canInstall`: the AppImage and the MSI install), or `null`; fails when GitHub can't be reached. `install_update`: downloads the release's signed package through Tauri's updater plugin, installs it and restarts; sends `update-progress` events (`{ downloaded, total }`) and fails while Comilito is busy |
 | Transport | `toggle_play`, `stop_all`, `skip_music` |
+| Undo ([0092](decisions/0092-undo-and-redo.md)) | `undo`, `redo` → the name of what was undone or redone ("delete “Storm”"), or `null` when there's nothing to do. The snapshot's `undo` and `redo` name the next steps |
 | Appearance | `desktop_appearance`, `list_user_themes`, `save_user_theme(theme)`, `delete_user_theme(id)`, `import_theme(path)` (a `.comilito-theme` package or a plain `.json`), `export_theme(theme, dest)` (writes a package), `read_theme_asset(name)` → raw bytes of a font or watermark a theme brought, `add_theme_file(path, role)` → stored name of a file picked in the theme editor ([themes.md](themes.md)) |
 
 Events from Rust to UI: `state-changed` (a `Snapshot`), `notice` (a message string),

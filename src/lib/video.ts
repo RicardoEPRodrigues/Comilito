@@ -173,7 +173,8 @@ export async function removeVideo(id: string): Promise<boolean> {
     title: `Remove “${video.name}”?`,
     message:
       (usedIn.length ? `It's used in: ${usedIn.join(", ")}. It will be removed from them.\n\n` : "") +
-      "Its file can go to the system trash (you can restore it from there) or be deleted for good.",
+      "Its file can go to the system trash (you can restore it from there) or be deleted for good. " +
+      "Either way, Undo can't bring it back, and what you did before can't be undone any more.",
     choices: [
       { label: "Cancel", value: "cancel" },
       { label: "Delete permanently", value: "delete", danger: true },

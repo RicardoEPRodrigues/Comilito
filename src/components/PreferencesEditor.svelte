@@ -508,7 +508,7 @@
               <span>Widen the Grimoire to half the window, or back to its default width</span>
               <KeyInput value={draft.shortcuts.toggleGrimoireWidth} onchange={(k) => (draft!.shortcuts.toggleGrimoireWidth = k)} />
             </div>
-            <p class="muted small">Space (pause), Esc (stop all) and / (search) are fixed. A scene or effect hotkey on the same key is ignored.</p>
+            <p class="muted small">Space (pause), Esc (stop all), / (search) and Ctrl+Z / Ctrl+Shift+Z (undo, redo; Ctrl+Y redoes too) are fixed. A scene or effect hotkey on the same key is ignored.</p>
           </section>
         {:else if page === "appearance"}
           <AppearancePage bind:appearance={draft.appearance} />

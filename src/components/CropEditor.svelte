@@ -202,7 +202,7 @@
     </label>
     <label class="choice" class:selected={overwrite}>
       <input type="radio" bind:group={overwrite} value={true} />
-      <span><strong>Overwrite the original</strong><small>Every scene using it gets the cropped version. The original file goes to the system trash.</small></span>
+      <span><strong>Overwrite the original</strong><small>Every scene using it gets the cropped version. The original file goes to the system trash; Undo can't bring it back.</small></span>
     </label>
   </div>
 

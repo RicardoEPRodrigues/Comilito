@@ -189,7 +189,7 @@ export async function deleteScene(sceneId: string) {
     presets.length ? `It will be removed from: ${presets.map((x) => x.name).join(", ")}.` : "",
   ].filter(Boolean);
 
-  const ok = await confirmAction(`Delete “${scene.name}”?`, notes.join("\n") || "This can't be undone.", "Delete", true);
+  const ok = await confirmAction(`Delete “${scene.name}”?`, notes.join("\n") || "Undo (Ctrl+Z) brings it back.", "Delete", true);
   if (!ok) return;
   if (ui.focus?.kind === "scene" && ui.focus.id === sceneId) {
     ui.guard = null;
@@ -294,7 +294,8 @@ export async function removeSound(soundId: string): Promise<boolean> {
     title: `Remove “${sound.name}”?`,
     message:
       (usedIn.length ? `It's used in: ${usedIn.join(", ")}. It will be removed from them.\n\n` : "") +
-      "Its audio file can go to the system trash (you can restore it from there) or be deleted for good.",
+      "Its audio file can go to the system trash (you can restore it from there) or be deleted for good. " +
+      "Either way, Undo can't bring it back, and what you did before can't be undone any more.",
     choices: [
       { label: "Cancel", value: "cancel" },
       { label: "Delete permanently", value: "delete", danger: true },
@@ -471,4 +472,11 @@ export function playingPlaylist(): string[] {
   if (!snapshot?.project || !entryId || snapshot.playback.transport === "stopped") return [];
   const entry = snapshot.project.stack.find((e) => e.id === entryId);
   return (entry && sceneById(entry.scene)?.music?.tracks) || [];
+}
+
+/** Undo (or redo) the last change, and say what it was, so a change made from the keyboard
+ *  doesn't go unnoticed (decision 0092). */
+export async function undoOrRedo(redo = false) {
+  const done = await run(redo ? api.redo() : api.undo());
+  if (done) notify(`${redo ? "Redone" : "Undone"}: ${done}`);
 }

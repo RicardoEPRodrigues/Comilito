@@ -8,6 +8,7 @@ mod desktop;
 mod downloads;
 mod flatpak;
 mod grimoire;
+mod history;
 mod logging;
 mod media_controls;
 mod mini_player;
@@ -464,6 +465,8 @@ pub fn run() {
             commands::grimoire_folder_move,
             commands::grimoire_folder_delete,
             commands::stack_clear,
+            commands::undo,
+            commands::redo,
             commands::toggle_play,
             commands::skip_music,
             commands::stop_all,
@@ -654,7 +657,8 @@ fn ticker(app: AppHandle) {
             }
             if disk_changed {
                 // Marks the project for saving (new sounds) and re-applies the mix.
-                problems.extend(s.project_changed(Duration::from_millis(500)));
+                let change = crate::history::Change::Kept;
+                problems.extend(s.project_changed(change, Duration::from_millis(500)));
                 changed = true;
             }
 
@@ -736,7 +740,8 @@ fn ticker(app: AppHandle) {
                         }
                     }
                     // Re-apply the mix so a playing sound glides to its normalized volume.
-                    problems.extend(s.project_changed(Duration::from_secs(1)));
+                    let change = crate::history::Change::Kept;
+                    problems.extend(s.project_changed(change, Duration::from_secs(1)));
                     emit_state(&app, &s, problems);
                 }
             }

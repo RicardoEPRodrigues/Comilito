@@ -217,6 +217,9 @@ export const api = {
     invoke<void>("stack_set_enabled", { entryIds: typeof entryIds === "string" ? [entryIds] : entryIds, enabled }),
   stackSwitch: (sceneId: string) => invoke<void>("stack_switch", { sceneId }),
   stackClear: () => invoke<void>("stack_clear"),
+  /** Undo or redo the last change (decision 0092): what was done, or null if nothing. */
+  undo: () => invoke<string | null>("undo"),
+  redo: () => invoke<string | null>("redo"),
   sceneHotkey: (sceneId: string) => invoke<void>("scene_hotkey", { sceneId }),
 
   // Presets

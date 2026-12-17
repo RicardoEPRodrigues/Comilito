@@ -19,6 +19,7 @@
     updateNotice,
   } from "./lib/store.svelte";
   import { videoById, videoEnabled } from "./lib/video";
+  import { undoOrRedo } from "./lib/actions";
   import { installTouchDrag } from "./lib/touchDrag";
   import { activeTheme, applyTheme, loadThemeFiles } from "./lib/themes";
   import { applyScale, stepScale } from "./lib/scale";
@@ -218,6 +219,15 @@
     if (ui.question || ui.editing) return;
     const p = project();
     if (!p) return;
+
+    // Undo and redo (decision 0092). Fixed keys, like Space and Esc; in a text field (above)
+    // they're the field's own undo. ⌘ on macOS.
+    const letter = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (letter === "z" || letter === "y")) {
+      e.preventDefault();
+      undoOrRedo(letter === "y" || e.shiftKey);
+      return;
+    }
 
     if (e.key === " ") {
       e.preventDefault();

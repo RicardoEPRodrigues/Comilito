@@ -14,6 +14,16 @@ version number and date.
 - **Grimoire:** *Scenes used recently* in the filter menu (scenes played in the last 30 days),
   and *Sort by last used*, which puts the scenes (and presets) played most recently first in
   each folder and list. Scenes remember when they last started playing from now on.
+- **Undo and redo:** buttons in the header, and Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y). Every change
+  to the project can be undone, the Tapestry's included (a scene removed by mistake comes back,
+  fading in); the tooltip says what, and a notice says what was undone. Deleting a file and
+  cropping over the original can't be undone.
+
+### Changed
+
+- The header's Export, Project settings, Preferences, About and Close project buttons are now in
+  a menu where the close button was.
+- Deleting a scene no longer says it can't be undone.
 
 ## [1.3.0] - 2026-12-15
 

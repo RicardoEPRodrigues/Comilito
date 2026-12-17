@@ -97,6 +97,8 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0089](0089-environments-tab.md) | The Library's Environments tab | Accepted | 2026-12-15 |
 | [0090](0090-exports-dont-wait-for-hashes.md) | Exports don't wait for hashes | Accepted | 2026-12-17 |
 | [0091](0091-recently-used-scenes.md) | Recently used scenes in the Grimoire: a filter and a sort | Accepted | 2026-12-17 |
+| [0092](0092-undo-and-redo.md) | Undo and redo, with named steps | Accepted | 2026-12-17 |
+| [0093](0093-header-menu.md) | A menu in the header for what isn't used during a session | Accepted | 2026-12-17 |
 | [0053](0053-nvidia-decoders-in-the-appimage.md) | Carry NVIDIA's GStreamer decoders in the AppImage | Accepted | 2026-11-19 |
 
 ## Template

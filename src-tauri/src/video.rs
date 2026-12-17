@@ -12,7 +12,8 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::{
-    commands::{AppStateRef, lock},
+    commands::{AppStateRef, item_label, lock, quoted, scene_label},
+    history::Change,
     project::{FileInfo, Project, Shelf, Video, VideoKind},
     state::{OpenProject, emit_state},
     storage,
@@ -258,7 +259,8 @@ pub fn add_videos(
     open.video_folders = list_folders(&open.dir);
     // Looked at in the background; offered for conversion if they may not play.
     crate::video_convert::note_new(&mut s, &added, crate::video_convert::Origin::Added);
-    problems.extend(s.project_changed(Duration::ZERO));
+    let change = Change::Kept;
+    problems.extend(s.project_changed(change, Duration::ZERO));
     emit_state(&app, &s, problems);
     Ok(added)
 }
@@ -267,6 +269,8 @@ pub fn add_videos(
 #[tauri::command]
 pub fn update_videos(videos: Vec<Video>, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = if videos.len() == 1 { format!("edit {}", quoted(videos[0].name.trim())) } else { format!("edit {} videos", videos.len()) };
+    let key = format!("videos:{}", videos.iter().map(|x| x.id.as_str()).collect::<Vec<_>>().join(","));
     let open = s.open_mut()?;
     for edited in videos {
         let Some(video) = open.project.video_mut(&edited.id) else { continue };
@@ -296,7 +300,8 @@ pub fn update_videos(videos: Vec<Video>, app: AppHandle, state: AppStateRef) -> 
         tags.dedup();
         video.tags = tags;
     }
-    let problems = s.project_changed(Duration::ZERO);
+    let change = Change::Merge { label, key };
+    let problems = s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -333,7 +338,8 @@ pub fn duplicate_video(id: String, app: AppHandle, state: AppStateRef) -> Result
     let copy_id = copy.id.clone();
     let index = open.project.videos.iter().position(|v| v.id == id).map_or(open.project.videos.len(), |i| i + 1);
     open.project.videos.insert(index, copy);
-    let problems = s.project_changed(Duration::ZERO);
+    let change = Change::Kept;
+    let problems = s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, problems);
     Ok(copy_id)
 }
@@ -367,7 +373,8 @@ pub fn remove_video(id: String, permanently: bool, app: AppHandle, state: AppSta
             problems.push(format!("could not remove {}: {e}", path.display()));
         }
     }
-    problems.extend(s.project_changed(Duration::ZERO));
+    let change = Change::ClearsHistory;
+    problems.extend(s.project_changed(change, Duration::ZERO));
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -378,6 +385,8 @@ pub fn remove_video(id: String, permanently: bool, app: AppHandle, state: AppSta
 #[tauri::command]
 pub fn move_videos(ids: Vec<String>, kind: VideoKind, folder: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let before = s.open_ref()?.project.clone();
+    let label = if ids.len() == 1 { format!("move {}", item_label(&s, &ids[0])) } else { format!("move {} videos", ids.len()) };
     let open = s.open_mut()?;
     let mut problems = Vec::new();
     for id in ids {
@@ -412,7 +421,8 @@ pub fn move_videos(ids: Vec<String>, kind: VideoKind, folder: String, app: AppHa
         }
     }
     open.video_folders = list_folders(&open.dir);
-    problems.extend(s.project_changed(Duration::ZERO));
+    let change = Change::Moves { label, moves: crate::history::file_moves(&before, &s.open_ref()?.project) };
+    problems.extend(s.project_changed(change, Duration::ZERO));
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -434,7 +444,8 @@ pub fn reveal_video(id: String, app: AppHandle, state: AppStateRef) -> Result<()
 pub fn relink_video(id: String, path: PathBuf, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
     relink(s.open_mut()?, &id, &path)?;
-    let problems = s.project_changed(Duration::ZERO);
+    let change = Change::Kept;
+    let problems = s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -444,6 +455,7 @@ pub fn relink_video(id: String, path: PathBuf, app: AppHandle, state: AppStateRe
 #[tauri::command]
 pub fn add_video_to_scene(scene_id: String, video_id: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("add {} to {}", item_label(&s, &video_id), scene_label(&s, &scene_id));
     let open = s.open_mut()?;
     let kind = open.project.video(&video_id).ok_or("that video no longer exists")?.kind;
     let scene = open
@@ -467,7 +479,8 @@ pub fn add_video_to_scene(scene_id: String, video_id: String, app: AppHandle, st
             }
         }
     }
-    let problems = s.project_changed(Duration::ZERO);
+    let change = Change::Edit(label);
+    let problems = s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, problems);
     Ok(())
 }

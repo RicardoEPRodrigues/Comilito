@@ -21,6 +21,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::{
     bundle, grimoire,
+    history::{self, Change},
     prefs::Preferences,
     project::{
         BackupSettings, Category, Environment, Layer, Playlist, PresetEntry, ProjectDefaults, Scene, Shelf, Sound,
@@ -48,6 +49,51 @@ fn millis(ms: u32) -> Duration {
 /// The current time as stored in comilito.json (RFC 3339, UTC).
 fn now() -> String {
     storage::format_time(std::time::SystemTime::now())
+}
+
+// ---- Names for the undo history (decision 0092) -----------------------------------------------
+// Each change is named for the Undo button's tooltip ("Undo: delete “Storm”"). The names are
+// worked out before the change, while what it removes still exists.
+
+pub(crate) fn quoted(name: &str) -> String {
+    format!("“{name}”")
+}
+
+/// A scene's name, quoted, or "a scene" if it's gone.
+pub(crate) fn scene_label(s: &AppState, id: &str) -> String {
+    let scene = s.open.as_ref().and_then(|o| o.project.scene(id));
+    scene.map_or_else(|| "a scene".to_string(), |sc| quoted(&sc.name))
+}
+
+/// A sound's or a video's name, quoted (their ids never collide).
+pub(crate) fn item_label(s: &AppState, id: &str) -> String {
+    let project = s.open.as_ref().map(|o| &o.project);
+    let name = project.and_then(|p| p.sound(id).map(|x| x.name.clone()).or_else(|| p.video(id).map(|v| v.name.clone())));
+    name.map_or_else(|| "a sound".to_string(), |n| quoted(&n))
+}
+
+/// The scene of a stack entry, quoted.
+fn entry_label(s: &AppState, entry_id: &str) -> String {
+    let scene = s.open.as_ref().and_then(|o| o.project.stack.iter().find(|e| e.id == entry_id).map(|e| e.scene.clone()));
+    scene.map_or_else(|| "a scene".to_string(), |id| scene_label(s, &id))
+}
+
+fn preset_label(s: &AppState, id: &str) -> String {
+    let preset = s.open.as_ref().and_then(|o| o.project.preset(id));
+    preset.map_or_else(|| "a preset".to_string(), |p| quoted(&p.name))
+}
+
+fn environment_label(s: &AppState, id: &str) -> String {
+    let environment = s.open.as_ref().and_then(|o| o.project.environment(id));
+    environment.map_or_else(|| "an environment".to_string(), |e| quoted(&e.name))
+}
+
+/// A Grimoire folder by its last part ("Barovia/Village" → “Village”), or the top level.
+fn folder_label(path: Option<&str>) -> String {
+    match path.filter(|p| !p.is_empty()) {
+        Some(path) => quoted(path.rsplit('/').next().unwrap_or(path)),
+        None => "the top level".to_string(),
+    }
 }
 
 /// Remembers that a sound was just used, for the Library's "Recent" list.
@@ -429,7 +475,8 @@ pub fn reload_project(app: AppHandle, state: AppStateRef) -> Result<(), String> 
 pub fn keep_my_version(app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
     s.open_mut()?.changed_on_disk = false;
-    s.project_changed(Duration::ZERO);
+    let change = Change::Kept;
+    s.project_changed(change, Duration::ZERO);
     s.save_if_dirty()?;
     emit_state(&app, &s, Vec::new());
     Ok(())
@@ -442,8 +489,10 @@ pub fn rename_project(name: String, app: AppHandle, state: AppStateRef) -> Resul
         return Err("the project needs a name".into());
     }
     let mut s = lock(&state)?;
+    let label = format!("rename the project to {}", quoted(&name));
     s.open_mut()?.project.name = name;
-    s.project_changed(Duration::ZERO);
+    let change = Change::Edit(label);
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(())
 }
@@ -509,7 +558,8 @@ pub fn relink_from_folder(folder: PathBuf, app: AppHandle, state: AppStateRef) -
 
     let still = s.open_ref()?.missing.len();
     problems.push(format!("Relinked {fixed} file(s); {still} still missing."));
-    problems.extend(s.project_changed(Duration::ZERO));
+    let change = Change::Kept;
+    problems.extend(s.project_changed(change, Duration::ZERO));
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -519,7 +569,8 @@ pub fn relink_from_folder(folder: PathBuf, app: AppHandle, state: AppStateRef) -
 pub fn relink_sound(id: String, path: PathBuf, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
     relink(s.open_mut()?, &id, &path)?;
-    let problems = s.project_changed(Duration::ZERO);
+    let change = Change::Kept;
+    let problems = s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -545,7 +596,8 @@ fn relink(open: &mut OpenProject, id: &str, source: &std::path::Path) -> Result<
 pub fn set_master_volume(volume: f32, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
     s.open_mut()?.project.master_volume = volume.clamp(0.0, 1.0);
-    let problems = s.levels_changed();
+    let change = Change::merge("change the master volume", "master");
+    let problems = s.levels_changed(change);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -577,7 +629,8 @@ pub fn set_category_volume(
         }
         None => open.project.categories.get_mut(category).volume = volume,
     }
-    let problems = s.levels_changed();
+    let change = Change::merge(format!("change the {} volume", category.folder_name()), format!("volume:{}", category.folder_name()));
+    let problems = s.levels_changed(change);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -590,7 +643,8 @@ pub fn set_project_defaults(
 ) -> Result<(), String> {
     let mut s = lock(&state)?;
     s.open_mut()?.project.defaults = defaults;
-    let problems = s.levels_changed();
+    let change = Change::merge("change the project settings", "defaults");
+    let problems = s.levels_changed(change);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -603,7 +657,8 @@ pub fn set_backup_settings(
 ) -> Result<(), String> {
     let mut s = lock(&state)?;
     s.open_mut()?.project.backups = backups;
-    s.project_changed(Duration::ZERO);
+    let change = Change::Kept;
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(())
 }
@@ -614,7 +669,8 @@ pub fn reset_project_defaults(app: AppHandle, state: AppStateRef) -> Result<(), 
     let mut s = lock(&state)?;
     let defaults = s.prefs.new_project_defaults.clone();
     defaults.apply_to(&mut s.open_mut()?.project);
-    let problems = s.levels_changed();
+    let change = Change::edit("reset the project settings");
+    let problems = s.levels_changed(change);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -652,7 +708,8 @@ pub fn add_sounds(
         }
     }
 
-    problems.extend(s.project_changed(Duration::ZERO));
+    let change = Change::Kept;
+    problems.extend(s.project_changed(change, Duration::ZERO));
     emit_state(&app, &s, problems);
     Ok(added)
 }
@@ -663,6 +720,8 @@ pub fn add_sounds(
 #[tauri::command]
 pub fn update_sounds(sounds: Vec<Sound>, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = if sounds.len() == 1 { format!("edit {}", quoted(sounds[0].name.trim())) } else { format!("edit {} sounds", sounds.len()) };
+    let key = format!("sounds:{}", sounds.iter().map(|x| x.id.as_str()).collect::<Vec<_>>().join(","));
     let open = s.open_mut()?;
     for sound in sounds {
         let Some(existing) = open.project.sound_mut(&sound.id) else {
@@ -690,7 +749,8 @@ pub fn update_sounds(sounds: Vec<Sound>, app: AppHandle, state: AppStateRef) -> 
         tags.dedup();
         existing.tags = tags;
     }
-    let problems = s.levels_changed();
+    let change = Change::Merge { label, key };
+    let problems = s.levels_changed(change);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -736,7 +796,8 @@ pub fn duplicate_sound(id: String, app: AppHandle, state: AppStateRef) -> Result
     let copy_id = copy.id.clone();
     let index = open.project.sounds.iter().position(|x| x.id == id).map_or(open.project.sounds.len(), |i| i + 1);
     open.project.sounds.insert(index, copy);
-    let problems = s.project_changed(Duration::ZERO);
+    let change = Change::Kept;
+    let problems = s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, problems);
     Ok(copy_id)
 }
@@ -779,7 +840,8 @@ pub fn remove_sound(
         }
     }
 
-    problems.extend(s.project_changed(Duration::from_millis(500)));
+    let change = Change::ClearsHistory;
+    problems.extend(s.project_changed(change, Duration::from_millis(500)));
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -821,6 +883,8 @@ pub fn move_sounds(
     state: AppStateRef,
 ) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let before = s.open_ref()?.project.clone();
+    let label = if ids.len() == 1 { format!("move {}", item_label(&s, &ids[0])) } else { format!("move {} sounds", ids.len()) };
     let open = s.open_mut()?;
     let mut problems = Vec::new();
 
@@ -852,7 +916,8 @@ pub fn move_sounds(
     open.folders = storage::list_folders(&open.dir);
     s.engine.clear_cache();
 
-    problems.extend(s.project_changed(Duration::from_millis(500)));
+    let change = Change::Moves { label, moves: history::file_moves(&before, &s.open_ref()?.project) };
+    problems.extend(s.project_changed(change, Duration::from_millis(500)));
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -1076,7 +1141,8 @@ pub fn crop_sound(
         open.project.sounds.insert(index, copy);
         new_id
     };
-    let problems = s.project_changed(Duration::from_millis(300));
+    let change = if overwrite { Change::ClearsHistory } else { Change::Kept };
+    let problems = s.project_changed(change, Duration::from_millis(300));
     emit_state(&app, &s, problems);
     Ok(result_id)
 }
@@ -1242,7 +1308,8 @@ pub fn import_dropped_file(
         crate::video_convert::note_new(&mut s, std::slice::from_ref(&id), crate::video_convert::Origin::Added);
     }
     crate::logging::info(&format!("Imported dropped file \"{name}\""));
-    let problems = s.project_changed(Duration::ZERO);
+    let change = Change::Kept;
+    let problems = s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, problems);
     Ok(id)
 }
@@ -1296,7 +1363,8 @@ pub fn rename_folder(
     open.folders = storage::list_folders(&open.dir);
     open.video_folders = crate::video::list_folders(&open.dir);
     s.engine.clear_cache();
-    let problems = s.project_changed(Duration::ZERO);
+    let change = Change::Moves { label: format!("rename the folder {} to {}", quoted(&from), quoted(&to)), moves: vec![history::FileMove { from: old_prefix.trim_end_matches('/').to_string(), to: new_prefix.trim_end_matches('/').to_string() }] };
+    let problems = s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -1355,6 +1423,7 @@ pub fn create_scene(
     state: AppStateRef,
 ) -> Result<String, String> {
     let mut s = lock(&state)?;
+    let label = format!("create the scene {}", quoted(&name));
     let id = new_id("scn");
     let group = group.as_deref().and_then(grimoire::normalize);
     s.open_mut()?.project.scenes.push(Scene {
@@ -1378,7 +1447,8 @@ pub fn create_scene(
         outside_environment: None,
         last_used: None,
     });
-    s.project_changed(Duration::ZERO);
+    let change = Change::Edit(label);
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(id)
 }
@@ -1387,6 +1457,8 @@ pub fn create_scene(
 #[tauri::command]
 pub fn update_scene(scene: Scene, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("edit {}", quoted(&scene.name));
+    let key = format!("scene:{}", scene.id);
     let open = s.open_mut()?;
     let existing = open
         .project
@@ -1407,7 +1479,8 @@ pub fn update_scene(scene: Scene, app: AppHandle, state: AppStateRef) -> Result<
     }
     // Drop references to sounds that don't exist, in case the UI sent a stale id.
     open.project.remove_dangling_references();
-    let problems = s.project_changed(transition.min(Duration::from_millis(500)));
+    let change = Change::Merge { label, key };
+    let problems = s.project_changed(change, transition.min(Duration::from_millis(500)));
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -1415,6 +1488,7 @@ pub fn update_scene(scene: Scene, app: AppHandle, state: AppStateRef) -> Result<
 #[tauri::command]
 pub fn duplicate_scene(id: String, app: AppHandle, state: AppStateRef) -> Result<String, String> {
     let mut s = lock(&state)?;
+    let label = format!("duplicate {}", scene_label(&s, &id));
     let open = s.open_mut()?;
     let mut copy = open
         .project
@@ -1427,7 +1501,8 @@ pub fn duplicate_scene(id: String, app: AppHandle, state: AppStateRef) -> Result
     copy.last_used = None;
     let new_scene_id = copy.id.clone();
     open.project.scenes.push(copy);
-    s.project_changed(Duration::ZERO);
+    let change = Change::Edit(label);
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(new_scene_id)
 }
@@ -1438,6 +1513,7 @@ pub fn duplicate_scene(id: String, app: AppHandle, state: AppStateRef) -> Result
 pub fn scene_set_group(scene_id: String, group: Option<String>, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let group = group.as_deref().and_then(grimoire::normalize);
     let mut s = lock(&state)?;
+    let label = format!("move {} to {}", scene_label(&s, &scene_id), folder_label(group.as_deref()));
     let project = &mut s.open_mut()?.project;
     let scene = project
         .scenes
@@ -1448,7 +1524,8 @@ pub fn scene_set_group(scene_id: String, group: Option<String>, app: AppHandle, 
     if let Some(old) = old {
         project.remember_grimoire_folder(&old);
     }
-    s.project_changed(Duration::ZERO);
+    let change = Change::Edit(label);
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(())
 }
@@ -1457,6 +1534,7 @@ pub fn scene_set_group(scene_id: String, group: Option<String>, app: AppHandle, 
 #[tauri::command]
 pub fn delete_scene(id: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("delete {}", scene_label(&s, &id));
     let open = s.open_mut()?;
     let transition = open
         .project
@@ -1465,7 +1543,8 @@ pub fn delete_scene(id: String, app: AppHandle, state: AppStateRef) -> Result<()
         .unwrap_or_default();
     open.project.scenes.retain(|sc| sc.id != id);
     open.project.remove_dangling_references();
-    let problems = s.project_changed(transition);
+    let change = Change::Edit(label);
+    let problems = s.project_changed(change, transition);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -1480,6 +1559,7 @@ pub fn add_sound_to_scene(
     state: AppStateRef,
 ) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("add {} to {}", item_label(&s, &sound_id), scene_label(&s, &scene_id));
     let open = s.open_mut()?;
     let category = open
         .project
@@ -1520,7 +1600,8 @@ pub fn add_sound_to_scene(
         }
     }
     let transition = millis(open.project.defaults.transition_ms.min(1000));
-    let problems = s.project_changed(transition);
+    let change = Change::Edit(label);
+    let problems = s.project_changed(change, transition);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -1535,6 +1616,7 @@ pub fn remove_sound_from_scene(
     state: AppStateRef,
 ) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("remove {} from {}", item_label(&s, &sound_id), scene_label(&s, &scene_id));
     let open = s.open_mut()?;
     let transition = open
         .project
@@ -1542,7 +1624,8 @@ pub fn remove_sound_from_scene(
         .map(|sc| millis(open.project.scene_transition_ms(sc)))
         .ok_or("that scene no longer exists")?;
     open.project.remove_sound_from_scene(&scene_id, &sound_id);
-    let problems = s.project_changed(transition);
+    let change = Change::Edit(label);
+    let problems = s.project_changed(change, transition);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -1557,7 +1640,8 @@ pub fn remove_missing_sounds(app: AppHandle, state: AppStateRef) -> Result<(), S
     open.project.sounds.retain(|snd| !missing.contains(&snd.id));
     open.project.videos.retain(|v| !missing.contains(&v.id));
     open.project.remove_dangling_references();
-    let problems = s.project_changed(Duration::from_millis(500));
+    let change = Change::edit("remove the missing files");
+    let problems = s.project_changed(change, Duration::from_millis(500));
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -1572,6 +1656,8 @@ pub fn set_layer_volume(
     state: AppStateRef,
 ) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("change a volume in {}", scene_label(&s, &scene_id));
+    let key = format!("layer:{scene_id}:{layer_index}");
     let open = s.open_mut()?;
     let scene = open
         .project
@@ -1584,7 +1670,8 @@ pub fn set_layer_volume(
         .get_mut(layer_index)
         .ok_or("that layer no longer exists")?;
     layer.volume = Some(volume.clamp(0.0, 1.0));
-    let problems = s.levels_changed();
+    let change = Change::Merge { label, key };
+    let problems = s.levels_changed(change);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -1622,6 +1709,7 @@ pub fn stack_insert(
     state: AppStateRef,
 ) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("add {} to the Tapestry", scene_label(&s, &scene_id));
     let transition = scene_transition(&s, &scene_id);
     let stack = &mut s.open_mut()?.project.stack;
 
@@ -1645,7 +1733,8 @@ pub fn stack_insert(
     };
     stack.insert(index, entry);
 
-    let problems = s.project_changed(transition);
+    let change = Change::Edit(label);
+    let problems = s.project_changed(change, transition);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -1658,6 +1747,7 @@ pub fn stack_move(
     state: AppStateRef,
 ) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("move {} in the Tapestry", entry_label(&s, &entry_id));
     let stack = &s.open_ref()?.project.stack;
     let old = stack
         .iter()
@@ -1671,7 +1761,8 @@ pub fn stack_move(
     let index = if old < index { index - 1 } else { index };
     stack.insert(index.min(stack.len()), entry);
 
-    let problems = s.project_changed(transition);
+    let change = Change::Edit(label);
+    let problems = s.project_changed(change, transition);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -1679,6 +1770,7 @@ pub fn stack_move(
 #[tauri::command]
 pub fn stack_remove(entry_id: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("remove {} from the Tapestry", entry_label(&s, &entry_id));
     let scene_id = s
         .open_ref()?
         .project
@@ -1689,7 +1781,8 @@ pub fn stack_remove(entry_id: String, app: AppHandle, state: AppStateRef) -> Res
         .ok_or("that stack entry no longer exists")?;
     let transition = scene_transition(&s, &scene_id);
     s.open_mut()?.project.stack.retain(|e| e.id != entry_id);
-    let problems = s.project_changed(transition);
+    let change = Change::Edit(label);
+    let problems = s.project_changed(change, transition);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -1706,6 +1799,10 @@ pub fn stack_set_enabled(
     state: AppStateRef,
 ) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = match entry_ids.as_slice() {
+        [one] => format!("turn {} {}", entry_label(&s, one), if enabled { "on" } else { "off" }),
+        many => format!("turn {} scenes {}", many.len(), if enabled { "on" } else { "off" }),
+    };
     let stack = &mut s.open_mut()?.project.stack;
     // The stack is stored bottom to top, so the last entry changed is the top-most one.
     // `Option<String>` holds its scene id; `None` while nothing has changed.
@@ -1720,7 +1817,8 @@ pub fn stack_set_enabled(
         return Ok(()); // Already as asked (or gone): nothing to save or fade.
     };
     let transition = scene_transition(&s, &scene_id);
-    let problems = s.project_changed(transition);
+    let change = Change::Edit(label);
+    let problems = s.project_changed(change, transition);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -1729,6 +1827,7 @@ pub fn stack_set_enabled(
 #[tauri::command]
 pub fn stack_switch(scene_id: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("switch the Tapestry to {}", scene_label(&s, &scene_id));
     let project = &mut s.open_mut()?.project;
     project.stack = vec![StackEntry {
         id: new_id("stk"),
@@ -1737,7 +1836,8 @@ pub fn stack_switch(scene_id: String, app: AppHandle, state: AppStateRef) -> Res
     }];
     project.stack_origin = None;
     let transition = top_transition(&s);
-    let problems = s.project_changed(transition);
+    let change = Change::Edit(label);
+    let problems = s.project_changed(change, transition);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -1747,6 +1847,7 @@ pub fn stack_switch(scene_id: String, app: AppHandle, state: AppStateRef) -> Res
 #[tauri::command]
 pub fn scene_hotkey(scene_id: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("the hotkey of {}", scene_label(&s, &scene_id));
     let transition = scene_transition(&s, &scene_id);
     let stack = &mut s.open_mut()?.project.stack;
     match stack.iter_mut().rev().find(|e| e.scene == scene_id) {
@@ -1757,7 +1858,8 @@ pub fn scene_hotkey(scene_id: String, app: AppHandle, state: AppStateRef) -> Res
             enabled: true,
         }),
     }
-    let problems = s.project_changed(transition);
+    let change = Change::Edit(label);
+    let problems = s.project_changed(change, transition);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -1772,6 +1874,7 @@ pub fn preset_save(name: String, group: Option<String>, app: AppHandle, state: A
         return Err("the preset needs a name".into());
     }
     let mut s = lock(&state)?;
+    let label = format!("save the preset {}", quoted(&name));
     let project = &mut s.open_mut()?.project;
     let id = new_id("pre");
     let group = group.as_deref().and_then(grimoire::normalize);
@@ -1783,7 +1886,8 @@ pub fn preset_save(name: String, group: Option<String>, app: AppHandle, state: A
         stack,
     });
     project.stack_origin = Some(id.clone());
-    s.project_changed(Duration::ZERO);
+    let change = Change::Edit(label);
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(id)
 }
@@ -1792,6 +1896,7 @@ pub fn preset_save(name: String, group: Option<String>, app: AppHandle, state: A
 #[tauri::command]
 pub fn preset_update(preset_id: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("update {}", preset_label(&s, &preset_id));
     let project = &mut s.open_mut()?.project;
     let stack = project.stack_as_preset_entries();
     let preset = project
@@ -1801,7 +1906,8 @@ pub fn preset_update(preset_id: String, app: AppHandle, state: AppStateRef) -> R
         .ok_or("that preset no longer exists")?;
     preset.stack = stack;
     project.stack_origin = Some(preset_id);
-    s.project_changed(Duration::ZERO);
+    let change = Change::Edit(label);
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(())
 }
@@ -1815,6 +1921,7 @@ pub fn preset_set_entries(
     state: AppStateRef,
 ) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("edit {}", preset_label(&s, &preset_id));
     let project = &mut s.open_mut()?.project;
     let preset = project
         .stack_presets
@@ -1823,7 +1930,8 @@ pub fn preset_set_entries(
         .ok_or("that preset no longer exists")?;
     preset.stack = entries;
     project.remove_dangling_references();
-    s.project_changed(Duration::ZERO);
+    let change = Change::Edit(label);
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(())
 }
@@ -1850,12 +1958,14 @@ fn preset_entries(s: &AppState, preset_id: &str) -> Result<Vec<StackEntry>, Stri
 #[tauri::command]
 pub fn preset_load(preset_id: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("load {}", preset_label(&s, &preset_id));
     let entries = preset_entries(&s, &preset_id)?;
     let project = &mut s.open_mut()?.project;
     project.stack = entries;
     project.stack_origin = Some(preset_id);
     let transition = top_transition(&s);
-    let problems = s.project_changed(transition);
+    let change = Change::Edit(label);
+    let problems = s.project_changed(change, transition);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -1869,13 +1979,15 @@ pub fn preset_insert(
     state: AppStateRef,
 ) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("add {} to the Tapestry", preset_label(&s, &preset_id));
     let entries = preset_entries(&s, &preset_id)?;
     let stack = &mut s.open_mut()?.project.stack;
     let index = index.min(stack.len());
     // `splice` replaces a range (here an empty one at `index`) with new items: an insert of many.
     stack.splice(index..index, entries);
     let transition = top_transition(&s);
-    let problems = s.project_changed(transition);
+    let change = Change::Edit(label);
+    let problems = s.project_changed(change, transition);
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -1902,8 +2014,10 @@ pub fn preset_rename(
         return Err("the preset needs a name".into());
     }
     let mut s = lock(&state)?;
+    let label = format!("rename {} to {}", preset_label(&s, &preset_id), quoted(&name));
     preset_mut(&mut s, &preset_id)?.name = name;
-    s.project_changed(Duration::ZERO);
+    let change = Change::Edit(label);
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(())
 }
@@ -1911,6 +2025,7 @@ pub fn preset_rename(
 #[tauri::command]
 pub fn preset_duplicate(preset_id: String, app: AppHandle, state: AppStateRef) -> Result<String, String> {
     let mut s = lock(&state)?;
+    let label = format!("duplicate {}", preset_label(&s, &preset_id));
     let project = &mut s.open_mut()?.project;
     let mut copy = project.preset(&preset_id).ok_or("that preset no longer exists")?.clone();
     copy.id = new_id("pre");
@@ -1919,7 +2034,8 @@ pub fn preset_duplicate(preset_id: String, app: AppHandle, state: AppStateRef) -
     // Right after the original.
     let index = project.stack_presets.iter().position(|p| p.id == preset_id).map_or(0, |i| i + 1);
     project.stack_presets.insert(index, copy);
-    s.project_changed(Duration::ZERO);
+    let change = Change::Edit(label);
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(id)
 }
@@ -1934,12 +2050,14 @@ pub fn preset_set_group(
     state: AppStateRef,
 ) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("move {} to {}", preset_label(&s, &preset_id), folder_label(group.as_deref()));
     let group = group.as_deref().and_then(grimoire::normalize);
     let old = std::mem::replace(&mut preset_mut(&mut s, &preset_id)?.group, group);
     if let Some(old) = old {
         s.open_mut()?.project.remember_grimoire_folder(&old);
     }
-    s.project_changed(Duration::ZERO);
+    let change = Change::Edit(label);
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(())
 }
@@ -1947,10 +2065,12 @@ pub fn preset_set_group(
 #[tauri::command]
 pub fn preset_delete(preset_id: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("delete {}", preset_label(&s, &preset_id));
     let project = &mut s.open_mut()?.project;
     project.stack_presets.retain(|p| p.id != preset_id);
     project.remove_dangling_references();
-    s.project_changed(Duration::ZERO);
+    let change = Change::Edit(label);
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(())
 }
@@ -1975,7 +2095,8 @@ pub fn create_environment(copy_of: Option<String>, app: AppHandle, state: AppSta
         None => Environment::new(id.clone(), "New environment".into()),
     };
     project.environments.push(environment);
-    s.project_changed(Duration::ZERO);
+    let change = Change::edit("create an environment");
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(id)
 }
@@ -1984,6 +2105,8 @@ pub fn create_environment(copy_of: Option<String>, app: AppHandle, state: AppSta
 #[tauri::command]
 pub fn update_environment(environment: Environment, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("edit {}", quoted(&environment.name));
+    let key = format!("environment:{}", environment.id);
     let project = &mut s.open_mut()?.project;
     let existing = project
         .environments
@@ -1991,7 +2114,8 @@ pub fn update_environment(environment: Environment, app: AppHandle, state: AppSt
         .find(|e| e.id == environment.id)
         .ok_or("that environment no longer exists")?;
     *existing = environment.cleaned();
-    let problems = s.project_changed(Duration::from_millis(500));
+    let change = Change::Merge { label, key };
+    let problems = s.project_changed(change, Duration::from_millis(500));
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -2000,8 +2124,10 @@ pub fn update_environment(environment: Environment, app: AppHandle, state: AppSt
 #[tauri::command]
 pub fn delete_environment(id: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("delete {}", environment_label(&s, &id));
     s.open_mut()?.project.remove_environment(&id);
-    let problems = s.project_changed(Duration::from_millis(500));
+    let change = Change::Edit(label);
+    let problems = s.project_changed(change, Duration::from_millis(500));
     emit_state(&app, &s, problems);
     Ok(())
 }
@@ -2011,7 +2137,8 @@ pub fn delete_environment(id: String, app: AppHandle, state: AppStateRef) -> Res
 pub fn restore_environments(app: AppHandle, state: AppStateRef) -> Result<usize, String> {
     let mut s = lock(&state)?;
     let count = s.open_mut()?.project.restore_builtin_environments();
-    s.project_changed(Duration::ZERO);
+    let change = Change::edit("restore the built-in environments");
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(count)
 }
@@ -2049,8 +2176,10 @@ pub fn grimoire_folder_create(
     state: AppStateRef,
 ) -> Result<String, String> {
     let mut s = lock(&state)?;
+    let label = format!("create the folder {}", quoted(name.trim()));
     let path = s.open_mut()?.project.create_grimoire_folder(parent.as_deref(), &name)?;
-    s.project_changed(Duration::ZERO);
+    let change = Change::Edit(label);
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(path)
 }
@@ -2059,8 +2188,10 @@ pub fn grimoire_folder_create(
 #[tauri::command]
 pub fn grimoire_folder_rename(path: String, name: String, app: AppHandle, state: AppStateRef) -> Result<String, String> {
     let mut s = lock(&state)?;
+    let label = format!("rename the folder {} to {}", folder_label(Some(&path)), quoted(name.trim()));
     let new_path = s.open_mut()?.project.rename_grimoire_folder(&path, &name)?;
-    s.project_changed(Duration::ZERO);
+    let change = Change::Edit(label);
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(new_path)
 }
@@ -2074,8 +2205,10 @@ pub fn grimoire_folder_move(
     state: AppStateRef,
 ) -> Result<String, String> {
     let mut s = lock(&state)?;
+    let label = format!("move the folder {}", folder_label(Some(&path)));
     let new_path = s.open_mut()?.project.move_grimoire_folder(&path, into.as_deref())?;
-    s.project_changed(Duration::ZERO);
+    let change = Change::Edit(label);
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(new_path)
 }
@@ -2084,10 +2217,39 @@ pub fn grimoire_folder_move(
 #[tauri::command]
 pub fn grimoire_folder_delete(path: String, app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let mut s = lock(&state)?;
+    let label = format!("delete the folder {}", folder_label(Some(&path)));
     s.open_mut()?.project.delete_grimoire_folder(&path);
-    s.project_changed(Duration::ZERO);
+    let change = Change::Edit(label);
+    s.project_changed(change, Duration::ZERO);
     emit_state(&app, &s, Vec::new());
     Ok(())
+}
+
+/// Undoes the last change (decision 0092). Returns what was undone ("delete “Storm”"), or
+/// `None` when there's nothing to undo.
+#[tauri::command]
+pub fn undo(app: AppHandle, state: AppStateRef) -> Result<Option<String>, String> {
+    undo_redo(true, app, state)
+}
+
+/// Redoes the last undone change. Returns its name, or `None`.
+#[tauri::command]
+pub fn redo(app: AppHandle, state: AppStateRef) -> Result<Option<String>, String> {
+    undo_redo(false, app, state)
+}
+
+fn undo_redo(undo: bool, app: AppHandle, state: AppStateRef) -> Result<Option<String>, String> {
+    let mut s = lock(&state)?;
+    // A sound playing from a file that moves back would keep the old path.
+    s.engine.clear_cache();
+    let result = s.undo_redo(undo);
+    // Even after a failure: the failed step is gone, so the buttons change.
+    let (label, problems) = match result {
+        Ok(done) => done,
+        Err(e) => (None, vec![e]),
+    };
+    emit_state(&app, &s, problems);
+    Ok(label)
 }
 
 /// "Clear tapestry": empties the stack (everything fades out).
@@ -2098,7 +2260,8 @@ pub fn stack_clear(app: AppHandle, state: AppStateRef) -> Result<(), String> {
     let project = &mut s.open_mut()?.project;
     project.stack.clear();
     project.stack_origin = None;
-    let problems = s.project_changed(transition);
+    let change = Change::edit("clear the Tapestry");
+    let problems = s.project_changed(change, transition);
     emit_state(&app, &s, problems);
     Ok(())
 }

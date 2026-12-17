@@ -935,7 +935,8 @@ fn finish(app: &AppHandle, id: &str, request: &DownloadRequest, dir: &Path, resu
     }
     if let Ok(Some(_)) = &outcome {
         problems.push(format!("Downloaded \"{}\".", request.name.trim()));
-        problems.extend(s.project_changed(Duration::ZERO));
+        let change = crate::history::Change::Kept;
+        problems.extend(s.project_changed(change, Duration::ZERO));
     }
     save_unfinished(&s);
     emit_downloads(app, &s);
