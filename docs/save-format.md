@@ -195,8 +195,8 @@ Removing a sound asks whether to move its audio to the system trash (default) or
 - The app stays usable, and a status indicator shows progress.
 - Results are stored with the file's size and modification time, and recomputed only if the file changes.
 - Unfinished work simply resumes on the next launch (sounds without `sha256` are picked up again).
-  The quit warning from decision 0005 isn't implemented yet: quitting mid-hash loses nothing.
-- Export doesn't wait for hashes: relinking matches by file name and size first, and only needs
+  Quitting mid-hash warns first (decision 0033), but loses nothing.
+- Export doesn't wait for hashes (decision 0090): relinking matches by file name and size first, and only needs
   the hash to choose between several same-sized files with the same name.
 
 ### Environments (added 2026-12-14, still version 2)
@@ -204,7 +204,7 @@ Removing a sound asks whether to move its audio to the system trash (default) or
 [0087](decisions/0087-environments.md). All optional, so older files load unchanged:
 
 - `environments` on the project: the rooms scenes can use. Missing: the built-in ones (Church,
-  Cave, Tavern, Behind a wall and others), which are then written on the next save.
+  Dungeon, Tavern, Behind a wall and others), which are then written on the next save.
 
   ```json
   { "id": "env-sewer", "name": "Sewer", "reverb": 0.5, "size": 0.88, "damping": 0.6,

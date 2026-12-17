@@ -5,6 +5,8 @@
 
 ## Feature
 
+Add undo/redo buttons.
+
 ### v1.4.0 - The usability update
 
 1. Expand the sample project.
@@ -26,11 +28,9 @@
 ### Documented but not built yet
 
 1. Grimoire (decision 0080): folders are sorted by name; ordering them by hand isn't possible.
+   On hold: only if users ask for a custom order.
 2. Grimoire: the designs have a "Recent" filter and "Recently used" sort for scenes, which need
    scenes to remember when they were last used (a new optional field).
-3. Hashing (decision 0005): the warning when quitting while files are still being hashed was
-   never built (save-format.md says so). Quitting mid-hash loses nothing (it resumes on the next
-   launch), so it may not be needed: decide, then build it or supersede that part of 0005.
 
 
 ### Docs out of date

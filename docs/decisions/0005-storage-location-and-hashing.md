@@ -1,6 +1,7 @@
 # 0005. Default storage in Documents, zip as the only format, lazy hashing
 
-- Status: Accepted, point 2 superseded by [0006](0006-project-folders.md)
+- Status: Accepted, point 2 superseded by [0006](0006-project-folders.md), the export wait in
+  point 3 by [0090](0090-exports-dont-wait-for-hashes.md)
 - Date: 2026-11-12
 - Resolves the open questions in [0004](0004-save-format.md)
 
