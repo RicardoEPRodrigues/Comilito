@@ -587,6 +587,11 @@ pub struct Scene {
     /// (decision 0088). `None` ("keep"): only their own scene's room.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outside_environment: Option<String>,
+    /// When the scene last started playing: turned on in the stack, however that happened
+    /// (RFC 3339). For the Grimoire's "Scenes used recently" and "Sort by last used"
+    /// (decision 0091).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_used: Option<String>,
 }
 
 /// A scene's videos. The settings are overrides; `None` follows `defaults.video`.
@@ -857,6 +862,24 @@ impl Project {
 
     pub fn video_mut(&mut self, id: &str) -> Option<&mut Video> {
         self.videos.iter_mut().find(|v| v.id == id)
+    }
+
+    /// The scenes that are on in the stack (enabled), each once.
+    pub fn enabled_scenes(&self) -> std::collections::HashSet<String> {
+        self.stack.iter().filter(|e| e.enabled).map(|e| e.scene.clone()).collect()
+    }
+
+    /// Stamps `now` as the last use of every scene that is on in the stack but wasn't in
+    /// `before` (the scenes that were on at the previous change): the ones that just started.
+    /// Returns the scenes on now, to pass as `before` next time.
+    pub fn mark_started_scenes(&mut self, before: &std::collections::HashSet<String>, now: &str) -> std::collections::HashSet<String> {
+        let enabled = self.enabled_scenes();
+        for scene in &mut self.scenes {
+            if enabled.contains(&scene.id) && !before.contains(&scene.id) {
+                scene.last_used = Some(now.to_string());
+            }
+        }
+        enabled
     }
 
     pub fn scene(&self, id: &str) -> Option<&Scene> {
@@ -1380,6 +1403,7 @@ mod tests {
         video_effects: Vec::new(),
         environment: None,
         outside_environment: None,
+        last_used: None,
         });
         project.stack.push(StackEntry {
             id: "stk-1".into(),
@@ -1425,5 +1449,34 @@ mod tests {
         p.stack_presets.clear();
         p.remove_dangling_references();
         assert_eq!(p.stack_origin, None, "a deleted origin preset is forgotten");
+    }
+    #[test]
+    fn only_scenes_that_just_turned_on_are_stamped() {
+        let mut p = Project::new("Test", ProjectDefaults::default());
+        for id in ["a", "b", "c"] {
+            p.scenes.push(serde_json::from_str(&format!(r#"{{"id":"{id}","name":"{id}","music":null}}"#)).unwrap());
+        }
+        let entry = |id: &str, scene: &str, enabled| StackEntry { id: id.into(), scene: scene.into(), enabled };
+        p.stack = vec![entry("e1", "a", true), entry("e2", "b", false)];
+        // As when the project was opened: "a" was already playing.
+        let before = p.enabled_scenes();
+
+        p.stack.push(entry("e3", "c", true));
+        let playing = p.mark_started_scenes(&before, "T1");
+        assert_eq!(p.scenes[0].last_used, None, "already on, so not a new start");
+        assert_eq!(p.scenes[1].last_used, None, "in the stack but off");
+        assert_eq!(p.scenes[2].last_used.as_deref(), Some("T1"));
+
+        p.stack[1].enabled = true;
+        let playing = p.mark_started_scenes(&playing, "T2");
+        assert_eq!(p.scenes[1].last_used.as_deref(), Some("T2"));
+        assert_eq!(p.scenes[2].last_used.as_deref(), Some("T1"), "still on: keeps its start time");
+
+        // Turned off and on again: a new start.
+        p.stack[0].enabled = false;
+        let playing = p.mark_started_scenes(&playing, "T3");
+        p.stack[0].enabled = true;
+        p.mark_started_scenes(&playing, "T4");
+        assert_eq!(p.scenes[0].last_used.as_deref(), Some("T4"));
     }
 }

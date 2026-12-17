@@ -221,6 +221,13 @@ Removing a sound asks whether to move its audio to the system trash (default) or
 
 Older versions of the app ignore them (and drop `environments` when they save).
 
+### Recently used scenes (added 2026-12-17, still version 2)
+
+- `lastUsed` on a scene: when it last started playing (turned on in the stack), RFC 3339, for
+  the Grimoire's *Scenes used recently* and *Sort by last used*
+  ([0091](decisions/0091-recently-used-scenes.md)). Missing: never used, or not since this was
+  added. Older versions of the app ignore it.
+
 ### Videos (added 2026-11-15, still version 2)
 
 Videos ([0035](decisions/0035-video.md)) only add optional fields, so older files load

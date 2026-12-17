@@ -230,6 +230,8 @@ export interface Scene {
   /** While it's the top scene, the room of the sounds from the scenes below (decision 0088).
    *  Missing: each keeps its own scene's room. */
   outsideEnvironment?: string;
+  /** When it last started playing (RFC 3339; decision 0091). Kept by Rust. */
+  lastUsed?: string;
 }
 
 export interface StackEntry {

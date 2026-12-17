@@ -111,6 +111,9 @@ pub struct OpenProject {
     /// How long the last change took to fade the category volumes, so the mixer bar's
     /// sliders can glide along with the sound instead of jumping.
     pub levels_fade_ms: u32,
+    /// The scenes that were on in the stack at the last change, to tell which ones just
+    /// started (and stamp their `last_used`). Opening a project doesn't count as a start.
+    pub playing_scenes: HashSet<String>,
 }
 
 /// Ids of sounds and videos whose file is missing (both kinds share one list; their ids
@@ -333,6 +336,7 @@ impl AppState {
         self.engine.apply_environment(&project, &mix, Duration::ZERO);
         let folders = storage::list_folders(&dir);
         self.open = Some(OpenProject {
+            playing_scenes: project.enabled_scenes(),
             folders,
             video_folders: crate::video::list_folders(&dir),
             known_file_time: storage::project_file_modified(&dir),
@@ -415,6 +419,8 @@ impl AppState {
         };
         open.dirty_since.get_or_insert_with(Instant::now);
         open.changed_since_backup = true;
+        let now = storage::format_time(SystemTime::now());
+        open.playing_scenes = open.project.mark_started_scenes(&open.playing_scenes, &now);
         open.mix = target_mix(&open.project);
         open.mix.video_sound = video_effect_sound(&open.project, &open.mix, self.video_effect.as_deref());
         // The category volumes follow the top scene, so a stack change can change them too;
@@ -577,6 +583,7 @@ mod tests {
             folders: PerCategory::default(),
             video_folders: Default::default(),
             levels_fade_ms: 0,
+            playing_scenes: HashSet::new(),
         }
     }
 

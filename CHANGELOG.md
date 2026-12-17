@@ -9,6 +9,12 @@ version number and date.
 
 ## Unreleased
 
+### Added
+
+- **Grimoire:** *Scenes used recently* in the filter menu (scenes played in the last 30 days),
+  and *Sort by last used*, which puts the scenes (and presets) played most recently first in
+  each folder and list. Scenes remember when they last started playing from now on.
+
 ## [1.3.0] - 2026-12-15
 
 ### Added

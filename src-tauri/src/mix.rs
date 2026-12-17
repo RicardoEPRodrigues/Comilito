@@ -294,6 +294,7 @@ mod tests {
         video_effects: Vec::new(),
         environment: None,
         outside_environment: None,
+        last_used: None,
         }
     }
 

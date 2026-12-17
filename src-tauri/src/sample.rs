@@ -62,6 +62,7 @@ pub fn fill_sample_project(dir: &Path, sample_dir: &Path, project: &mut Project)
         video_effects: Vec::new(),
         environment: None,
         outside_environment: None,
+        last_used: None,
     };
 
     // Music only, at the bottom of the stack.

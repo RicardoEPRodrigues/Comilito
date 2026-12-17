@@ -1376,6 +1376,7 @@ pub fn create_scene(
         video_effects: Vec::new(),
         environment: None,
         outside_environment: None,
+        last_used: None,
     });
     s.project_changed(Duration::ZERO);
     emit_state(&app, &s, Vec::new());
@@ -1396,6 +1397,8 @@ pub fn update_scene(scene: Scene, app: AppHandle, state: AppStateRef) -> Result<
     let transition = millis(scene.transition_ms.unwrap_or(open.project.defaults.transition_ms));
     let mut scene = scene;
     scene.group = scene.group.as_deref().and_then(grimoire::normalize);
+    // Rust keeps when it was last used; the UI's copy may be older.
+    scene.last_used = existing.last_used.clone();
     // A folder the scene leaves stays in the Grimoire, as when it's moved there.
     let left = existing.group.clone().filter(|old| scene.group.as_ref() != Some(old));
     *existing = scene;
@@ -1421,6 +1424,7 @@ pub fn duplicate_scene(id: String, app: AppHandle, state: AppStateRef) -> Result
     copy.id = new_id("scn");
     copy.name = format!("{} (copy)", copy.name);
     copy.hotkey = None;
+    copy.last_used = None;
     let new_scene_id = copy.id.clone();
     open.project.scenes.push(copy);
     s.project_changed(Duration::ZERO);

@@ -140,10 +140,12 @@ export const ui = $state({
     search: "",
     /** The filter menu: everything, only scenes or only presets, narrowed by `only`. */
     show: "all" as "all" | "scenes" | "presets",
-    only: null as null | "inTapestry" | "inNoPreset" | "withVideo" | "withHotkey",
+    only: null as null | "inTapestry" | "recent" | "inNoPreset" | "withVideo" | "withHotkey",
     /** "Ignore folders": everything in the open folder and the folders inside it that passes
      *  the other filters, in one list. */
     flat: false,
+    /** Scenes and presets by name, or the most recently used first (decision 0091). */
+    sort: remembered<"name" | "lastUsed">("grimoireSort", "name"),
     /** The open folder ("" = the top level): its contents fill the right side when the
      *  Grimoire is wider, and "Ignore folders" lists what's in it. */
     folder: remembered<string>("grimoireFolder", ""),

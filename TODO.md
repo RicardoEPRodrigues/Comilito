@@ -29,8 +29,6 @@ Add undo/redo buttons.
 
 1. Grimoire (decision 0080): folders are sorted by name; ordering them by hand isn't possible.
    On hold: only if users ask for a custom order.
-2. Grimoire: the designs have a "Recent" filter and "Recently used" sort for scenes, which need
-   scenes to remember when they were last used (a new optional field).
 
 
 ### Docs out of date

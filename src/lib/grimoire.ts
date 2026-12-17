@@ -3,8 +3,10 @@
 // builds the tree, applies the search and filter, and holds what both share: the menus and
 // what dropping on a folder does.
 import {
+  ArrowDownAZ,
   ArrowUpToLine,
   Circle,
+  ClockArrowDown,
   CircleDashed,
   Copy,
   Film,
@@ -12,6 +14,7 @@ import {
   FolderInput,
   FolderPlus,
   FolderUp,
+  History,
   Keyboard,
   Layers,
   List,
@@ -40,7 +43,7 @@ import {
   switchTapestryTo,
 } from "./actions";
 import { api } from "./api";
-import { focusOn, run, soundById, ui } from "./store.svelte";
+import { focusOn, remember, run, sceneById, soundById, ui } from "./store.svelte";
 import type { Project, Scene, StackPreset } from "./types";
 import { videoById, videoEnabled } from "./video";
 
@@ -66,9 +69,33 @@ const leaf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 export interface Filter {
   search: string;
   show: "all" | "scenes" | "presets";
-  only: null | "inTapestry" | "inNoPreset" | "withVideo" | "withHotkey";
+  only: null | "inTapestry" | "recent" | "inNoPreset" | "withVideo" | "withHotkey";
   /** One list of everything in the open folder and below, without folders. */
   flat: boolean;
+  /** Not a filter: the order of the scenes and presets in each folder and list (folders are
+   *  always by name). */
+  sort: "name" | "lastUsed";
+}
+
+/** How far back "Scenes used recently" goes, as the Library's Recent list. */
+const RECENT_DAYS = 30;
+
+/** When a scene last started playing, in ms; 0 if never. */
+const lastUsed = (scene: Scene | undefined) => (scene?.lastUsed ? Date.parse(scene.lastUsed) || 0 : 0);
+
+/** A preset counts as used when its most recently used scene was. */
+const presetLastUsed = (preset: StackPreset) => Math.max(0, ...preset.stack.map((e) => lastUsed(sceneById(e.scene))));
+
+/** Sorts scenes and presets in place: by name, or the most recently used first and the
+ *  never-used ones after them, by name. */
+function sortItems(g: Filter, presets: StackPreset[], scenes: Scene[]) {
+  if (g.sort === "lastUsed") {
+    presets.sort((a, b) => presetLastUsed(b) - presetLastUsed(a) || byName(a.name, b.name));
+    scenes.sort((a, b) => lastUsed(b) - lastUsed(a) || byName(a.name, b.name));
+  } else {
+    presets.sort((a, b) => byName(a.name, b.name));
+    scenes.sort((a, b) => byName(a.name, b.name));
+  }
 }
 
 /** Whether the search or the filter menu is hiding anything. Folders with nothing left in
@@ -82,7 +109,8 @@ export function searching(g: Filter = ui.grimoire): boolean {
   return g.search.trim() !== "";
 }
 
-/** Whether the filter button shows as on: anything but the search is hiding something. */
+/** Whether the filter button shows as on: anything but the search is hiding something (the
+ *  sort hides nothing). */
 export const filterOn = (g: Filter) => g.show !== "all" || g.only !== null || g.flat;
 
 /** The filter menu, for the Grimoire and the mini player. `folder` names where "Ignore
@@ -100,6 +128,16 @@ export function filterMenu(g: Filter, folder = ""): MenuItem[] {
     checked: g.show === id,
     action: () => (g.show = id),
   });
+  const sort = (id: Filter["sort"], label: string, icon: Component): MenuItem => ({
+    label,
+    icon,
+    checked: g.sort === id,
+    action: () => {
+      g.sort = id;
+      // The full window's choice is remembered; the mini player's is its own, for now.
+      if (g === ui.grimoire) remember("grimoireSort", id);
+    },
+  });
   const inFolder = folder ? ` (in “${folder.slice(folder.lastIndexOf("/") + 1)}”)` : "";
   return [
     show("all", "Scenes and presets", Folder),
@@ -111,15 +149,20 @@ export function filterMenu(g: Filter, folder = ""): MenuItem[] {
     { label: `Ignore folders${inFolder}`, icon: List, checked: g.flat, action: () => (g.flat = !g.flat) },
     "separator",
     only("inTapestry", "Scenes in the tapestry", Play),
+    only("recent", "Scenes used recently", History),
     only("inNoPreset", "Scenes in no preset", CircleDashed),
     ...(videoEnabled() ? [only("withVideo", "Scenes with video", Film)] : []),
     only("withHotkey", "Scenes with a hotkey", Keyboard),
+    "separator",
+    sort("name", "Sort by name", ArrowDownAZ),
+    sort("lastUsed", "Sort by last used", ClockArrowDown),
     ...(filtering(g) || g.flat
       ? (["separator", { label: "Show everything", icon: X, action: () => clearFilter(g) }] as MenuItem[])
       : []),
   ];
 }
 
+/** Clears the search and the filters; the sort stays as it is. */
 export function clearFilter(g: Filter) {
   g.show = "all";
   g.only = null;
@@ -131,6 +174,7 @@ export function clearFilter(g: Filter) {
 function sceneMatches(p: Project, scene: Scene, g: Filter, query: string): boolean {
   if (g.show === "presets") return false;
   if (g.only === "inTapestry" && !p.stack.some((e) => e.scene === scene.id)) return false;
+  if (g.only === "recent" && lastUsed(scene) < Date.now() - RECENT_DAYS * 24 * 3600 * 1000) return false;
   if (g.only === "inNoPreset" && p.stackPresets.some((pr) => pr.stack.some((e) => e.scene === scene.id))) return false;
   if (g.only === "withVideo" && !scene.video?.videos.length && !scene.videoEffects?.length) return false;
   if (g.only === "withHotkey" && !scene.hotkey) return false;
@@ -174,8 +218,7 @@ export function buildTree(p: Project, folders: string[], g: Filter = ui.grimoire
     n.count = n.scenes.length + n.presets.length + n.folders.reduce((sum, f) => sum + finish(f), 0);
     if (hide) n.folders = n.folders.filter((f) => f.count > 0);
     n.folders.sort((a, b) => byName(a.name, b.name));
-    n.presets.sort((a, b) => byName(a.name, b.name));
-    n.scenes.sort((a, b) => byName(a.name, b.name));
+    sortItems(g, n.presets, n.scenes);
     return n.count;
   };
   finish(root);
@@ -191,9 +234,9 @@ export function findNode(root: FolderNode, path: string): FolderNode | null {
   return null;
 }
 
-/** Every scene and preset in a node and the folders inside it, in one list sorted by name
- *  (presets first): search results, and the filter menu's "Ignore folders". */
-export function flatten(n: FolderNode): { presets: StackPreset[]; scenes: Scene[] } {
+/** Every scene and preset in a node and the folders inside it, in one list (presets first),
+ *  in the sort's order: search results, and the filter menu's "Ignore folders". */
+export function flatten(n: FolderNode, g: Filter = ui.grimoire): { presets: StackPreset[]; scenes: Scene[] } {
   const presets: StackPreset[] = [];
   const scenes: Scene[] = [];
   const walk = (node: FolderNode) => {
@@ -202,8 +245,7 @@ export function flatten(n: FolderNode): { presets: StackPreset[]; scenes: Scene[
     node.folders.forEach(walk);
   };
   walk(n);
-  presets.sort((a, b) => byName(a.name, b.name));
-  scenes.sort((a, b) => byName(a.name, b.name));
+  sortItems(g, presets, scenes);
   return { presets, scenes };
 }
 

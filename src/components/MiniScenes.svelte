@@ -22,9 +22,9 @@
   let searching = $state(false);
   /** The mini player's own search and filter, apart from the full window's (decision 0081).
    *  "Ignore folders" lists the whole Grimoire in one list: there's no open folder here. */
-  const filter = $state<Filter>({ search: "", show: "all", only: null, flat: false });
+  const filter = $state<Filter>({ search: "", show: "all", only: null, flat: false, sort: "name" });
   const root = $derived(buildTree(p, ui.snapshot?.grimoireFolders ?? [], filter));
-  const flat = $derived(filter.flat || isSearching(filter) ? flatten(root) : null);
+  const flat = $derived(filter.flat || isSearching(filter) ? flatten(root, filter) : null);
   const menu = $derived(filterMenu(filter));
   /** While filtering, every folder shows what it has left. */
   const open = (path: string) => filtering(filter) || !isFolded(path);
