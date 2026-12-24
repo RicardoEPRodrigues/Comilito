@@ -1,6 +1,6 @@
 # 0088. An outside room for the scenes below
 
-- Status: Accepted
+- Status: Accepted (which scenes' outside rooms count: superseded by 0094)
 - Date: 2026-12-15
 
 ## Context

@@ -93,12 +93,13 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0085](0085-skip-music-tracks.md) | Skipping music tracks | Accepted (amends 0030) | 2026-12-14 |
 | [0086](0086-video-effects-with-sound.md) | Video effects can play their own sound | Accepted (amends 0002, 0035) | 2026-12-14 |
 | [0087](0087-environments.md) | Environments: putting the sounds in a room | Accepted | 2026-12-14 |
-| [0088](0088-outside-room.md) | An outside room for the scenes below | Accepted | 2026-12-14 |
+| [0088](0088-outside-room.md) | An outside room for the scenes below | Accepted (which scenes count: 0094) | 2026-12-14 |
 | [0089](0089-environments-tab.md) | The Library's Environments tab | Accepted | 2026-12-15 |
 | [0090](0090-exports-dont-wait-for-hashes.md) | Exports don't wait for hashes | Accepted | 2026-12-17 |
 | [0091](0091-recently-used-scenes.md) | Recently used scenes in the Grimoire: a filter and a sort | Accepted | 2026-12-17 |
 | [0092](0092-undo-and-redo.md) | Undo and redo, with named steps | Accepted | 2026-12-17 |
 | [0093](0093-header-menu.md) | A menu in the header for what isn't used during a session | Accepted | 2026-12-17 |
+| [0094](0094-outside-rooms-from-any-scene-above.md) | Outside rooms add up: every scene above counts, folded into one room | Accepted | 2026-12-24 |
 | [0053](0053-nvidia-decoders-in-the-appimage.md) | Carry NVIDIA's GStreamer decoders in the AppImage | Accepted | 2026-11-19 |
 
 ## Template

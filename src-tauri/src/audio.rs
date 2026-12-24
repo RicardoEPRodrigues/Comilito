@@ -16,7 +16,7 @@
 //!
 //! Each playing sound has its own "room" (decisions 0087, 0088): a sub-track of its category
 //! track in two stages (each a filter, an echo and a reverb): the room of the scene the sound
-//! comes from, then the outside room it's heard through, as the mix gives them
+//! comes from, then the outside rooms it's heard through folded into one (decision 0094), as the mix gives them
 //! (mix.rs). Sounds that ignore rooms go straight to the category track. Being
 //! inside the category track, a room's sound follows the category volume too.
 //!
@@ -253,6 +253,13 @@ impl RoomSettings {
     fn of_id(project: &Project, id: Option<&String>) -> Self {
         Self::of(id.and_then(|id| project.environment(id)))
     }
+
+    /// The outside rooms a sound is heard through, folded into one (decision 0094). Ids of
+    /// environments that are gone are skipped; none left: dry.
+    fn of_outside(project: &Project, ids: &[String]) -> Self {
+        let rooms: Vec<&Environment> = ids.iter().filter_map(|id| project.environment(id)).collect();
+        Self::of(Environment::merged(&rooms).as_ref())
+    }
 }
 
 /// The rooms of an ambience layer, as the mix gives them.
@@ -262,7 +269,7 @@ fn layer_rooms(target: &TargetMix, sound_id: &str) -> Rooms {
 
 /// The rooms of a pad effect: the top scene's, whichever scene put it on the pad.
 fn effect_rooms(target: &TargetMix) -> Rooms {
-    Rooms { own: target.environment.clone(), outside: None }
+    Rooms { own: target.environment.clone(), outside: Vec::new() }
 }
 
 /// One stage of a room: a sub-track with a filter, an echo and a reverb, in the order the
@@ -340,7 +347,7 @@ impl Room {
         if sound.ignores_room {
             return Ok(None);
         }
-        let mut outside = Stage::open(category_track, &RoomSettings::of_id(project, rooms.outside.as_ref()))?;
+        let mut outside = Stage::open(category_track, &RoomSettings::of_outside(project, &rooms.outside))?;
         let own = Stage::open(&mut outside.track, &RoomSettings::of_id(project, rooms.own.as_ref()))?;
         Ok(Some(Self { own, outside }))
     }
@@ -348,7 +355,7 @@ impl Room {
     /// Glides both stages to other rooms.
     fn set(&mut self, project: &Project, rooms: &Rooms, glide: Duration) {
         self.own.set(&RoomSettings::of_id(project, rooms.own.as_ref()), glide);
-        self.outside.set(&RoomSettings::of_id(project, rooms.outside.as_ref()), glide);
+        self.outside.set(&RoomSettings::of_outside(project, &rooms.outside), glide);
     }
 }
 

@@ -31,7 +31,7 @@
     if (mix.environment) ids.add(mix.environment);
     for (const rooms of [mix.musicRooms, ...Object.values(mix.rooms ?? {})]) {
       if (rooms?.own) ids.add(rooms.own);
-      if (rooms?.outside) ids.add(rooms.outside);
+      for (const id of rooms?.outside ?? []) ids.add(id);
     }
     return ids;
   });

@@ -151,10 +151,11 @@ export interface VideoInfo {
 export type OthersWhileSound = "nothing" | "duckMusic" | "muteAll";
 
 /** A room sounds can play in (decision 0087). Every value runs from 0 (off) up. */
-/** The rooms a sound plays through: its scene's, then the top scene's outside one (decision 0088). */
+/** The rooms a sound plays through: its scene's, then the outside rooms of every scene above it
+ *  that sets one, bottom to top, which the audio engine folds into one (decisions 0088, 0094). */
 export interface Rooms {
   own: string | null;
-  outside: string | null;
+  outside: string[];
 }
 
 /** The muffle cutoffs the environment editor offers, in Hz (as `MUFFLE_RANGE_HZ` in Rust). */
@@ -227,8 +228,8 @@ export interface Scene {
   videoEffects?: string[];
   /** While it's the top scene, the room its sounds play in (decision 0087). Missing: none. */
   environment?: string;
-  /** While it's the top scene, the room of the sounds from the scenes below (decision 0088).
-   *  Missing: each keeps its own scene's room. */
+  /** The room of the sounds from the scenes below (decision 0088); those of every scene above
+   *  a sound add up (decision 0094). Missing: adds nothing. */
   outsideEnvironment?: string;
   /** When it last started playing (RFC 3339; decision 0091). Kept by Rust. */
   lastUsed?: string;

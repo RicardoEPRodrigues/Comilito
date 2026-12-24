@@ -25,6 +25,13 @@ version number and date.
   a menu where the close button was.
 - Deleting a scene no longer says it can't be undone.
 
+### Fixed
+
+- **Environments:** a scene's *Scenes below heard* room now keeps working when another scene
+  is on top of it. Rain over a side room no longer lifts the wall between the side room and the
+  tavern below, and when several scenes set one, they add up: a wall and then a door sound
+  more muffled than either alone.
+
 ## [1.3.0] - 2026-12-15
 
 ### Added

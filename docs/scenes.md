@@ -119,9 +119,14 @@ scene): they play in its environment, and a top scene with none leaves them dry,
 scenes below have. Music and ambience from a scene below play in that scene's environment.
 
 *Scenes below heard* (on the same row; *Outside* in the save file) adds a second room for the
-music and ambience coming from the scenes below the top one, after their own ([0088](decisions/0088-outside-room.md)): a Side room scene with *Behind a
+music and ambience coming from the scenes below it, after their own ([0088](decisions/0088-outside-room.md)): a Side room scene with *Behind a
 wall* outside, on top of a Church scene, makes the choir sound like a church heard through a
-wall. Left on *keep*, they only go through their own scene's room. A layer the top scene has
+wall. Every enabled scene above a sound that sets one counts, so a Rain scene on *keep* above the
+side room still hears the church through the wall, and a door outside on top of that muffles it
+more ([0094](decisions/0094-outside-rooms-from-any-scene-above.md)). The rooms are folded into
+one: their muffling compounds (a wall and a door: a little duller than the wall; two walls: much
+duller), and the strongest reverb and echo are kept. With no scene above setting one, sounds
+only go through their own scene's room. A layer the top scene has
 too plays in the top scene's room. When the stack changes, the sounds glide to their new rooms.
 A sound marked *Ignore the scene's environment* in the sound editor always plays dry.
 

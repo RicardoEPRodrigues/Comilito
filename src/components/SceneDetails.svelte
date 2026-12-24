@@ -478,7 +478,7 @@
           </select>
         </label>
         <span class="dot" aria-hidden="true">·</span>
-        <label class="setting" title="While this is the top scene, the room the music and ambience of the scenes below it are heard through, after their own scene's room: church bells heard from a side room, say. Keep: only their own scene's room. Effects always play in the top scene's room.">
+        <label class="setting" title="The room the music and ambience of the scenes below it are heard through, after their own scene's room: church bells heard from a side room, say. Scenes higher up that set one add to it (a wall, then a door). Keep: adds nothing. Effects always play in the top scene's room.">
           scenes below heard
           <span class="room"><DoorOpen size={12} /></span>
           <select

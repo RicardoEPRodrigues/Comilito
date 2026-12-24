@@ -349,6 +349,30 @@ impl Environment {
         self.muffle_hz = self.muffle_hz.map(|hz| hz.clamp(MUFFLE_RANGE_HZ.0, MUFFLE_RANGE_HZ.1));
         self
     }
+
+    /// Several outside rooms heard one after the other (a wall, then a door), folded into one
+    /// room, so each sound still needs only one outside stage (decision 0094). Reverb, size,
+    /// damping and echo: the strongest of them. Muffling compounds like filters in a row:
+    /// `1 / cutoff² = 1 / a² + 1 / b² + ...`, so a wall (500 Hz) and a door (1500 Hz) come to
+    /// about 474 Hz, and two walls to about 354 Hz. `None` when there are no rooms.
+    pub fn merged(rooms: &[&Environment]) -> Option<Environment> {
+        let (first, rest) = rooms.split_first()?;
+        if rest.is_empty() {
+            return Some((*first).clone());
+        }
+        let strongest = |value: fn(&Environment) -> f32| rooms.iter().map(|env| value(env)).fold(0.0, f32::max);
+        // Sum of 1/f² over the rooms that muffle; rooms that don't add nothing.
+        let inverse_squares: f32 = rooms.iter().filter_map(|env| env.muffle_hz).map(|hz| 1.0 / (hz * hz)).sum();
+        Some(Environment {
+            id: String::new(),
+            name: rooms.iter().map(|env| env.name.as_str()).collect::<Vec<_>>().join(" + "),
+            reverb: strongest(|env| env.reverb),
+            size: strongest(|env| env.size),
+            damping: strongest(|env| env.damping),
+            echo: strongest(|env| env.echo),
+            muffle_hz: (inverse_squares > 0.0).then(|| 1.0 / inverse_squares.sqrt()),
+        })
+    }
 }
 
 /// The environments every project starts with.
@@ -582,9 +606,10 @@ pub struct Scene {
     /// 0087). `None`: no room, whatever the scenes below have.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub environment: Option<String>,
-    /// While it's the top scene, the room the music and ambience of the scenes below it are
-    /// heard through, after their own scene's room: church bells heard from a side room, say
-    /// (decision 0088). `None` ("keep"): only their own scene's room.
+    /// The room the music and ambience of the scenes below it are heard through, after their
+    /// own scene's room: church bells heard from a side room, say (decision 0088). The ones
+    /// of every enabled scene above a sound add up (decision 0094). `None` ("keep"): adds
+    /// nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outside_environment: Option<String>,
     /// When the scene last started playing: turned on in the stack, however that happened
@@ -1135,6 +1160,29 @@ pub fn new_id(prefix: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn merged_outside_rooms_compound_their_muffling_and_keep_the_strongest_rest() {
+        let envs = builtin_environments();
+        let env = |id: &str| envs.iter().find(|e| e.id == id).unwrap();
+        let (wall, door, church) = (env("env-wall"), env("env-door"), env("env-church"));
+
+        assert!(Environment::merged(&[]).is_none());
+        assert_eq!(Environment::merged(&[wall]).as_ref(), Some(wall));
+
+        // A wall (500 Hz) then a door (1500 Hz): a little below the wall alone.
+        let both = Environment::merged(&[wall, door]).unwrap();
+        let hz = both.muffle_hz.unwrap();
+        assert!((hz - 474.3).abs() < 1.0, "{hz}");
+        assert_eq!(both.reverb, wall.reverb.max(door.reverb));
+        // Two walls: well below one.
+        let two = Environment::merged(&[wall, wall]).unwrap().muffle_hz.unwrap();
+        assert!((two - 353.6).abs() < 1.0, "{two}");
+        // A room that doesn't muffle leaves the muffling as it was, but brings its reverb.
+        let with_church = Environment::merged(&[church, wall]).unwrap();
+        assert!((with_church.muffle_hz.unwrap() - wall.muffle_hz.unwrap()).abs() < 0.1);
+        assert_eq!(with_church.reverb, church.reverb);
+    }
 
     #[test]
     fn removing_an_environment_clears_the_scenes_using_it() {
