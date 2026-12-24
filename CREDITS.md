@@ -10,20 +10,31 @@ Comilito was created with the help of AI: most of its code and documentation wer
 [Claude](https://www.anthropic.com/claude) (Anthropic), through Claude Code, with Ricardo
 Rodrigues directing the design, making the decisions and testing the app.
 
-## Sample audio
+## Sample media
 
 Bundled in `src-tauri/resources/sample/` and copied into a new project when the user starts
-from the sample.
+from the sample (built by `src-tauri/src/sample.rs`).
 
 | File | Work | Author / source | Licence |
 |------|------|-----------------|---------|
-| `music/chopin-nocturne-op9-no2.mp3` | Nocturne in E-flat major, Op. 9 No. 2 (Chopin) | Recorded by the [Musopen](https://musopen.org/) Kickstarter Project “Set Chopin Free”, via [Classicals.de](https://www.classicals.de/) | [Public Domain Mark 1.0](https://creativecommons.org/publicdomain/mark/1.0/) |
+| `music/the-old-tower-inn.mp3` | [Medieval: The Old Tower Inn](https://opengameart.org/content/medieval-the-old-tower-inn) | RandomMind, OpenGameArt | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `music/minstrel-dance.mp3` | [Medieval: Minstrel Dance](https://opengameart.org/content/medieval-minstrel-dance) | RandomMind, OpenGameArt | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `music/exploration.mp3` | [Medieval: Exploration](https://opengameart.org/content/medieval-exploration) | RandomMind, OpenGameArt | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `music/battle.mp3` | [Medieval: Battle](https://opengameart.org/content/medieval-battle) | RandomMind, OpenGameArt | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `effects/victory.mp3` | [Medieval: Victory Theme](https://opengameart.org/content/medieval-victory-theme) | RandomMind, OpenGameArt | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `ambience/fireplace.ogg` | [Fireplace Sound Loop](https://opengameart.org/content/fireplace-sound-loop) | PagDev, OpenGameArt | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `ambience/heavy-rain.mp3` | [Heavy Rain Wind](https://soundbible.com/2217-Heavy-Rain-Wind.html) | Daniel Simion, SoundBible | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| `ambience/civil-war-drummer.mp3` | [Civil War Drummer](https://soundbible.com/1512-Civil-War-Drummer-.html) | DrumM8, SoundBible | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `effects/door-open.ogg`, `door-close.ogg`, `coins.ogg`, `creak.ogg`, `draw-blade.ogg` | `doorOpen_1`, `doorClose_1`, `handleCoins`, `creak1`, `drawKnife1` from [RPG Audio](https://kenney.nl/assets/rpg-audio) | Kenney ([kenney.nl](https://kenney.nl/)) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `effects/tolling-bell.mp3` | [Tolling Bell](https://soundbible.com/2206-Tolling-Bell.html) | Daniel Simion, SoundBible | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `video/ambience/candle.webm` | [White candle video](https://commons.wikimedia.org/wiki/File:White_candle_video.webm) | Jahobr, Wikimedia Commons | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `video/ambience/hunters-in-the-snow.jpg` | [Hunters in the Snow](https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_Hunters_in_the_Snow_(Winter)_-_Google_Art_Project.jpg) (1565) | Pieter Bruegel the Elder, Wikimedia Commons | Public domain |
+| `video/ambience/abbey-in-the-oakwood.jpg` | [Abbey in the Oakwood](https://commons.wikimedia.org/wiki/File:Caspar_David_Friedrich_-_Abtei_im_Eichwald_-_Google_Art_Project.jpg) (1809–1810) | Caspar David Friedrich, Wikimedia Commons | Public domain |
+| `video/effects/gate-of-hell.jpg` | [Inferno, Plate 8: Abandon all hope ye who enter here](https://commons.wikimedia.org/wiki/File:Gustave_Dor%C3%A9_-_Dante_Alighieri_-_Inferno_-_Plate_8_(Canto_III_-_Abandon_all_hope_ye_who_enter_here).jpg) | Gustave Doré, Wikimedia Commons | Public domain |
 
-All files were renamed. The Chopin recording, *Heavy Rain Wind* and *Tolling Bell* were
-re-encoded to a lower MP3 bitrate (112 / 96 / 96 kbps) to keep the app small; nothing else was changed.
+All files were renamed. The music, *Heavy Rain Wind*, *Tolling Bell* and the fireplace loop were
+re-encoded to a lower bitrate (MP3 80 kbps, or Ogg Vorbis), and the paintings scaled down (the
+engraving's white margin cropped), to keep the app small; nothing else was changed. CC0 and
+public-domain works need no credit; they're listed so their source can be found.
 
 ## Images
 

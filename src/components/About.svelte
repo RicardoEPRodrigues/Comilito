@@ -17,7 +17,7 @@
   });
 
   const CC_BY_3 = "https://creativecommons.org/licenses/by/3.0/";
-  const PDM_1 = "https://creativecommons.org/publicdomain/mark/1.0/";
+  const CC0_1 = "https://creativecommons.org/publicdomain/zero/1.0/";
 
   /** Links open in the system browser; a plain <a href> would try to navigate the app itself. */
   function open(e: MouseEvent, url: string) {
@@ -61,13 +61,21 @@
   <section>
     <h2>Acknowledgements</h2>
 
-    <h3>Sample audio</h3>
+    <h3>Sample media</h3>
     <ul>
       <li>
-        <em>Nocturne in E-flat major, Op. 9 No. 2</em> by Frédéric Chopin, recorded by the
-        {@render link("https://musopen.org/", "Musopen")} Kickstarter Project “Set Chopin Free”, via
-        {@render link("https://www.classicals.de/", "Classicals.de")}.
-        {@render link(PDM_1, "Public Domain Mark 1.0")}.
+        Music: <em>The Old Tower Inn</em>, <em>Minstrel Dance</em>, <em>Exploration</em>, <em>Battle</em>
+        and <em>Victory Theme</em> by
+        {@render link("https://opengameart.org/content/cc0-audio-uploader-randommind", "RandomMind")},
+        from OpenGameArt. {@render link(CC0_1, "CC0 1.0")}.
+      </li>
+      <li>
+        {@render link("https://opengameart.org/content/fireplace-sound-loop", "Fireplace Sound Loop")} by PagDev,
+        from OpenGameArt. {@render link(CC0_1, "CC0 1.0")}.
+      </li>
+      <li>
+        Door, coins, creak and blade sounds from {@render link("https://kenney.nl/assets/rpg-audio", "RPG Audio")}
+        by Kenney. {@render link(CC0_1, "CC0 1.0")}.
       </li>
       <li>
         {@render link("https://soundbible.com/2217-Heavy-Rain-Wind.html", "Heavy Rain Wind")} by Daniel Simion,
@@ -78,13 +86,18 @@
         from SoundBible. {@render link(CC_BY_3, "CC BY 3.0")}.
       </li>
       <li>
-        {@render link("https://soundbible.com/1512-Civil-War-Drummer-.html", "Civil War Drummer")} by DrumM8,
-        from SoundBible. {@render link(CC_BY_3, "CC BY 3.0")}.
+        {@render link("https://commons.wikimedia.org/wiki/File:White_candle_video.webm", "White candle video")} by
+        Jahobr, from Wikimedia Commons. {@render link(CC0_1, "CC0 1.0")}.
+      </li>
+      <li>
+        Paintings: <em>Hunters in the Snow</em> by Pieter Bruegel the Elder, <em>Abbey in the Oakwood</em> by
+        Caspar David Friedrich, and Gustave Doré's engraving of the gate of Hell for Dante's <em>Inferno</em>,
+        from {@render link("https://commons.wikimedia.org/", "Wikimedia Commons")}. Public domain.
       </li>
     </ul>
     <p class="muted note">
-      Files were renamed, and the Chopin recording, Heavy Rain Wind and Tolling Bell were
-      re-encoded to a lower bitrate to keep the app small. Nothing else was changed.
+      Files were renamed, the audio re-encoded to a lower bitrate and the pictures scaled down, to
+      keep the app small. Nothing else was changed.
     </p>
 
     <h3>Images</h3>

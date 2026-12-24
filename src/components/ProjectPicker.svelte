@@ -165,8 +165,8 @@
     const answer = await ask({
       title: "New project",
       message:
-        "Start empty, or from the sample: a few sounds and three scenes (music, rain, combat) " +
-        "already in the stack, to try things out.",
+        "Start empty, or from the sample: fantasy music, ambience, effects, videos and six scenes " +
+        "(a tavern, the road, a haunted abbey...) to try things out.",
       input: { label: "Name (for example the campaign)", value: "" },
       choices: [
         { label: "Cancel", value: "cancel" },

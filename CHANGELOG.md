@@ -24,6 +24,10 @@ version number and date.
 
 ### Changed
 
+- **Sample project:** new content, to show a bit of everything. Fantasy music instead of Chopin,
+  a fireplace, door, coin and blade effects with hotkeys, a candle video and paintings on the
+  video window, and six scenes in Grimoire folders: a tavern, stepping outside it (the tavern
+  heard through the wall), the road, a rainy night, combat and a haunted abbey, with two presets.
 - The header's Export, Project settings, Preferences, About and Close project buttons are now in
   a menu where the close button was.
 - Deleting a scene no longer says it can't be undone.
