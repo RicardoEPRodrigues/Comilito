@@ -8,15 +8,7 @@
 
 ### v1.4.0 - The usability update
 
-1. Expand the sample project. Two parts: a small **bundled sample** (inside the app, works offline, enough for the first time experience to show every feature) and a bigger **extended sample** (a `.comilito` file attached to every GitHub release, e.g. v1.4.0, and linked from the website next to the themes; imported with the existing Import, so no new app code). Only public domain, CC0 or CC BY media (see "Free media sources" below).
-   * Write the decision record: bundled vs extended sample, extended sample as a release file built from a recipe, same version numbers as the app, licence rules.
-   * Bundled sample (done in code, 10 MB): try it in the app. Listen to the levels (the fireplace at 0.7, the rain at 0.8 and 0.5), the outside room, the haunted abbey muting everything below, the candle and the paintings panning, and the Doré video effect (G). The README screenshot still shows the old sample.
-   * Extended sample recipe in `extras/sample/`: the project's `comilito.json`, a `sources.json` (URL, page, author, licence, SHA-256 of the original, how it's processed) and a build script that downloads, checks, re-encodes and zips the `.comilito`.
-   * Release workflow: build the extended sample and upload it with the AppImage and MSI, so `releases/latest/download/` always has it.
-   * Website: a download button for the extended sample, with its size and a link to its credits.
-   * Choose the extended sample's content: more music (Battle, Victory, Defeat, Market Day, King's Feast, Rising Moon...), real videos (campfire, hearth, rain, storm, mist, snow, aurora, sea) and more paintings. Watch every clip before picking: modern things in frame (lights, houses, cars) don't fit.
-   * Update docs (sample section, CHANGELOG under Unreleased).
-2. Create a first time experience.
+1. Create a first time experience.
 
 ### v1.5.0 - The plugin update
 
@@ -30,6 +22,13 @@
 ### Future releases
 
 1. Nested presets: let a preset hold another preset. Until then, adding a preset to a preset adds its scenes (scene library design in pencil/comilito.pen).
+2. Extended sample: a bigger sample project as a `.comilito` file attached to every GitHub release (same version numbers as the app) and linked from the website next to the themes; imported with the existing Import, so no new app code. Only public domain, CC0 or CC BY media.
+   * Write the decision record: extended sample as a release file built from a recipe, same version numbers as the app, licence rules.
+   * Extended sample recipe in `extras/sample/`: the project's `comilito.json`, a `sources.json` (URL, page, author, licence, SHA-256 of the original, how it's processed) and a build script that downloads, checks, re-encodes and zips the `.comilito`.
+   * Release workflow: build the extended sample and upload it with the AppImage and MSI, so `releases/latest/download/` always has it.
+   * Website: a download button for the extended sample, with its size and a link to its credits.
+   * Choose the extended sample's content: more music (Battle, Victory, Defeat, Market Day, King's Feast, Rising Moon...), real videos (campfire, hearth, rain, storm, mist, snow, aurora, sea) and more paintings. Watch every clip before picking: modern things in frame (lights, houses, cars) don't fit.
+   * Update docs (sample section, CHANGELOG under Unreleased).
 
 
 ## Free media sources
@@ -80,6 +79,8 @@ For the sample project, or anything else that ships media files. The sample pass
 
 
 ### Docs out of date
+
+1. The README screenshot (`docs/images/screenshot.png`) still shows the old sample project (Chopin, rain, combat); retake it with the new one.
 
 ### Other checks
 
