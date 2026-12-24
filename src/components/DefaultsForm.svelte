@@ -24,6 +24,12 @@
       oninput={(e) => (defaults.duckLevel = e.currentTarget.valueAsNumber / 100)} />
     <span class="v">{pct(defaults.duckLevel)}%</span>
   </label>
+  <label class="row" title="Ambience ducked or turned down below this level stops instead of playing unheard (freeing what its rooms cost), and starts again when it's louder. Counts the scene's ambience volume, not the master volume. 0% never stops anything.">
+    <span>Stop ambience below</span>
+    <input type="range" min="0" max="10" step="1" value={pct(defaults.stopBelow ?? 0)}
+      oninput={(e) => (defaults.stopBelow = e.currentTarget.valueAsNumber / 100)} />
+    <span class="v">{pct(defaults.stopBelow ?? 0)}%</span>
+  </label>
   <label class="row">
     <span>New sound volume</span>
     <input type="range" min="0" max="100" value={pct(defaults.soundVolume)}

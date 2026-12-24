@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
-use crate::project::{OthersWhileSound, PerCategory, Project, Scene, VideoKind};
+use crate::project::{Category, OthersWhileSound, PerCategory, Project, Scene, VideoKind};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -148,6 +148,16 @@ pub fn target_mix(project: &Project) -> TargetMix {
         }
         mix.layer_volumes.insert(entry_id.to_string(), volumes);
     }
+
+    // Layers too quiet to hear leave the mix, so they stop (fading out) and free their rooms
+    // instead of playing unheard; they start again once they're louder (decision 0095). Their
+    // category volume counts, the master volume doesn't. `layer_volumes` keeps them, so the
+    // interface still shows how far down they are.
+    let floor = project.defaults.stop_below;
+    mix.ambience.retain(|id, volume| {
+        let category = project.sound(id).map_or(Category::Ambience, |s| s.category);
+        *volume * *mix.volumes.get(category) >= floor
+    });
 
     // Effects, top scene first, each sound once.
     for (_, scene) in enabled.iter().rev() {
@@ -630,6 +640,8 @@ mod tests {
     #[test]
     fn ducking_multiplies_and_uses_each_scenes_own_level() {
         let mut p = example_project();
+        // Only the arithmetic here: the stream ends up quiet enough to stop otherwise.
+        p.defaults.stop_below = 0.0;
         // Two more scenes above the forest: one at the default 0.3, one at 0.5.
         p.scenes.push(scene("rain", &[], vec![layer("drops", 1.0)], &[]));
         let mut quiet = scene("quiet", &[], vec![layer("hush", 0.2)], &[]);
@@ -667,6 +679,29 @@ mod tests {
     }
 
     #[test]
+    fn layers_too_quiet_to_hear_stop() {
+        let mut p = example_project();
+        p.defaults.duck_level = 0.15;
+        p.scenes[2].volumes = Some(PerCategory { music: 1.0, ambience: 1.0, effects: 1.0 });
+        set_stack(&mut p, &[("forest", true), ("combat", true)]);
+        // Ducked to 15%: the stream (0.4) is at 6%, over the 5% floor.
+        let mix = target_mix(&p);
+        assert!(mix.ambience.contains_key("stream"));
+        // Half the ambience volume in the top scene: the stream at 3% stops, the birds
+        // (0.8, so 6%) play on.
+        p.scenes[2].volumes = Some(PerCategory { music: 1.0, ambience: 0.5, effects: 1.0 });
+        let mix = target_mix(&p);
+        assert!(!mix.ambience.contains_key("stream"));
+        assert!(mix.ambience.contains_key("birds"));
+        // The top scene's own layers too, and nothing stops with the setting at 0.
+        p.scenes[2].volumes = Some(PerCategory { music: 1.0, ambience: 0.01, effects: 1.0 });
+        assert!(!target_mix(&p).ambience.contains_key("clash"));
+        p.defaults.stop_below = 0.0;
+        let mix = target_mix(&p);
+        assert!(mix.ambience.contains_key("clash") && mix.ambience.contains_key("stream"));
+    }
+
+    #[test]
     fn a_scene_that_mutes_below_silences_music_and_ambience_only() {
         let mut p = example_project();
         // A rain scene with one layer, which mutes what's below whatever its duck level says.
@@ -678,9 +713,11 @@ mod tests {
         set_stack(&mut p, &[("music", true), ("forest", true), ("rain", true)]);
         let mix = target_mix(&p);
         assert_eq!(mix.music_entry, None);
-        // Every layer below is silent, not just ducked to its level.
-        assert!(approx(mix.ambience["stream"], 0.0));
-        assert!(approx(mix.ambience["birds"], 0.0));
+        // Every layer below is silent, not just ducked to its level: it stops (decision 0095),
+        // and the interface still sees it at 0.
+        assert!(!mix.ambience.contains_key("stream"));
+        assert!(!mix.ambience.contains_key("birds"));
+        assert_eq!(mix.layer_volumes["e1"], vec![0.0, 0.0, 0.0]);
         assert!(approx(mix.ambience["drops"], 1.0));
         // The effects pad still lists the effects of the scenes below.
         assert_eq!(mix.effects, vec!["thunder", "twig"]);

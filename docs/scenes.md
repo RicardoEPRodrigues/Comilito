@@ -83,6 +83,13 @@ Which scenes above duck a layer ([0076](decisions/0076-no-ambience-roles.md)):
 
 To keep a layer playing at full volume under a scene, set that scene's duck level to 100%.
 
+A layer that ends up too quiet to hear **stops** instead of playing unheard, and starts again
+(from the beginning, fading in) when it's louder ([0095](decisions/0095-stopping-ambience-too-quiet-to-hear.md)).
+"Too quiet" is below the project's *Stop ambience below* level (default 5%), measured after
+ducking and times the top scene's Ambience volume, but not the master volume. Layers under a
+*Mute* scene stop too. A stopped layer doesn't cost anything, its rooms included; the
+Tapestry still shows the level it would play at. 0% turns this off.
+
 ### Volumes
 
 The **top-most enabled scene** sets the Music, Ambience and Effects volumes for everything that

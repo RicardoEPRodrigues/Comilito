@@ -697,6 +697,15 @@ pub struct ProjectDefaults {
     /// What scene playlists inherit (decision 0035). Missing in older projects.
     #[serde(default)]
     pub video: VideoDefaults,
+    /// Ambience quieter than this (its layer volume, ducked by the scenes above, times the
+    /// category volume) stops instead of playing unheard, and starts again when it's louder
+    /// (decision 0095). 0 turns it off. Missing in older projects: 5%.
+    #[serde(default = "default_stop_below")]
+    pub stop_below: f32,
+}
+
+fn default_stop_below() -> f32 {
+    0.05
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -782,6 +791,7 @@ impl Default for ProjectDefaults {
             },
             normalize: Normalization::default(),
             video: VideoDefaults::default(),
+            stop_below: default_stop_below(),
         }
     }
 }

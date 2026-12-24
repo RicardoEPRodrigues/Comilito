@@ -268,6 +268,8 @@ export interface ProjectDefaults {
   normalize: Normalization;
   /** Missing in projects from before videos (decision 0035). */
   video?: VideoDefaults;
+  /** Ambience quieter than this (ducked, times the category volume) stops; 0: off (decision 0095). */
+  stopBelow: number;
 }
 
 export interface BackupSettings {

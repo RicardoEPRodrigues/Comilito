@@ -34,6 +34,7 @@ sound / scene value  →  if not set: project default  →  (always set; copied 
 | Music / Ambience / Effects category volume (for scenes without their own) | 80% / 60% / 100% |
 | New sound volume | 100% |
 | Scene transition time | 2.5 s |
+| Stop ambience below (ducked, times the Ambience volume; 0% = never) | 5% ([0095](decisions/0095-stopping-ambience-too-quiet-to-hear.md)) |
 | Loudness normalization | on for music and ambience, off for effects; target −18 LUFS ([0015](decisions/0015-loudness-normalization.md)) |
 
 ### Sound defaults per category (defaults for new projects)
@@ -199,7 +200,8 @@ Project `comilito.json`:
     "ambience": { "loop": true,  "fadeInMs": 1500, "fadeOutMs": 1500 },
     "effects":  { "loop": false, "fadeInMs": 0,    "fadeOutMs": 0 }
   },
-  "normalize": { "music": true, "ambience": true, "effects": false, "targetLufs": -18 }
+  "normalize": { "music": true, "ambience": true, "effects": false, "targetLufs": -18 },
+  "stopBelow": 0.05
 }
 ```
 

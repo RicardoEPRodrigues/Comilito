@@ -221,6 +221,12 @@ Removing a sound asks whether to move its audio to the system trash (default) or
 
 Older versions of the app ignore them (and drop `environments` when they save).
 
+### Stopping quiet ambience (added 2026-12-24, still version 2)
+
+- `defaults.stopBelow`: ambience quieter than this (0–1, after ducking, times the category
+  volume) stops instead of playing unheard ([0095](decisions/0095-stopping-ambience-too-quiet-to-hear.md)).
+  `0` turns it off. Missing: `0.05`. Older versions of the app ignore it.
+
 ### Recently used scenes (added 2026-12-17, still version 2)
 
 - `lastUsed` on a scene: when it last started playing (turned on in the stack), RFC 3339, for

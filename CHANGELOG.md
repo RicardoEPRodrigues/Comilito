@@ -18,6 +18,9 @@ version number and date.
   to the project can be undone, the Tapestry's included (a scene removed by mistake comes back,
   fading in); the tooltip says what, and a notice says what was undone. Deleting a file and
   cropping over the original can't be undone.
+- **Stop ambience below** (Project settings and Preferences, Levels; default 5%): ambience ducked
+  or turned down until it can't be heard stops instead of playing silently, and starts again
+  when it's louder. Ambience under a *Mute* scene stops too.
 
 ### Changed
 
