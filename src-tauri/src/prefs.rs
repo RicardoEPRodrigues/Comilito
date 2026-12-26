@@ -58,6 +58,10 @@ pub struct Preferences {
     /// Open the most recently used project when Comilito starts, instead of the project list.
     #[serde(default)]
     pub open_last_project: bool,
+    /// The welcome at the first start, which offers the guided tour, was answered (decision
+    /// 0096). Handled by the UI, which also skips it for anyone who has opened a project before.
+    #[serde(default)]
+    pub welcomed: bool,
     /// Projects opened on this computer, most recent first (at most `RECENT_PROJECTS`).
     /// Written only by Rust (`AppState::open_project`); `set_preferences` keeps its own copy,
     /// so a Preferences window opened earlier can't put an old list back.
@@ -241,6 +245,7 @@ impl Default for Preferences {
             format_version: 1,
             projects_folder: None,
             open_last_project: false,
+            welcomed: false,
             recent_projects: Vec::new(),
             other_projects: Vec::new(),
             playback: Playback::default(),
@@ -385,6 +390,7 @@ mod tests {
         assert_eq!(prefs.video.download_height, 1080);
         assert_eq!(prefs.shortcuts.remove_top_scene, "Backspace");
         assert_eq!(prefs.playback.output_device, None, "the system default");
+        assert!(!prefs.welcomed);
     }
 
     #[test]

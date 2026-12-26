@@ -60,6 +60,7 @@ sound / scene value  →  if not set: project default  →  (always set; copied 
 |---|---|---|
 | Projects folder | `~/Documents/Comilito`. *Move to…* moves every project to another folder (backups stay in the app data folder, decision 0026); *Choose…* only changes where Comilito looks (decision 0023) | this computer |
 | Open the last project at start | off (also a switch on the home screen) | this computer |
+| Welcome answered (`welcomed`) | off until the first start's welcome, which offers the guided tour, is answered. Not in the window: *Take the tour*, under *More* on the home screen, starts the tour any time ([0096](decisions/0096-guided-tour.md)) | this computer |
 | App menu (AppImage on Linux only) | *Add…*, *Update…* or *Remove…* the launcher and icons that put Comilito in the desktop's app menu; each asks first ([0065](decisions/0065-appimage-in-the-app-menu.md)) | this computer |
 | At start, offer to add Comilito to the app menu, or to update it (`behaviour.askAppMenu`) | on. The offer's *Don't ask again* turns it off | this computer |
 | Window size, position and maximised state | remembered from the last run (1280×800, centred, the first time) | this computer, in `.window-state.json` next to `preferences.json` |

@@ -158,6 +158,7 @@
   {@const loaded = p.stackOrigin === preset.id}
   <div
     class="row preset"
+    data-item={preset.id}
     class:live={loaded}
     class:editing={editing("preset", preset.id)}
     class:selected={ui.grimoire.selected === preset.id}
@@ -186,6 +187,7 @@
 {#snippet sceneRow(scene: Scene, depth: number, where: string | null = null)}
   <div
     class="row scene"
+    data-item={scene.id}
     class:live={inTapestry.has(scene.id)}
     class:target={soundTarget === scene.id}
     class:editing={editing("scene", scene.id)}

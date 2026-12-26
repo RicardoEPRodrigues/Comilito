@@ -116,7 +116,7 @@
   </div>
 </section>
 
-<section class="editor">
+<section class="editor" data-tour="library-editor">
   {#if selectedId}
     {#key selectedId}<VideoPage id={selectedId} />{/key}
   {:else}

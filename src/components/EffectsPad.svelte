@@ -31,7 +31,7 @@
   );
 </script>
 
-<aside class:compact>
+<aside class:compact data-tour="effects">
   <!-- Sound effects take the room the video effects leave, and scroll in it. -->
   <div class="area sounds">
     {#if !compact}<h2 class="display" use:fitText>Effects</h2>{/if}

@@ -34,6 +34,8 @@
   import MovingProjects from "./components/MovingProjects.svelte";
   import ConvertVideos from "./components/ConvertVideos.svelte";
   import AppMenuOffer from "./components/AppMenuOffer.svelte";
+  import Tour from "./components/Tour.svelte";
+  import { offerTour } from "./lib/tour";
 
   let ready = $state(false);
   /** Bumped when the OS light/dark preference changes, to re-run the theme effect. */
@@ -43,6 +45,8 @@
     init()
       .then(openLastProject)
       .then(() => (ready = true))
+      // The first start's welcome comes before the other offers, so they don't pile up.
+      .then(offerTour)
       .then(() => {
         offerAppMenu();
         checkForUpdate();
@@ -293,7 +297,9 @@
   {#key ui.convertOffer.ids[0]}<ConvertVideos />{/key}
 {/if}
 <MovingProjects />
-{#if ui.appMenuOffer && ui.appMenu}<AppMenuOffer />{/if}
+<!-- Asked by itself at start, it waits for the guided tour to end. -->
+{#if ui.appMenuOffer && ui.appMenu && !(ui.tour && ui.appMenuOffer === "start")}<AppMenuOffer />{/if}
+{#if ui.tour && ui.snapshot?.project}<Tour />{/if}
 <Dialog />
 <ContextMenu />
 <Notices />

@@ -8,7 +8,6 @@
 
 ### v1.4.0 - The usability update
 
-1. Create a first time experience.
 
 ### v1.5.0 - The plugin update
 

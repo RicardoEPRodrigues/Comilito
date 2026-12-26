@@ -385,6 +385,7 @@ pub fn run() {
             commands::forget_project,
             commands::move_projects_folder,
             commands::create_project,
+            commands::create_tour_project,
             commands::open_project,
             commands::close_project,
             commands::reload_project,

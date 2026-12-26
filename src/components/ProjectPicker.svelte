@@ -9,6 +9,7 @@
     Copy,
     Ellipsis,
     ChevronDown,
+    Compass,
     FolderInput,
     FolderOpen,
     FolderSearch,
@@ -28,6 +29,7 @@
   import { api } from "../lib/api";
   import { importProject, restoreBackup } from "../lib/actions";
   import { ask, notify, run, savePrefs, ui } from "../lib/store.svelte";
+  import { startTour } from "../lib/tour";
   import type { ProjectSummary } from "../lib/types";
 
   let projects = $state<ProjectSummary[]>([]);
@@ -150,6 +152,8 @@
   }
 
   const moreMenu: MenuItem[] = [
+    { label: "Take the tour", icon: Compass, action: startTour },
+    "separator",
     { label: "Open a project folder…", icon: FolderSearch, action: openFolder },
     { label: "Import a project…", icon: FolderInput, action: () => importProject() },
     { label: "Restore a backup…", icon: History, action: () => restoreBackup() },
@@ -264,7 +268,7 @@
       <button class="icon" onclick={refresh} title="Refresh"><RefreshCw size={14} /></button>
     </div>
     {#if projects.length === 0}
-      <p class="empty">No projects yet. Create one (or start from the sample) to begin.</p>
+      <p class="empty">No projects yet. Create one, or take the tour (under More) to see what Comilito does.</p>
     {:else if others.length === 0}
       <p class="empty">No other projects in this folder.</p>
     {:else}

@@ -221,6 +221,9 @@ export const ui = $state({
   appMenuOffer: null as null | "start" | "preferences",
   tools: null as ToolsStatus | null,
   toolsProgress: null as InstallProgress | null,
+  /** The guided tour (decision 0096): the step it's on, or null when it isn't running. See
+   *  lib/tour.ts and Tour.svelte. */
+  tour: null as null | { step: number },
   /** Registered by an in-place editor with unsaved changes; see `leaveFocus`. */
   guard: null as null | (() => Promise<boolean>),
   /** While Preferences is open: the appearance / theme being edited, shown live. */

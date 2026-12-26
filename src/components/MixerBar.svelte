@@ -33,7 +33,7 @@
   });
 </script>
 
-<footer>
+<footer data-tour="mixer">
   <button class="play" onclick={() => run(api.togglePlay())} title="Play / pause (Space)" aria-label="Play or pause">
     {#if transport === "playing"}<Pause size={20} />{:else}<Play size={20} />{/if}
   </button>

@@ -207,14 +207,14 @@
       <span class="nav-rule" aria-hidden="true"></span>
       {#if videoEnabled()}
         <!-- Decision 0035: opens or closes the video window (for a TV or projector). -->
-        <button class="video-toggle" class:on={snapshot.videoWindowOpen} title={snapshot.videoWindowOpen ? "Close the video window" : "Open the video window"} onclick={() => run(api.toggleVideoWindow())}>
+        <button class="video-toggle" data-tour="video" class:on={snapshot.videoWindowOpen} title={snapshot.videoWindowOpen ? "Close the video window" : "Open the video window"} onclick={() => run(api.toggleVideoWindow())}>
           <MonitorPlay size={17} />Video
         </button>
       {/if}
       <button class="icon" title={ui.mini.canStayOnTop ? "Mini player: a small window that stays on top" : "Mini player: a small window"} onclick={() => setMiniPlayer(true)}>
         <PictureInPicture2 size={18} />
       </button>
-      <button class="icon" class:on={ui.view === "library"} title="Library workspace" onclick={() => showView(ui.view === "library" ? "tapestry" : "library")}>
+      <button class="icon" data-tour="library-button" class:on={ui.view === "library"} title="Library workspace" onclick={() => showView(ui.view === "library" ? "tapestry" : "library")}>
         <Library size={18} />
       </button>
       <button class="icon" title="Export, settings, about, close" aria-label="Menu" onclick={(e) => openMenu(e, appMenu())}><Menu size={18} /></button>
@@ -254,7 +254,7 @@
       style:--grimoire-column={grimoireColumn}
       style:--effects-column={!showEffects ? "0px" : effectsPx !== null ? `${effectsPx}px` : undefined}
     >
-      <div class="grimoire-slot" bind:clientWidth={grimoireWidth}><Grimoire split={mode !== "default"} /></div>
+      <div class="grimoire-slot" data-tour="grimoire" bind:clientWidth={grimoireWidth}><Grimoire split={mode !== "default"} /></div>
       <div
         class="divider"
         role="separator"

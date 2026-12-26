@@ -258,6 +258,24 @@ pub fn create_project(
     state: AppStateRef,
 ) -> Result<(), String> {
     let mut s = lock(&state)?;
+    create_and_open(&mut s, &name, sample)?;
+    emit_state(&app, &s, Vec::new());
+    Ok(())
+}
+
+/// The guided tour's project (decision 0096): the sample, under a name that's still free, so
+/// taking the tour again starts fresh and leaves the earlier tour's project alone.
+#[tauri::command]
+pub fn create_tour_project(app: AppHandle, state: AppStateRef) -> Result<(), String> {
+    let mut s = lock(&state)?;
+    let name = storage::free_project_name(&s.projects_root(), "Guided tour");
+    create_and_open(&mut s, &name, true)?;
+    emit_state(&app, &s, Vec::new());
+    Ok(())
+}
+
+/// Creates a project (empty, or filled with the sample) and opens it.
+fn create_and_open(s: &mut AppState, name: &str, sample: bool) -> Result<(), String> {
     // Check before creating anything, so a failure doesn't leave an empty folder behind.
     let sample_dir = match (sample, &s.sample_dir) {
         (true, None) => return Err("the sample audio wasn't found in this installation".into()),
@@ -265,7 +283,7 @@ pub fn create_project(
         (false, _) => None,
     };
     let root = s.projects_root();
-    let dir = storage::create_project(&root, &name, s.prefs.new_project_defaults.defaults.clone())?;
+    let dir = storage::create_project(&root, name, s.prefs.new_project_defaults.defaults.clone())?;
 
     // Apply the rest of the app's new-project defaults (levels, backups) and save again.
     let mut project = storage::load_project(&dir)?;
@@ -275,9 +293,7 @@ pub fn create_project(
     }
     storage::save_project(&dir, &project)?;
 
-    s.open_project(dir)?;
-    emit_state(&app, &s, Vec::new());
-    Ok(())
+    s.open_project(dir)
 }
 
 #[tauri::command]

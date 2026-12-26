@@ -244,6 +244,7 @@
 <section
   bind:this={panel}
   class="tapestry"
+  data-tour="tapestry"
   class:sound-drag={ui.drag?.kind === "sound" || ui.drag?.kind === "video"}
   ondragover={onPanelDragOver}
   ondragleave={(e) => {
@@ -396,7 +397,7 @@
         {/if}
 
         {#if expanded.has(entry.id) && scene && !compact}
-          <div class="details" transition:fold>
+          <div class="details" data-tour="scene-details" transition:fold>
             <SceneDetails sceneId={scene.id} entryId={entry.id} />
           </div>
         {/if}

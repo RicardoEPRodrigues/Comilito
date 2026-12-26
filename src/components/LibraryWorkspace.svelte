@@ -229,7 +229,7 @@
   </div>
 </section>
 
-<section class="editor">
+<section class="editor" data-tour="library-editor">
   {#if selectedSounds.length === 1}
     {#if lib.cropping}
       {#key selectedSounds[0].id}<CropEditor sound={selectedSounds[0]} />{/key}

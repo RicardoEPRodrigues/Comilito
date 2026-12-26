@@ -93,7 +93,7 @@ Stack indexes count from the bottom (0 = bottom), like `stack` in `comilito.json
 | Area | Commands |
 |------|----------|
 | General | `app_version`, `confirm_quit` (quit after the "still busy" warning), `get_state`, `get_preferences`, `set_preferences(prefs)` (switches the audio output if it changed), `list_output_devices`, `log_message(level, message)`, `open_log_file(which)` (`events`: comilito.log, `errors`: stderr.log, or `folder`), `forget_all_data(keep_backups)` (removes preferences, user themes, tools, logs, caches, the window state and, unless `keep_backups`, the backups, then quits; projects stay), `gpu_decode` → whether GPU video decoding is available and used in this run (`lib.rs`, [0052](decisions/0052-gpu-video-decoding-preference.md)) |
-| Projects | `list_projects` (with counts and last edit), `projects_folder`, `duplicate_project(path)`, `forget_project(path)` (Remove from list, for a project from elsewhere), `move_projects_folder(to)`, `show_projects_folder(project?)`, `create_project(name, sample)`, `open_project(path)`, `delete_project(path, delete_audio)`, `close_project`, `reload_project`, `keep_my_version`, `rename_project(name)` |
+| Projects | `list_projects` (with counts and last edit), `projects_folder`, `duplicate_project(path)`, `forget_project(path)` (Remove from list, for a project from elsewhere), `move_projects_folder(to)`, `show_projects_folder(project?)`, `create_project(name, sample)`, `create_tour_project` (the sample, as "Guided tour" or the next free name, for the guided tour, [0096](decisions/0096-guided-tour.md)), `open_project(path)`, `delete_project(path, delete_audio)`, `close_project`, `reload_project`, `keep_my_version`, `rename_project(name)` |
 | Moving projects | `export_project(dest, include_audio)`, `import_project(path)`, `backups_folder`, `relink_from_folder(folder)`, `relink_sound(id, path)` |
 | Project settings | `set_master_volume(volume)`, `set_category_volume(category, volume)` (the top scene's, or the project's when no scene is enabled), `set_project_defaults(defaults)`, `set_backup_settings(backups)`, `reset_project_defaults` |
 | Sounds | `add_sounds(category, folder, paths)` → new ids, `import_dropped_file` (raw file bytes; name, category and folder in headers), `update_sounds(sounds)` (names, settings, tags, favourites: one sound or a bulk edit; not files, categories or folders), `move_sounds(ids, category, folder)` (moves the files; leaves scene slots that don't take the new category), `remove_sound(id, permanently)`, `duplicate_sound(id)` → the copy's id, `reveal_sound(id)` (shows the file in the file manager), `preview_sound(id)` (starts or stops it), `stop_preview`, `toggle_effect(id)` |
@@ -171,7 +171,8 @@ src/                 Svelte frontend (plain Svelte + Vite, see decision 0013)
   App.svelte         Root component: project picker or workspace, global shortcuts
   app.css            Theme colours (light/dark) and base element styles
   lib/               types.ts (mirrors the Rust structs), api.ts (one function per command),
-                     store.svelte.ts (latest snapshot + UI state), actions.ts (actions that ask first)
+                     store.svelte.ts (latest snapshot + UI state), actions.ts (actions that ask first),
+                     tour.ts (the guided tour's steps, which name the sample's scenes: sample.rs)
   components/        One Svelte component per panel, editor or dialog
 src-tauri/
   tauri.conf.json    App name, window, build settings

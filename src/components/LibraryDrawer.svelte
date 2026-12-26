@@ -249,6 +249,7 @@
 
 <section
   class="drawer"
+  data-tour="drawer"
   class:open={ui.drawerOpen}
   class:resizing={resizing !== null}
   style:height={ui.drawerOpen && ui.drawerHeight ? `min(${ui.drawerHeight}px, 75vh)` : null}

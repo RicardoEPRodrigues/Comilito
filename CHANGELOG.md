@@ -11,6 +11,9 @@ version number and date.
 
 ### Added
 
+- **Guided tour:** the first start offers a tour of Comilito. It opens a new sample project and
+  goes through the Tapestry, the Grimoire, presets, effects, the mixer, the Library and videos,
+  with things to try in each. Skip it, or take it any time with *Take the tour*, under *More* on the home screen.
 - **Grimoire:** *Scenes used recently* in the filter menu (scenes played in the last 30 days),
   and *Sort by last used*, which puts the scenes (and presets) played most recently first in
   each folder and list. Scenes remember when they last started playing from now on.

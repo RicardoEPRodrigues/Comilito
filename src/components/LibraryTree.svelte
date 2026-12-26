@@ -347,7 +347,7 @@
   }
 </script>
 
-<aside>
+<aside data-tour="library-tree">
   <div class="head">
     <h2 class="display" use:fitText>Library</h2>
     <span class="count">{TABS.find((t) => t.id === shownTab)?.count ?? 0}</span>
@@ -355,7 +355,7 @@
   <div class="tabs" role="tablist">
     {#each TABS as tab (tab.id)}
       {@const on = shownTab === tab.id}
-      <button role="tab" class:on aria-selected={on} title={on ? undefined : `${tab.label} (${tab.count})`} onclick={() => setTab(tab.id)}>
+      <button role="tab" data-tour="{tab.id}-tab" class:on aria-selected={on} title={on ? undefined : `${tab.label} (${tab.count})`} onclick={() => setTab(tab.id)}>
         <tab.icon size={13} />
         {#if on}{tab.label}<span class="n">{tab.count}</span>{/if}
       </button>

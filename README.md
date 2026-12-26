@@ -31,7 +31,8 @@ decides them), and each sound has its own volume, loop and fade settings.
 ## Using Comilito
 
 1. **Create a project** (one per campaign). It's a folder in `~/Documents/Comilito/`.
-   Choose **Start from the sample** to get a few sounds and scenes to try things out.
+   Choose **Start from the sample** to get a few sounds and scenes to try things out, or
+   **Take the tour** (under *More*) to be shown around them.
 2. In **Sounds**, add music, ambience and effect files; they're
    copied into the project. You can also drop files straight into the project's
    `audio/music`, `audio/ambience` or `audio/effects` folder; they appear within seconds.

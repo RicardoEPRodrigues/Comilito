@@ -117,6 +117,11 @@ pub fn create_project(
     Ok(dir)
 }
 
+/// `name`, or "`name` (2)", "`name` (3)"... if the projects folder already has that folder.
+pub fn free_project_name(root: &Path, name: &str) -> String {
+    folder_name(&unique_path(root, Path::new(name)))
+}
+
 pub fn create_audio_folders(dir: &Path) -> Result<(), String> {
     for category in Category::ALL {
         let sub = dir.join("audio").join(category.folder_name());
@@ -587,6 +592,16 @@ mod tests {
 
         let project = load_project(&dir).unwrap();
         assert_eq!(project.name, "Curse of Strahd");
+    }
+
+    #[test]
+    fn free_project_names_count_up() {
+        let root = TempDir::new();
+        for expected in ["Guided tour", "Guided tour (2)", "Guided tour (3)"] {
+            let name = free_project_name(&root.0, "Guided tour");
+            assert_eq!(name, expected);
+            create_project(&root.0, &name, ProjectDefaults::default()).unwrap();
+        }
     }
 
     #[test]

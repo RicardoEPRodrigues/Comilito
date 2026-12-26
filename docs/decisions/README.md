@@ -101,6 +101,7 @@ They're never rewritten: if a decision changes, a new record supersedes the old 
 | [0093](0093-header-menu.md) | A menu in the header for what isn't used during a session | Accepted | 2026-12-17 |
 | [0094](0094-outside-rooms-from-any-scene-above.md) | Outside rooms add up: every scene above counts, folded into one room | Accepted | 2026-12-24 |
 | [0095](0095-stopping-ambience-too-quiet-to-hear.md) | Ambience too quiet to hear stops, below a project setting | Accepted | 2026-12-24 |
+| [0096](0096-guided-tour.md) | A guided tour on a sample project, offered at the first start | Accepted | 2026-12-26 |
 | [0053](0053-nvidia-decoders-in-the-appimage.md) | Carry NVIDIA's GStreamer decoders in the AppImage | Accepted | 2026-11-19 |
 
 ## Template

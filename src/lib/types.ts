@@ -439,6 +439,8 @@ export interface Preferences {
   formatVersion: number;
   projectsFolder: string | null;
   openLastProject: boolean;
+  /** The first start's welcome was answered (decision 0096). */
+  welcomed: boolean;
   /** Most recent first. Kept by Rust; changes sent from here are ignored. */
   recentProjects: string[];
   /** `outputDevice`: an `OutputDevice` id, or null for the system default. */

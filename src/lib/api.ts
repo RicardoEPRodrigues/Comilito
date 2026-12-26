@@ -77,6 +77,8 @@ export const api = {
   /** The projects folder, or with `project`, that project selected in the file manager. */
   showProjectsFolder: (project: string | null = null) => invoke<void>("show_projects_folder", { project }),
   createProject: (name: string, sample: boolean) => invoke<void>("create_project", { name, sample }),
+  /** The guided tour's project: the sample, under a free name (decision 0096). */
+  createTourProject: () => invoke<void>("create_tour_project"),
   openProject: (path: string) => invoke<void>("open_project", { path }),
   forgetProject: (path: string) => invoke<void>("forget_project", { path }),
   closeProject: () => invoke<void>("close_project"),
