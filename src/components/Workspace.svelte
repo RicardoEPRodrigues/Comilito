@@ -204,7 +204,7 @@
     <nav>
       <button class="icon" title={undoTitle} aria-label="Undo" disabled={!snapshot.undo} onclick={() => undoOrRedo()}><Undo2 size={18} /></button>
       <button class="icon" title={redoTitle} aria-label="Redo" disabled={!snapshot.redo} onclick={() => undoOrRedo(true)}><Redo2 size={18} /></button>
-      <span class="divider" aria-hidden="true"></span>
+      <span class="nav-rule" aria-hidden="true"></span>
       {#if videoEnabled()}
         <!-- Decision 0035: opens or closes the video window (for a TV or projector). -->
         <button class="video-toggle" class:on={snapshot.videoWindowOpen} title={snapshot.videoWindowOpen ? "Close the video window" : "Open the video window"} onclick={() => run(api.toggleVideoWindow())}>
@@ -354,7 +354,7 @@
     gap: 0.15rem;
     align-items: center;
   }
-  .divider {
+  .nav-rule {
     width: 1px;
     height: 1.25rem;
     margin: 0 0.45rem;
