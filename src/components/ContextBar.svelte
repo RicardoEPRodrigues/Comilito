@@ -78,7 +78,7 @@
 </script>
 
 <div class="bar">
-  <button class="back" onclick={back}><ArrowLeft size={14} />{ui.view === "library" && !lib.cropping ? "Tapestry" : "Back"}</button>
+  <button class="back" data-tour="back" onclick={back}><ArrowLeft size={14} />{ui.view === "library" && !lib.cropping ? "Tapestry" : "Back"}</button>
   <div class="crumbs">
     {#each crumbs as crumb, i (i)}
       {#if i > 0}<ChevronRight size={16} />{/if}

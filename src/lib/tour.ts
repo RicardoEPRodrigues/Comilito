@@ -10,7 +10,7 @@
 import { tick } from "svelte";
 import { api } from "./api";
 import { isFolded, toggleFold } from "./grimoire";
-import { ask, project, run, savePrefs, showView, ui, type LibraryTab } from "./store.svelte";
+import { ask, project, run, savePrefs, setGrimoireShare, showView, ui, type LibraryTab } from "./store.svelte";
 import { videoEnabled } from "./video";
 
 export interface TourStep {
@@ -23,6 +23,8 @@ export interface TourStep {
   advances?: boolean;
   /** What to highlight, by `data-tour` name. Several are framed together. None: no highlight. */
   target?: string[];
+  /** A button to ring, by `data-tour` name, to point out within the highlight or outside it. */
+  ring?: string;
   /** Shows the part of the app the step is about. */
   prepare?: () => void | Promise<void>;
   /** Left out when this is false (video turned off in Preferences). */
@@ -49,7 +51,25 @@ function selectInLibrary(tab: LibraryTab, name: string) {
 
 const ambush = () => project()?.stackPresets.find((p) => p.name === "Ambush on the road");
 
-const showTapestry = () => showView("tapestry");
+/** Every step here wants the default layout: with a wide Grimoire (the user's own, or widened in
+ *  "Room to organise") there may be no Effects column to point at. */
+async function showTapestry() {
+  await showView("tapestry");
+  // Set directly, not with setGrimoireShare: that would remember it.
+  ui.grimoireShare = null;
+}
+
+async function showDrawer() {
+  await showTapestry();
+  ui.drawerTab = "sounds";
+  ui.drawerOpen = true;
+}
+
+/** How many sounds the scenes hold between them: it grows when one is added to a scene. */
+const soundsInScenes = () =>
+  (project()?.scenes ?? []).reduce((n, s) => n + (s.music?.tracks.length ?? 0) + s.ambience.length + s.effects.length, 0);
+/** That count when "Add a sound to a scene" was shown. */
+let soundsBefore = 0;
 
 /** Shows the tapestry view with a scene or preset of the Grimoire scrolled into sight: in a
  *  small window the last ones aren't. */
@@ -82,7 +102,8 @@ const STEPS: TourStep[] = [
     title: "Turn scenes on and off",
     text:
       "“Outside the inn” makes everything below it sound as if it came through a wall. Turn it off and you step " +
-      "back inside. A scene that's off keeps its place, ready to come back.",
+      "back inside. A scene that's off keeps its place, ready to come back. Ctrl-click anywhere on a scene does " +
+      "the same.",
     task: "Untick “Outside the inn”, or press its key, 2.",
     target: ["tapestry"],
     prepare: showTapestry,
@@ -119,6 +140,21 @@ const STEPS: TourStep[] = [
     done: () => !!ambush() && project()?.stackOrigin === ambush()?.id,
   },
   {
+    title: "Room to organise",
+    text:
+      "Widen the Grimoire when you want to put your scenes in order. Folders and their contents then show side by " +
+      "side: drag scenes and presets onto a folder to move them. The tour narrows it again for the next step.",
+    task: "Click the small window button at the Grimoire's top right, or drag its right edge.",
+    target: ["grimoire"],
+    ring: "grimoire-width",
+    prepare: async () => {
+      await showTapestry();
+      // A folder with scenes in it, not the top level, which holds only the Sample folder.
+      ui.grimoire.folder = "Sample/Wilds";
+    },
+    done: () => ui.grimoireShare !== null,
+  },
+  {
     title: "Effects",
     text:
       "One-off sounds for the right moment. The effects of every scene in the tapestry gather here. Click one to " +
@@ -139,16 +175,24 @@ const STEPS: TourStep[] = [
   {
     title: "The Library",
     text:
-      "Every sound in the project, always at hand. Drag one onto a scene to add it. Nothing you change needs " +
-      "saving, and Ctrl+Z undoes it.",
+      "Every sound in the project, always at hand: music, ambience and effects. Search finds them by name or tag.",
     task: "Press ▶ beside a sound to listen to it.",
     target: ["drawer"],
-    prepare: async () => {
-      await showTapestry();
-      ui.drawerTab = "sounds";
-      ui.drawerOpen = true;
-    },
+    prepare: showDrawer,
     done: () => !!ui.snapshot?.playback.preview,
+  },
+  {
+    title: "Add a sound to a scene",
+    text:
+      "Drag a sound onto any scene, or double-click it to add it to the active one, the top scene that's on. " +
+      "Everything saves by itself, and Ctrl+Z undoes it.",
+    task: "Add “Fireplace” to a scene that doesn't have it, for a campfire.",
+    target: ["drawer", "tapestry"],
+    prepare: async () => {
+      await showDrawer();
+      soundsBefore = soundsInScenes();
+    },
+    done: () => soundsInScenes() > soundsBefore,
   },
   {
     title: "Open the Library",
@@ -190,8 +234,12 @@ const STEPS: TourStep[] = [
     text:
       "Pictures live here too, and pan slowly when they show. Ambience videos loop while their scene is on. " +
       "Video effects show once, over everything else.",
+    task: "Click “Tapestry”, at the top left, to go back.",
     target: ["library-editor"],
+    ring: "back",
     prepare: () => showLibrary("videos", "Candle"),
+    done: () => ui.view === "tapestry",
+    advances: true,
     when: videoEnabled,
   },
   {
@@ -209,10 +257,10 @@ const STEPS: TourStep[] = [
     title: "A sudden vision",
     text:
       "“Haunted abbey” mutes everything below it and brings its own picture, along with a video effect to startle " +
-      "your players. If the video window is in front, click this one first.",
-    task: "Press 6 for the abbey, then click “The Gate of Hell”.",
-    target: ["effects"],
-    prepare: showTapestry,
+      "your players. Play the effect and look at the video window, which opens by itself if it's closed.",
+    task: "Double-click “Haunted abbey” or press 6, then click “The Gate of Hell”.",
+    target: ["grimoire", "effects"],
+    prepare: () => showInGrimoire(project()?.scenes.find((s) => s.name === "Haunted abbey")?.id),
     done: () => !!ui.snapshot?.videoEffect,
     when: videoEnabled,
   },
@@ -230,9 +278,9 @@ export const tourSteps = (): TourStep[] => STEPS.filter((s) => s.when?.() ?? tru
 
 // ---- Starting and ending --------------------------------------------------------------------------
 
-/** The Grimoire's width before the tour, which uses the default layout: with a wide Grimoire
- *  there's no Effects column to point at. */
+/** The Grimoire's width and open folder before the tour, which changes them. */
 let shareBefore: number | null = null;
+let folderBefore = "";
 /** Creating the project takes a moment; a second click meanwhile would make a second one. */
 let starting = false;
 
@@ -254,16 +302,16 @@ export async function startTour() {
   // Folders folded in an earlier tour stay folded (they're remembered by name).
   for (const path of ["Sample", "Sample/Tavern", "Sample/Wilds"]) if (isFolded(path)) toggleFold(path);
   shareBefore = ui.grimoireShare;
-  // Set directly, not with setGrimoireShare: that would remember it.
-  ui.grimoireShare = null;
+  folderBefore = ui.grimoire.folder;
   ui.tour = { step: 0 };
 }
 
 export function endTour() {
   if (!ui.tour) return;
   ui.tour = null;
-  // Unless it was changed during the tour.
-  if (ui.grimoireShare === null) ui.grimoireShare = shareBefore;
+  // Saved too: widening it in the tour was remembered, like at any other time.
+  setGrimoireShare(shareBefore);
+  ui.grimoire.folder = folderBefore;
 }
 
 /** The welcome at the first start. Someone who has opened a project before (they updated from a

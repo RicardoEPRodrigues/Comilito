@@ -5,7 +5,8 @@
   import { dismissNotice, ui } from "../lib/store.svelte";
 </script>
 
-<div class="notices">
+<!-- On the left during the guided tour, whose card is often in the right corner. -->
+<div class="notices" class:left={ui.tour}>
   {#each ui.notices as n (n.id)}
     <div class="notice">
       <span>{n.message}</span>
@@ -32,6 +33,10 @@
     gap: 0.5rem;
     z-index: 200;
     max-width: 28rem;
+  }
+  .notices.left {
+    right: auto;
+    left: 1rem;
   }
   .notice {
     display: flex;

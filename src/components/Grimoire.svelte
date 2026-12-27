@@ -50,7 +50,7 @@
     <h2 class="display">Grimoire</h2>
     <span class="counts" title={counts}>{counts}</span>
     <span class="spacer"></span>
-    <button class="icon width-toggle" class:wider={ui.grimoireMode !== "default"} title={toggleTitle} onclick={toggleGrimoireWidth}>
+    <button class="icon width-toggle" data-tour="grimoire-width" class:wider={ui.grimoireMode !== "default"} title={toggleTitle} onclick={toggleGrimoireWidth}>
       <span class="glyph"><span style:width="{glyph}%"></span></span>
     </button>
   </div>

@@ -29,6 +29,8 @@
   }
   /** The highlighted area, or null when the step has none or it isn't on screen. */
   let box = $state<Box | null>(null);
+  /** The button the step rings, if any. */
+  let ring = $state<Box | null>(null);
   let windowWidth = $state(window.innerWidth);
   let windowHeight = $state(window.innerHeight);
   let cardWidth = $state(0);
@@ -36,6 +38,11 @@
 
   /** Finds the step's targets and frames them together. */
   function measure() {
+    const r = step.ring && document.querySelector(`[data-tour="${step.ring}"]`)?.getBoundingClientRect();
+    if (!r || !r.width) ring = null;
+    else if (!ring || ring.left !== r.left || ring.top !== r.top || ring.width !== r.width || ring.height !== r.height) {
+      ring = { left: r.left, top: r.top, width: r.width, height: r.height };
+    }
     const rects = (step.target ?? [])
       .map((name) => document.querySelector(`[data-tour="${name}"]`)?.getBoundingClientRect())
       .filter((r) => r !== undefined && r.width > 0 && r.height > 0) as DOMRect[];
@@ -120,6 +127,22 @@
     return { left: clamp(right - cardWidth - GAP, maxLeft), top: Math.max(GAP, maxTop) };
   });
 
+  /** With the ringed button outside the highlight, a second opening in the dimming, so the button
+   *  doesn't look disabled. The dimming is the highlight's shadow, so it's cut with a clip path:
+   *  everything, minus ("evenodd") the button. Its coordinates start at the highlight's corner. */
+  const opening = $derived.by(() => {
+    if (!box || !ring) return undefined;
+    const inside =
+      ring.left >= box.left && ring.top >= box.top && ring.left + ring.width <= box.left + box.width && ring.top + ring.height <= box.top + box.height;
+    if (inside) return undefined;
+    // As far out as the ring is drawn.
+    const pad = 3;
+    const x = ring.left - box.left - pad;
+    const y = ring.top - box.top - pad;
+    const button = `M${x} ${y}h${ring.width + 2 * pad}v${ring.height + 2 * pad}h${-(ring.width + 2 * pad)}Z`;
+    return `path(evenodd, "M-9999 -9999H9999V9999H-9999Z${button}")`;
+  });
+
   function go(to: number) {
     ui.tour = { step: to };
   }
@@ -141,6 +164,18 @@
     style:top="{box.top}px"
     style:width="{box.width}px"
     style:height="{box.height}px"
+    style:clip-path={opening}
+  ></div>
+{/if}
+
+{#if ring && !ui.mini.on}
+  <div
+    class="ring"
+    aria-hidden="true"
+    style:left="{ring.left}px"
+    style:top="{ring.top}px"
+    style:width="{ring.width}px"
+    style:height="{ring.height}px"
   ></div>
 {/if}
 
@@ -202,6 +237,14 @@
       top 200ms ease,
       width 200ms ease,
       height 200ms ease;
+  }
+  .ring {
+    position: fixed;
+    z-index: 40;
+    pointer-events: none;
+    border-radius: var(--radius);
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
   }
   .card {
     position: fixed;

@@ -2,7 +2,8 @@
 
 ## Bugs
 
-
+1. the font in the default theme has an issue, the character x is hard to read. it looks like an r. the y has a similar issue. lets choose another font option.
+2. if a scene has a lot of content, in the grimoire, its name will appear hidden by the icons. lets have the icons only show if there is room.
 
 ## Feature
 
@@ -28,6 +29,7 @@
    * Website: a download button for the extended sample, with its size and a link to its credits.
    * Choose the extended sample's content: more music (Battle, Victory, Defeat, Market Day, King's Feast, Rising Moon...), real videos (campfire, hearth, rain, storm, mist, snow, aurora, sea) and more paintings. Watch every clip before picking: modern things in frame (lights, houses, cars) don't fit.
    * Update docs (sample section, CHANGELOG under Unreleased).
+3. Localization
 
 
 ## Free media sources
