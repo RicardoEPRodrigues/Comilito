@@ -9,6 +9,8 @@ version number and date.
 
 ## Unreleased
 
+## [1.4.0] - 2026-12-27
+
 ### Added
 
 - **Guided tour:** the first start offers a tour of Comilito. It opens a new sample project and
