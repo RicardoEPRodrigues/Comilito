@@ -34,9 +34,14 @@ version number and date.
 - The header's Export, Project settings, Preferences, About and Close project buttons are now in
   a menu where the close button was.
 - Deleting a scene no longer says it can't be undone.
+- **Codex theme:** headings are in Grenze Gotisch, which is easier to read: in the old font, x
+  looked like r, and y was hard to tell too. The old font (UnifrakturMaguntia) no longer comes
+  with the app; your own themes that used it change to Grenze Gotisch.
 
 ### Fixed
 
+- **Grimoire:** the icons of what a scene holds no longer squeeze its name. They show only when
+  the whole name fits beside them, in the mini player too.
 - **Environments:** a scene's *Scenes below heard* room now keeps working when another scene
   is on top of it. Rain over a side room no longer lifts the wall between the side room and the
   tavern below, and when several scenes set one, they add up: a wall and then a door sound

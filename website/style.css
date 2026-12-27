@@ -3,11 +3,6 @@
  * blackletter headings, decorated capitals and the skeletal horse woodcut. */
 
 @font-face {
-  font-family: "UnifrakturMaguntia";
-  src: url("fonts/unifrakturmaguntia-latin-400-normal.woff2") format("woff2");
-  font-display: swap;
-}
-@font-face {
   font-family: "Grenze Gotisch";
   src: url("fonts/grenze-gotisch-latin-400-normal.woff2") format("woff2");
   font-display: swap;
@@ -39,7 +34,7 @@
   --side-bg: #e8e3c8;
   --mixer-bg: #281d1b;
   --mixer-text: #f4f2e9;
-  --font-display: "UnifrakturMaguntia", serif;
+  --font-display: "Grenze Gotisch", serif;
   --font-body: "Inter", system-ui, sans-serif;
   --woodcut-opacity: 0.35;
   --radius: 4px;
@@ -61,7 +56,6 @@
     --side-bg: #171110;
     --mixer-bg: #0e0a09;
     --mixer-text: #efe8d6;
-    --font-display: "Grenze Gotisch", serif;
     --woodcut-opacity: 0.12;
     color-scheme: dark;
   }

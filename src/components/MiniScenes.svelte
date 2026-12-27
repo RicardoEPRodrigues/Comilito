@@ -84,14 +84,16 @@
   <button
     class="row"
     draggable="true"
-    title="Click to add on top of the tapestry · or drag it there"
+    title={`${scene.name}\nClick to add on top of the tapestry · or drag it there`}
     ondragstart={(e) => startDrag(e, "scene", scene.id)}
     ondragend={() => (ui.drag = null)}
     onclick={() => addSceneOnTop(scene.id)}
   >
     <span class="dot" class:in={inTapestry.has(scene.id)} class:on={enabled.has(scene.id)}></span>
-    <span class="name" class:live={inTapestry.has(scene.id)}>{scene.name}</span>
-    <span class="contents"><SceneContents {scene} size={11} /></span>
+    <span class="name-line">
+      <span class="name" class:live={inTapestry.has(scene.id)}>{scene.name}</span>
+      <span class="contents"><SceneContents {scene} size={11} /></span>
+    </span>
     {#if scene.hotkey}<kbd>{scene.hotkey}</kbd>{/if}
   </button>
 {/snippet}

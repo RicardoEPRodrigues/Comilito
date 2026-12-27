@@ -1,5 +1,5 @@
-// Display fonts differ a lot in width: "Comilito" in Cinzel Decorative (all capitals) is half as
-// wide again as in UnifrakturMaguntia. A title sized for one theme can overflow its column in
+// Display fonts differ a lot in width: "Comilito" in Cinzel Decorative (all capitals) is much
+// wider than in Grenze Gotisch. A title sized for one theme can overflow its column in
 // another. `use:fitText` shrinks a one-line title just enough to fit its width, and never
 // makes it bigger than its CSS size.
 

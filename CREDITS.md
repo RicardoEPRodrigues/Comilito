@@ -61,7 +61,7 @@ They run as separate programs; Comilito doesn't link to them.
 
 [Tauri](https://tauri.app), [kira](https://github.com/tesselode/kira),
 [Symphonia](https://github.com/pdeljanov/Symphonia), [Svelte](https://svelte.dev),
-[Lucide](https://lucide.dev) icons (ISC), the UnifrakturMaguntia, Grenze Gotisch, Pirata One,
+[Lucide](https://lucide.dev) icons (ISC), the Grenze Gotisch, Pirata One,
 MedievalSharp and Inter fonts (SIL Open Font Licence, bundled via [Fontsource](https://fontsource.org)),
 and the other
 open-source libraries listed in `src-tauri/Cargo.toml` and `package.json`, each under its own licence.

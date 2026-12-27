@@ -43,8 +43,8 @@
   }
   </script>
 
-  <!-- The body font is needed for the first paint; the display font differs between light and
-       dark mode, so it isn't preloaded. -->
+  <!-- Both fonts are needed for the first paint. -->
+  <link rel="preload" href="fonts/grenze-gotisch-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="style.css" />
   <script src="site.js" defer></script>

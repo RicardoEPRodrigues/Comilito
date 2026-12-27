@@ -2,9 +2,6 @@
 
 ## Bugs
 
-1. the font in the default theme has an issue, the character x is hard to read. it looks like an r. the y has a similar issue. lets choose another font option.
-2. if a scene has a lot of content, in the grimoire, its name will appear hidden by the icons. lets have the icons only show if there is room.
-
 ## Feature
 
 ### v1.4.0 - The usability update

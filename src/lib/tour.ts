@@ -234,9 +234,15 @@ const STEPS: TourStep[] = [
     text:
       "Pictures live here too, and pan slowly when they show. Ambience videos loop while their scene is on. " +
       "Video effects show once, over everything else.",
-    task: "Click “Tapestry”, at the top left, to go back.",
     target: ["library-editor"],
-    ring: "back",
+    prepare: () => showLibrary("videos", "Candle"),
+    when: videoEnabled,
+  },
+  {
+    title: "Back to the Tapestry",
+    text: "That's the Library. The rest of the tour happens where you'll spend your sessions.",
+    task: "Click “Tapestry”, at the top left, to go back.",
+    target: ["back"],
     prepare: () => showLibrary("videos", "Candle"),
     done: () => ui.view === "tapestry",
     advances: true,

@@ -197,7 +197,7 @@
     aria-selected={ui.grimoire.selected === scene.id}
     tabindex="0"
     draggable="true"
-    title="Drag into the tapestry · double-click to add on top"
+    title={`${scene.name}\nDrag into the tapestry · double-click to add on top`}
     ondragstart={(e) => startDrag(e, { kind: "scene", id: scene.id })}
     ondragend={() => (ui.drag = null)}
     ondragover={(e) => sceneDragOver(e, scene)}
@@ -214,8 +214,10 @@
       class:on={enabled.has(scene.id)}
       title={enabled.has(scene.id) ? "In the tapestry" : inTapestry.has(scene.id) ? "In the tapestry, turned off" : ""}
     ></span>
-    <span class="name">{scene.name}{#if where}<span class="where">{where}</span>{/if}</span>
-    <span class="contents"><SceneContents {scene} size={11} /></span>
+    <span class="name-line">
+      <span class="name">{scene.name}{#if where}<span class="where">{where}</span>{/if}</span>
+      <span class="contents"><SceneContents {scene} size={11} /></span>
+    </span>
     {#if scene.hotkey}<kbd>{scene.hotkey}</kbd>{/if}
     <button class="icon more" title="Scene options" onclick={(e) => openMenu(e, sceneMenu(scene), scene.name)}><Ellipsis size={15} /></button>
   </div>

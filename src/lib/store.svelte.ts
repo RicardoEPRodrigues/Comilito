@@ -10,6 +10,7 @@
 
 import { emit, listen } from "@tauri-apps/api/event";
 import { api } from "./api";
+import { replaceRemovedFonts } from "./themes";
 import type {
   AppMenuStatus,
   Appearance,
@@ -398,7 +399,7 @@ export async function openSoundInLibrary(soundId: string) {
 }
 
 export async function refreshUserThemes() {
-  ui.userThemes = (await run(api.listUserThemes())) ?? [];
+  ui.userThemes = ((await run(api.listUserThemes())) ?? []).map(replaceRemovedFonts);
 }
 
 export async function refreshTools() {

@@ -28,7 +28,7 @@
   --track: #e3dcc4;
   --warn: #a8620e;
   --danger: #b3261e;
-  --font-display: "UnifrakturMaguntia", serif;
+  --font-display: "Grenze Gotisch", serif;
   --font-body: "Inter Variable", "Inter", system-ui, sans-serif;
   --shadow: 0 10px 32px rgb(0 0 0 / 0.22);
   /* Older names, kept as aliases for the forms that use them. */
@@ -327,6 +327,28 @@ kbd {
   border: 1px solid currentColor;
   border-radius: 3px;
   opacity: 0.75;
+}
+
+/* A scene's name with its icons (SceneContents) at the end of the line, in the Grimoire's rows.
+   The icons show only when the whole name fits beside them. Otherwise they wrap to a second
+   line, which the fixed height cuts off, and the name has all the room. */
+.name-line {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  column-gap: 0.45rem;
+  height: 1.5em;
+  line-height: 1.5;
+  overflow: hidden;
+}
+/* `span` makes it win over the components' own `.name`, whatever order the styles load in. */
+span.name-line > .name {
+  /* Its full width first (what decides the wrapping), then whatever is left. */
+  flex: 1 1 auto;
+  max-width: 100%;
 }
 
 /* Section heading inside an editor: "MUSIC ............ hint". */

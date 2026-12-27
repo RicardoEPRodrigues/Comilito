@@ -125,7 +125,7 @@
         {@render link("https://github.com/tesselode/kira", "kira")} (audio),
         {@render link("https://github.com/pdeljanov/Symphonia", "Symphonia")} (decoding),
         {@render link("https://svelte.dev", "Svelte")},
-        {@render link("https://lucide.dev", "Lucide")} icons (ISC), the UnifrakturMaguntia, Grenze Gotisch,
+        {@render link("https://lucide.dev", "Lucide")} icons (ISC), the Grenze Gotisch,
         Pirata One, MedievalSharp and Inter fonts (SIL Open Font Licence, via
         {@render link("https://fontsource.org", "Fontsource")}), and other open-source libraries listed in
         <code>Cargo.toml</code> and <code>package.json</code>, each under its own licence.

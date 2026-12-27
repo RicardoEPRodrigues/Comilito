@@ -14,7 +14,7 @@ development with a donation on Liberapay or Ko-fi:
 > **Disclaimer:** Comilito was made mostly with AI (Claude, through Claude Code). The author
 > directs the design and the decisions and tests the app, but most of the code was written by AI.
 
-![Comilito with the sample project open: three scenes stacked in the Tapestry, the top one silencing the music below it, with the effects pad on the right and the Library underneath](docs/images/screenshot.png)
+![Comilito with the sample project open: three scenes stacked in the Tapestry, the top one turning down the ones below it, with the effects pad on the right and the Library underneath](docs/images/screenshot.png)
 
 ## What it does
 

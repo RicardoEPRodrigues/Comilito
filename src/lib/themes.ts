@@ -34,7 +34,7 @@ export const COLOR_TOKENS: { key: string; label: string }[] = [
 ];
 
 /** Display fonts bundled with the app (src/main.ts imports them). */
-export const DISPLAY_FONTS = ["UnifrakturMaguntia", "Grenze Gotisch", "Pirata One", "MedievalSharp", "Inter"];
+export const DISPLAY_FONTS = ["Grenze Gotisch", "Pirata One", "MedievalSharp", "Inter"];
 export const BODY_FONTS = ["Inter", "system-ui"];
 
 export const BUILT_IN_THEMES: Theme[] = [
@@ -42,7 +42,7 @@ export const BUILT_IN_THEMES: Theme[] = [
     id: "codex",
     name: "Codex",
     dark: false,
-    fonts: { display: "UnifrakturMaguntia", body: "Inter" },
+    fonts: { display: "Grenze Gotisch", body: "Inter" },
     colors: {
       bg: "#f4f2e9",
       surface: "#fbfaf4",
@@ -93,7 +93,7 @@ export const BUILT_IN_THEMES: Theme[] = [
   },
   {
     // Ironwood's light sibling (decision 0050): clear and bright, cool white instead of
-    // Codex's parchment, the same ember accent and Grenze Gotisch headings.
+    // Codex's parchment, the same ember accent and headings.
     id: "birch",
     name: "Birch",
     dark: false,
@@ -130,6 +130,17 @@ export const ACCENT_PAIRS: Record<string, string[]> = {
 };
 /** Tokens the theme editor lets follow the accent: those backgrounds, and the ornaments. */
 export const ACCENT_FOLLOWERS = [...Object.keys(ACCENT_PAIRS), "gold", "rule"];
+
+/**
+ * UnifrakturMaguntia came with the app, as Codex's font, until decision 0097. A saved or imported
+ * theme that names it without bringing the file would fall back to a plain serif, so it gets
+ * Codex's font of today instead.
+ */
+export function replaceRemovedFonts(theme: Theme): Theme {
+  const { display } = theme.fonts;
+  if (display !== "UnifrakturMaguntia" || theme.fontFiles?.[display]) return theme;
+  return { ...theme, fonts: { ...theme.fonts, display: BUILT_IN_THEMES[0].fonts.display } };
+}
 
 /** Hearth was a built-in theme until decision 0050 (now in extras/themes/); chosen, it gives Codex. */
 export function findTheme(id: string, userThemes: Theme[]): Theme {

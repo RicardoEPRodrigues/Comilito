@@ -194,6 +194,7 @@ folders. Each folder lists its folders, then its presets, then its scenes, by na
 ```
 
 - A **scene**: a dot (filled while it's in the tapestry), its name, what it holds, its hotkey.
+  What it holds shows only when the whole name fits beside it: widen the Grimoire to see it.
   Double-click adds it on top; drag it into the tapestry, or drop sounds and videos on it.
 - A **preset**: a layers icon (in the accent colour while it's loaded), its name in italics and
   how many scenes it has. Double-click loads it; dragging it into the tapestry inserts its
